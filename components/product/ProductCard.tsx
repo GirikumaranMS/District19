@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, Star, ShoppingBag, Check, Tag } from "lucide-react";
+import { Heart, Star, ShoppingBag, Check } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { useCart } from "@/lib/store/cart-context";
@@ -170,12 +170,12 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
       </Link>
 
-      {/* 2. Content Container formatted like the Bewakoof / E-commerce Spec */}
-      <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between space-y-2.5 bg-[#0F0F0F]">
+      {/* 2. Content Container */}
+      <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between space-y-2 bg-[#0E0E0E]">
         <div className="space-y-1">
           {/* Brand Name & Wishlist Heart Row */}
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs sm:text-[13px] font-black uppercase tracking-tight text-white line-clamp-1">
+            <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-neutral-300 line-clamp-1">
               {brandName}
             </span>
             <button
@@ -191,49 +191,51 @@ export function ProductCard({ product }: ProductCardProps) {
             </button>
           </div>
 
-          {/* Product Subtitle / Descriptive Name */}
+          {/* Product Title */}
           <Link href={`/product/${product.slug}`} className="block">
-            <h3 className="text-xs sm:text-[12px] font-medium text-neutral-400 hover:text-neutral-200 line-clamp-1 transition-colors">
+            <h3 className="text-xs sm:text-[13px] font-semibold text-neutral-200 hover:text-white line-clamp-1 transition-colors">
               {product.name}
             </h3>
           </Link>
         </div>
 
         {/* 3. Pricing Row (Price • Strikethrough • Green Discount %) */}
-        <div className="flex items-baseline gap-2 pt-0.5">
+        <div className="flex items-center gap-2 pt-0.5">
           <span className="text-base sm:text-lg font-black font-mono text-white tracking-tight">
             {formatCurrency(product.price)}
           </span>
-          <span className="text-xs font-mono text-neutral-500 line-through">
-            {formatCurrency(comparePrice)}
+          {comparePrice > product.price && (
+            <span className="text-xs font-mono text-neutral-500 line-through">
+              {formatCurrency(comparePrice)}
+            </span>
+          )}
+          {discountPercent > 0 && (
+            <span className="text-xs font-mono font-bold text-[#22c55e]">
+              {discountPercent}% OFF
+            </span>
+          )}
+        </div>
+
+        {/* 4. Sleek Club / Lowest Price Pill */}
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#161616] border border-[#282828] rounded text-[11px] font-mono text-neutral-300 w-fit">
+          <span className="text-neutral-400 text-[10px]">Get it for</span>
+          <strong className="font-bold text-amber-400">{formatCurrency(lowestPrice)}</strong>
+          <span className="text-neutral-500 text-[9px] uppercase tracking-normal">with D19CLUB</span>
+        </div>
+
+        {/* 5. Fabric Spec & Color Swatches Row */}
+        <div className="flex items-center justify-between pt-2 border-t border-[#1C1C1C]">
+          <span className="text-[10px] font-mono font-bold text-neutral-500 uppercase tracking-wider">
+            240–250 GSM
           </span>
-          <span className="text-xs font-mono font-bold text-[#22c55e]">
-            {discountPercent}% OFF
-          </span>
-        </div>
 
-        {/* 4. Special Lowest Price Pill */}
-        <div className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#181126] border border-[#a855f7]/40 rounded-sm text-[11px] font-mono text-purple-300 w-fit">
-          <span className="font-normal">Get it for as low as</span>
-          <strong className="font-bold text-[#c084fc]">{formatCurrency(lowestPrice)}</strong>
-        </div>
-
-        {/* 5. Promotional Offer Tag */}
-        <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold text-[#22c55e] pt-0.5">
-          <Tag className="w-3.5 h-3.5 fill-current" />
-          <span>Buy 2 for ₹{product.price * 2 - 200}</span>
-        </div>
-
-        {/* 6. Color Swatches Dots */}
-        {uniqueColors.length > 0 && (
-          <div className="flex items-center justify-between pt-1 border-t border-[#1C1C1C]">
-            <span className="text-[10px] font-mono uppercase text-neutral-500">Colors:</span>
+          {uniqueColors.length > 0 && (
             <div className="flex items-center gap-1.5">
               {uniqueColors.slice(0, 4).map((color, idx) => (
                 <button
                   key={color.name}
                   onClick={() => setSelectedColorIndex(idx)}
-                  className={`w-3 h-3 rounded-full border transition-transform ${
+                  className={`w-3.5 h-3.5 rounded-full border transition-transform ${
                     selectedColorIndex === idx
                       ? "ring-1 ring-white scale-110 border-transparent"
                       : "border-neutral-700 hover:scale-105"
@@ -248,14 +250,14 @@ export function ProductCard({ product }: ProductCardProps) {
                 </span>
               )}
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Mobile Quick Add Button */}
         <div className="md:hidden pt-1">
           <Link
             href={`/product/${product.slug}`}
-            className="w-full py-2 bg-[#1c1c1c] border border-[#2a2a2a] text-white text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 rounded"
+            className="w-full py-2 bg-[#181818] border border-[#282828] text-white text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 rounded hover:bg-white hover:text-black transition-colors"
           >
             <ShoppingBag className="w-3 h-3" />
             <span>Select Size</span>

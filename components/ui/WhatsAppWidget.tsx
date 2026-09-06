@@ -171,12 +171,6 @@ export function WhatsAppWidget({
         className="relative group flex items-center bg-[#25D366] hover:bg-[#20ba5a] text-black shadow-2xl transition-all duration-300 transform hover:scale-105 active:scale-95 rounded-full p-3.5 overflow-hidden"
         aria-label="Direct WhatsApp Inquiry"
       >
-        {/* Pulsing radar ping */}
-        <span className="absolute 1 top-0 right-0 flex h-3.5 w-3.5">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-          <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-600" />
-        </span>
-
         {/* Official WhatsApp Vector Logo */}
         <svg
           className="w-6 h-6 fill-current flex-shrink-0"
