@@ -117,18 +117,6 @@ export function Header() {
               <Search className="w-5 h-5" />
             </button>
 
-            {/* Account Link */}
-            <Link
-              href={user ? "/account" : "/login"}
-              className="p-1.5 sm:p-2 text-neutral-300 hover:text-white transition-colors relative flex-shrink-0"
-              aria-label="Account"
-            >
-              <User className="w-5 h-5" />
-              {user && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-black" />
-              )}
-            </Link>
-
             {/* Wishlist Link */}
             <Link
               href="/wishlist"
@@ -154,6 +142,18 @@ export function Header() {
                 {totalQuantity}
               </span>
             </button>
+
+            {/* Account Link (Last Right) */}
+            <Link
+              href={user ? "/account" : "/login"}
+              className="p-1.5 sm:p-2 text-neutral-300 hover:text-white transition-colors relative flex-shrink-0"
+              aria-label="Account"
+            >
+              <User className="w-5 h-5" />
+              {user && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-black" />
+              )}
+            </Link>
           </div>
         </div>
       </header>
