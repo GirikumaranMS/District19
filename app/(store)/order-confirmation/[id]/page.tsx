@@ -1,0 +1,180 @@
+import React from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { notFound } from "next/navigation";
+import { CheckCircle2, Package, Truck, ArrowRight, Printer } from "lucide-react";
+import prisma from "@/lib/db/prisma";
+import { formatCurrency, formatDate } from "@/lib/utils";
+import { Button } from "@/components/ui/Button";
+
+interface Props {
+  params: { id: string };
+}
+
+export default async function OrderConfirmationPage({ params }: Props) {
+  const { id } = params;
+
+  const order = await prisma.order.findFirst({
+    where: {
+      OR: [{ id }, { orderNumber: id }],
+    },
+    include: {
+      items: true,
+      payment: true,
+      shipment: true,
+    },
+  });
+
+  if (!order) {
+    notFound();
+  }
+
+  let shippingAddress: any = {};
+  try {
+    shippingAddress = typeof order.shippingAddress === "string" ? JSON.parse(order.shippingAddress) : order.shippingAddress;
+  } catch {
+    shippingAddress = {};
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10 animate-fade-in">
+      {/* Header Badge & Hero */}
+      <div className="text-center space-y-4 bg-[#0E0E0E] border border-[#222222] p-8 sm:p-12">
+        <div className="w-16 h-16 rounded-full bg-emerald-950 border border-emerald-500 text-emerald-400 flex items-center justify-center mx-auto">
+          <CheckCircle2 className="w-8 h-8" />
+        </div>
+
+        <div className="space-y-1">
+          <span className="text-xs font-mono font-bold tracking-widest text-emerald-400 uppercase">
+            Order Confirmed & Paid
+          </span>
+          <h1 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-white">
+            WEAR YOUR DISTRICT
+          </h1>
+          <p className="text-xs sm:text-sm text-neutral-400 max-w-md mx-auto">
+            Thanks for shopping with District19. Your order <strong className="text-white">#{order.orderNumber}</strong> is being prepared in our warehouse.
+          </p>
+        </div>
+
+        <div className="pt-2 flex flex-wrap items-center justify-center gap-4 text-xs font-mono text-neutral-400">
+          <span>Tracking ID: <strong className="text-white">{order.trackingNumber || order.shipment?.trackingCode || "BD982710IN"}</strong></span>
+          <span>•</span>
+          <span>Courier: <strong className="text-white">{order.carrier || "Bluedart Express"}</strong></span>
+          <span>•</span>
+          <span>Estimated Delivery: <strong className="text-white">{formatDate(order.estimatedDelivery || new Date(Date.now() + 3 * 24 * 60 * 60 * 1000))}</strong></span>
+        </div>
+      </div>
+
+      {/* Grid: Order Items & Delivery Summary */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+        {/* Purchased Items (7 cols) */}
+        <div className="md:col-span-7 bg-[#0E0E0E] border border-[#222222] p-6 space-y-4">
+          <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-white border-b border-[#222] pb-3">
+            Purchased Pieces ({order.items.reduce((s, i) => s + i.quantity, 0)})
+          </h3>
+
+          <div className="divide-y divide-[#222] space-y-3">
+            {order.items.map((item) => (
+              <div key={item.id} className="pt-3 flex gap-4 items-center">
+                <div className="relative w-16 aspect-[4/5] bg-neutral-900 overflow-hidden flex-shrink-0 border border-[#222]">
+                  {item.imageUrl && (
+                    <Image
+                      src={item.imageUrl}
+                      alt={item.productName}
+                      fill
+                      className="object-cover"
+                      sizes="80px"
+                    />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h4 className="text-xs font-bold uppercase text-white truncate">
+                    {item.productName}
+                  </h4>
+                  <p className="text-[11px] font-mono text-neutral-400">
+                    Size: {item.size} • Color: {item.color} • Qty: {item.quantity}
+                  </p>
+                </div>
+                <span className="text-xs font-mono font-bold text-white">
+                  {formatCurrency(item.price * item.quantity)}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-4 border-t border-[#222] space-y-2 text-xs font-mono text-neutral-300">
+            <div className="flex justify-between">
+              <span>Subtotal</span>
+              <span className="text-white">{formatCurrency(order.subtotal)}</span>
+            </div>
+            {order.discount > 0 && (
+              <div className="flex justify-between text-emerald-400">
+                <span>Discount ({order.couponCode})</span>
+                <span>-{formatCurrency(order.discount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <span>Shipping</span>
+              <span className="text-white">{order.shippingFee === 0 ? "FREE" : formatCurrency(order.shippingFee)}</span>
+            </div>
+            <div className="flex justify-between text-sm font-bold text-white pt-2 border-t border-[#222]">
+              <span>Total Paid</span>
+              <span>{formatCurrency(order.total)}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Shipping & Payment Meta (5 cols) */}
+        <div className="md:col-span-5 space-y-6">
+          <div className="bg-[#0E0E0E] border border-[#222222] p-6 space-y-3">
+            <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-white border-b border-[#222] pb-2">
+              Shipping Destination
+            </h4>
+            <p className="text-xs text-neutral-300 font-mono leading-relaxed">
+              <strong className="text-white block">{shippingAddress.fullName}</strong>
+              {shippingAddress.addressLine1} {shippingAddress.addressLine2 || ""}<br />
+              {shippingAddress.city}, {shippingAddress.state} - {shippingAddress.postalCode}<br />
+              Phone: {shippingAddress.phone}<br />
+              Email: {order.guestEmail}
+            </p>
+          </div>
+
+          <div className="bg-[#0E0E0E] border border-[#222222] p-6 space-y-3">
+            <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-white border-b border-[#222] pb-2">
+              Payment Details
+            </h4>
+            <div className="text-xs font-mono text-neutral-300 space-y-1">
+              <div className="flex justify-between">
+                <span>Method:</span>
+                <span className="text-white font-bold">{order.payment?.paymentMethod || "UPI"}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Transaction Ref:</span>
+                <span className="text-neutral-400 truncate max-w-[140px]">{order.payment?.transactionId || "TXN_99210"}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Status:</span>
+                <span className="text-emerald-400 font-bold uppercase">{order.payment?.status || "COMPLETED"}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-[#222]">
+        <Link href="/shop" className="w-full sm:w-auto">
+          <Button variant="secondary" size="md" className="w-full sm:w-auto">
+            CONTINUE SHOPPING
+          </Button>
+        </Link>
+        <Link href="/account/orders" className="w-full sm:w-auto">
+          <Button variant="primary" size="md" className="w-full sm:w-auto flex items-center justify-center gap-2">
+            <span>TRACK IN YOUR ACCOUNT</span>
+            <ArrowRight className="w-4 h-4" />
+          </Button>
+        </Link>
+      </div>
+    </div>
+  );
+}
