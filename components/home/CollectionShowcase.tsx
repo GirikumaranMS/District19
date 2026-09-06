@@ -23,14 +23,14 @@ export function CollectionShowcase() {
       title: "Street Code Graphic Tee",
       color: "Concrete Grey",
       price: "₹1,399",
-      image: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=800&q=80",
+      image: "https://images.unsplash.com/photo-1618354691792-d1d42acfd860?w=800&q=80",
       slug: "district19-street-code-graphic-tee",
     },
     {
       title: "19/19 Limited Edition Drop",
       color: "Acid Wash",
       price: "₹1,699",
-      image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800&q=80",
+      image: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=800&q=80",
       slug: "district19-19-19-limited-edition-drop",
     },
   ];

@@ -366,7 +366,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               BUY NOW WITH 1-CLICK
             </Button>
 
-            {/* Direct WhatsApp Inquiry */}
+            {/* Direct WhatsApp Inquiry (Amazon / Flipkart style deep linking) */}
             <button
               type="button"
               onClick={() => {
@@ -374,17 +374,17 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                 const message = encodeURIComponent(
                   `Hi District19 Team!\n\nI have an inquiry about:\n` +
                   `• Product: ${product.name} (SKU: ${product.sku})\n` +
+                  `• Fabric: 240-250 GSM French Terry\n` +
                   `• Color: ${selectedColor} | Size: ${selectedSize}\n` +
-                  `• Price: ₹${product.price}\n` +
-                  `• URL: ${typeof window !== "undefined" ? window.location.href : ""}\n\n` +
-                  `Is this available for immediate dispatch?`
+                  `• Price: ₹${product.price}\n\n` +
+                  `Is this in stock for PAN India express dispatch?`
                 );
-                window.open(`https://wa.me/${phone}?text=${message}`, "_blank");
+                window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${message}`, "_blank", "noopener,noreferrer");
               }}
-              className="w-full py-3 px-4 bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/40 text-[#25D366] text-xs font-mono font-bold uppercase flex items-center justify-center gap-2 transition-colors"
+              className="w-full py-3 px-4 bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/50 text-[#25D366] text-xs font-mono font-bold uppercase flex items-center justify-center gap-2 transition-colors rounded"
             >
-              <MessageCircle className="w-4 h-4" />
-              <span>INQUIRE / ORDER ON WHATSAPP</span>
+              <MessageCircle className="w-4 h-4 fill-current" />
+              <span>ORDER / CHAT ON WHATSAPP APP</span>
             </button>
           </div>
 

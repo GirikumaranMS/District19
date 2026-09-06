@@ -14,7 +14,7 @@ export default function AboutPage() {
       {/* Hero Banner */}
       <div className="relative min-h-[50vh] bg-black flex items-center justify-center p-8 sm:p-16 border-b border-[#222]">
         <Image
-          src="https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1800&q=85"
+          src="https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1800&q=85"
           alt="District19 Story"
           fill
           priority

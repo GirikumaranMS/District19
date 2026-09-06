@@ -5,7 +5,7 @@ import { Instagram, ArrowUpRight } from "lucide-react";
 export function InstagramGrid() {
   const posts = [
     {
-      image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=600&q=80",
+      image: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=600&q=80",
       tag: "@district19 in Bengaluru",
     },
     {
@@ -13,7 +13,7 @@ export function InstagramGrid() {
       tag: "Oversized Fit Check",
     },
     {
-      image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=600&q=80",
+      image: "https://images.unsplash.com/photo-1618354691792-d1d42acfd860?w=600&q=80",
       tag: "Street Code Drop",
     },
     {
@@ -25,7 +25,7 @@ export function InstagramGrid() {
       tag: "240 GSM Fabric Weight",
     },
     {
-      image: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=600&q=80",
+      image: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=600&q=80",
       tag: "Numbered Drop 19/19",
     },
   ];

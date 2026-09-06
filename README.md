@@ -2,7 +2,7 @@
 
 District19 is a production-ready, ultra-premium streetwear T-shirt e-commerce platform built with Next.js (App Router), TypeScript, Tailwind CSS, Prisma ORM, and PostgreSQL / SQLite.
 
-![District19 Hero Banner](https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1600&auto=format&fit=crop&q=85)
+![District19 Hero Banner](https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1600&auto=format&fit=crop&q=85)
 
 ---
 
@@ -78,7 +78,8 @@ This single command will:
 ### Super Admin
 - **URL**: [http://localhost:3000/admin](http://localhost:3000/admin) (or click the "Admin" badge in header)
 - **Email**: `admin@district19.in`
-- **Password**: `district19admin`
+- **Password**: `
+`
 
 ### Customer Account
 - **URL**: [http://localhost:3000/login](http://localhost:3000/login)
@@ -103,4 +104,4 @@ The application will be accessible at [http://localhost:3000](http://localhost:3
 ---
 
 ## 📜 License
-© 2026 District19 Apparel Labs. All rights reserved.
+© 2026 District19. All rights reserved.

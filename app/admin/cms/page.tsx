@@ -9,13 +9,13 @@ export default function AdminCMSPage() {
   const [announcementText, setAnnouncementText] = useState("FREE SHIPPING ON ORDERS OVER ₹999 • USE CODE: WELCOME10 FOR 10% OFF");
   const [announcementLink, setAnnouncementLink] = useState("/shop");
 
-  const [heroTitle, setHeroTitle] = useState("WEAR YOUR DISTRICT.");
-  const [heroSubtitle, setHeroSubtitle] = useState("DISTRICT19");
-  const [heroContent, setHeroContent] = useState("Premium streetwear built for everyday movement. Heavyweight cottons, bold graphics, and relaxed boxy silhouettes.");
-  const [heroImage, setHeroImage] = useState("https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1800&auto=format&fit=crop&q=85");
+  const [heroTitle, setHeroTitle] = useState("WEAR YOUR IDENTITY.");
+  const [heroSubtitle, setHeroSubtitle] = useState("MEN'S 240–250 GSM FRENCH TERRY");
+  const [heroContent, setHeroContent] = useState("Exclusive heavyweight Men's streetwear engineered with loopback French Terry drape, precision DTF graphics, and custom creator studio with No MOQ.");
+  const [heroImage, setHeroImage] = useState("https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1800&auto=format&fit=crop&q=85");
 
-  const [promoTitle, setPromoTitle] = useState("YOUR EVERYDAY UNIFORM.");
-  const [promoContent, setPromoContent] = useState("Crafted from dense 240+ GSM combed cotton. Engineered to outwear trends and withstand daily city movement.");
+  const [promoTitle, setPromoTitle] = useState("WEAR YOUR IDENTITY.");
+  const [promoContent, setPromoContent] = useState("Engineered from ultra-dense 240–250 GSM loopback French Terry cotton. Drop-shoulder boxy architecture built to outlast trends and outwear the streets.");
 
   const [isSaved, setIsSaved] = useState(false);
 

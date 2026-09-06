@@ -22,7 +22,7 @@ export function HeroSection({ data }: HeroSectionProps) {
     "Engineered exclusively for men. 240–250 GSM French Terry heavyweight cotton, high-definition DTF printing, oversized boxy cuts, and custom designs with No MOQ. Fast PAN India shipping.";
   const heroImage =
     data?.imageUrl ||
-    "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1800&auto=format&fit=crop&q=85";
+    "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1800&auto=format&fit=crop&q=85";
 
   return (
     <section className="relative min-h-[85vh] sm:min-h-[90vh] w-full flex items-center justify-center overflow-hidden bg-black">

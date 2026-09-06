@@ -158,6 +158,33 @@ export default async function OrderConfirmationPage({ params }: Props) {
               </div>
             </div>
           </div>
+
+          {/* Flipkart / Amazon / Shopify Style WhatsApp Live Order Card */}
+          <div className="bg-gradient-to-br from-[#0c1a10] to-[#0E0E0E] border border-[#25D366]/40 p-6 space-y-3 rounded-none">
+            <div className="flex items-center gap-2">
+              <span className="flex h-2.5 w-2.5 relative">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#25D366] opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#25D366]" />
+              </span>
+              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-[#25D366]">
+                WhatsApp Live Delivery Updates
+              </h4>
+            </div>
+            <p className="text-xs text-neutral-300 font-sans leading-relaxed">
+              Get real-time dispatch, transit, out-for-delivery, and delivery OTP alerts directly on WhatsApp.
+            </p>
+            <a
+              href={`https://api.whatsapp.com/send?phone=919876543210&text=${encodeURIComponent(
+                `Hi District19! Please send real-time WhatsApp updates for my Order #${order.orderNumber} (Tracking AWB: ${order.trackingNumber || "BD982710IN"}).`
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-2.5 px-4 bg-[#25D366] hover:bg-[#20ba5a] text-black font-black uppercase text-xs tracking-wider flex items-center justify-center gap-2 transition-all"
+            >
+              <span>📱 TRACK ORDER ON WHATSAPP APP</span>
+              <ArrowRight className="w-4 h-4" />
+            </a>
+          </div>
         </div>
       </div>
 

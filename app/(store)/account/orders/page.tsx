@@ -76,13 +76,23 @@ export default function AccountOrdersPage() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-mono font-bold text-white">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="text-sm font-mono font-bold text-white mr-1">
                     {formatCurrency(order.total)}
                   </span>
+                  <a
+                    href={`https://api.whatsapp.com/send?phone=919876543210&text=${encodeURIComponent(
+                      `Hi District19 Support! Please check the live status of my Order #${order.orderNumber} (Tracking: ${order.trackingNumber || "BD982710IN"}).`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3 py-1.5 bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#25D366] text-[11px] font-mono font-bold uppercase tracking-wider transition-colors border border-[#25D366]/40 flex items-center gap-1.5 rounded"
+                  >
+                    <span>📱 Track on WhatsApp</span>
+                  </a>
                   <Link
                     href={`/order-confirmation/${order.orderNumber}`}
-                    className="px-3.5 py-1.5 bg-[#1e1e1e] hover:bg-white hover:text-black text-white text-[11px] font-bold uppercase tracking-wider transition-colors border border-[#333]"
+                    className="px-3 py-1.5 bg-[#1e1e1e] hover:bg-white hover:text-black text-white text-[11px] font-bold uppercase tracking-wider transition-colors border border-[#333] rounded"
                   >
                     View Receipt
                   </Link>

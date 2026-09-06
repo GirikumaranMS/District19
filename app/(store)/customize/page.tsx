@@ -236,7 +236,7 @@ export default function CustomizeStudioPage() {
   const handleWhatsAppInquiry = () => {
     const phone = "919876543210";
     const text = encodeURIComponent(
-      `Hi District19 Team!\n\nI want to place/inquire about a Custom T-Shirt Order:\n` +
+      `Hi District19 Team!\n\nI want to place/inquire about a Custom T-Shirt Order (No MOQ):\n` +
       `• Garment: ${selectedGarment.name} (${selectedGarment.weight})\n` +
       `• Color: ${selectedColor.name}\n` +
       `• Print Technique: ${selectedTechnique.name}\n` +
@@ -245,9 +245,9 @@ export default function CustomizeStudioPage() {
       `• Size: ${selectedSize}\n` +
       `• Quantity: ${quantity} pcs\n` +
       `• Estimated Total: ₹${finalTotal}\n\n` +
-      `Please let me know the production turnaround time and bulk details.`
+      `Please confirm proof approval & dispatch timelines.`
     );
-    window.open(`https://wa.me/${phone}?text=${text}`, "_blank");
+    window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${text}`, "_blank", "noopener,noreferrer");
   };
 
   return (

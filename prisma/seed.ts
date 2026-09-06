@@ -17,7 +17,7 @@ async function main() {
       passwordHash: adminPasswordHash,
       phone: "+91 98765 43210",
       role: "SUPER_ADMIN",
-      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80",
+      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80",
     },
   });
 
@@ -31,7 +31,7 @@ async function main() {
       passwordHash: demoUserPassword,
       phone: "+91 98765 43211",
       role: "CUSTOMER",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80",
+      avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&auto=format&fit=crop&q=80",
       addresses: {
         create: {
           fullName: "Girikumaran MS",
@@ -56,7 +56,7 @@ async function main() {
     {
       name: "Oversized",
       slug: "oversized",
-      description: "Relaxed boxy fits with dropped shoulders and heavy GSM drape.",
+      description: "Men's relaxed boxy fits with dropped shoulders and heavy 240-250 GSM French Terry drape.",
       image: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&auto=format&fit=crop&q=80",
       isFeatured: true,
       sortOrder: 1,
@@ -64,15 +64,15 @@ async function main() {
     {
       name: "Graphic Tees",
       slug: "graphic-tees",
-      description: "Bold brutalist typography, street codes, and high-density screenprints.",
-      image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=800&auto=format&fit=crop&q=80",
+      description: "Men's brutalist typography, street codes, and high-definition DTF prints.",
+      image: "https://images.unsplash.com/photo-1618354691792-d1d42acfd860?w=800&auto=format&fit=crop&q=80",
       isFeatured: true,
       sortOrder: 2,
     },
     {
       name: "Minimal Tees",
       slug: "minimal-tees",
-      description: "Clean aesthetic essentials with subtle tonal micro-branding.",
+      description: "Men's clean aesthetic essentials with subtle tonal micro-branding.",
       image: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=800&auto=format&fit=crop&q=80",
       isFeatured: true,
       sortOrder: 3,
@@ -80,15 +80,15 @@ async function main() {
     {
       name: "Limited Drops",
       slug: "limited-drops",
-      description: "Numbered batches, raw finishes, and exclusive seasonal capsules. No restocks.",
-      image: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=800&auto=format&fit=crop&q=80",
+      description: "Men's numbered batches, raw finishes, and exclusive seasonal capsules. No restocks.",
+      image: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=800&auto=format&fit=crop&q=80",
       isFeatured: true,
       sortOrder: 4,
     },
     {
       name: "Regular Fit",
       slug: "regular-fit",
-      description: "Classic everyday proportions with structured neckline.",
+      description: "Men's classic everyday proportions with structured neckline.",
       image: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=800&auto=format&fit=crop&q=80",
       isFeatured: false,
       sortOrder: 5,
@@ -109,8 +109,8 @@ async function main() {
     {
       name: "THE ESSENTIALS",
       slug: "the-essentials",
-      description: "Foundation pieces for the modern streetwear wardrobe.",
-      tagline: "Heavyweight cotton. Timeless cuts. Everyday uniform.",
+      description: "Foundation pieces for the modern men's streetwear wardrobe.",
+      tagline: "Heavyweight French Terry cotton. Timeless cuts. Everyday uniform.",
       bannerImage: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=1600&auto=format&fit=crop&q=80",
       isFeatured: true,
       sortOrder: 1,
@@ -118,16 +118,16 @@ async function main() {
     {
       name: "DISTRICT GRAPHICS",
       slug: "district-graphics",
-      description: "Typographic manifestos and urban raw visuals.",
+      description: "Men's typographic manifestos and urban raw visuals.",
       tagline: "Wear your statement on the asphalt.",
-      bannerImage: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1600&auto=format&fit=crop&q=80",
+      bannerImage: "https://images.unsplash.com/photo-1618354691792-d1d42acfd860?w=1600&auto=format&fit=crop&q=80",
       isFeatured: true,
       sortOrder: 2,
     },
     {
       name: "CORE 19",
       slug: "core-19",
-      description: "District19 signature branding and numbered insignias.",
+      description: "District19 men's signature branding and numbered insignias.",
       tagline: "Authentic urban DNA.",
       bannerImage: "https://images.unsplash.com/photo-1523381294911-8d3cead13475?w=1600&auto=format&fit=crop&q=80",
       isFeatured: true,
@@ -136,9 +136,9 @@ async function main() {
     {
       name: "DISTRICT / 01 DROP",
       slug: "district-01-drop",
-      description: "Archival drop featuring acid-washed finishes and heavy 260 GSM fabric.",
+      description: "Men's archival drop featuring acid-washed finishes and heavy 250 GSM French Terry fabric.",
       tagline: "Strictly limited to 190 pieces worldwide.",
-      bannerImage: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&auto=format&fit=crop&q=80",
+      bannerImage: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1600&auto=format&fit=crop&q=80",
       isFeatured: true,
       sortOrder: 4,
     },
@@ -183,7 +183,7 @@ async function main() {
       sizes: ["XS", "S", "M", "L", "XL", "XXL"],
       images: [
         { url: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
-        { url: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=1000&auto=format&fit=crop&q=80", viewType: "back", isPrimary: false },
+        { url: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=1000&auto=format&fit=crop&q=80", viewType: "back", isPrimary: false },
         { url: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=1000&auto=format&fit=crop&q=80", viewType: "detail", isPrimary: false },
         { url: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=1000&auto=format&fit=crop&q=80", viewType: "lifestyle", isPrimary: false },
       ],
@@ -214,9 +214,9 @@ async function main() {
       ],
       sizes: ["S", "M", "L", "XL", "XXL"],
       images: [
-        { url: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
-        { url: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=1000&auto=format&fit=crop&q=80", viewType: "back", isPrimary: false },
-        { url: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=1000&auto=format&fit=crop&q=80", viewType: "lifestyle", isPrimary: false },
+        { url: "https://images.unsplash.com/photo-1618354691792-d1d42acfd860?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
+        { url: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=1000&auto=format&fit=crop&q=80", viewType: "back", isPrimary: false },
+        { url: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1000&auto=format&fit=crop&q=80", viewType: "lifestyle", isPrimary: false },
       ],
     },
     {
@@ -277,8 +277,8 @@ async function main() {
       ],
       sizes: ["S", "M", "L", "XL"],
       images: [
-        { url: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
-        { url: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=1000&auto=format&fit=crop&q=80", viewType: "back", isPrimary: false },
+        { url: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
+        { url: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=1000&auto=format&fit=crop&q=80", viewType: "back", isPrimary: false },
         { url: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=1000&auto=format&fit=crop&q=80", viewType: "lifestyle", isPrimary: false },
       ],
     },
@@ -307,8 +307,8 @@ async function main() {
       ],
       sizes: ["S", "M", "L", "XL", "XXL"],
       images: [
-        { url: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
-        { url: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=1000&auto=format&fit=crop&q=80", viewType: "detail", isPrimary: false },
+        { url: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
+        { url: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=1000&auto=format&fit=crop&q=80", viewType: "detail", isPrimary: false },
       ],
     },
   ];
@@ -498,7 +498,7 @@ async function main() {
       title: "WEAR YOUR IDENTITY.",
       subtitle: "MEN'S 240–250 GSM FRENCH TERRY",
       content: "Exclusive heavyweight Men's streetwear engineered with loopback French Terry drape, precision DTF graphics, and custom creator studio with No MOQ.",
-      imageUrl: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1800&auto=format&fit=crop&q=85",
+      imageUrl: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1800&auto=format&fit=crop&q=85",
       linkUrl: "/shop",
       sortOrder: 1,
       isActive: true,

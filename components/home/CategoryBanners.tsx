@@ -17,7 +17,7 @@ export function CategoryBanners() {
       tagline: "High-Definition multi-color transfer graphics.",
       buttonText: "SHOP GRAPHICS",
       link: "/category/graphic-tees",
-      image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=800&auto=format&fit=crop&q=80",
+      image: "https://images.unsplash.com/photo-1618354691792-d1d42acfd860?w=800&auto=format&fit=crop&q=80",
     },
     {
       title: "CUSTOM LAB (NO MOQ)",
@@ -31,7 +31,7 @@ export function CategoryBanners() {
       tagline: "Strictly numbered batches. No restocks.",
       buttonText: "EXPLORE DROPS",
       link: "/category/limited-drops",
-      image: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=800&auto=format&fit=crop&q=80",
+      image: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=800&auto=format&fit=crop&q=80",
       isHighlight: true,
     },
   ];

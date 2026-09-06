@@ -81,7 +81,7 @@ export async function POST(req: Request) {
       // Images
       const defaultImages = images.length > 0 ? images : [
         { url: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
-        { url: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=1000&auto=format&fit=crop&q=80", viewType: "back", isPrimary: false },
+        { url: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=1000&auto=format&fit=crop&q=80", viewType: "back", isPrimary: false },
       ];
 
       for (let i = 0; i < defaultImages.length; i++) {

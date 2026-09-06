@@ -11,38 +11,38 @@ export default function AdminMediaPage() {
   const mediaItems = [
     {
       id: "med_1",
-      name: "Hero Streetwear Night Drop",
-      url: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1800&auto=format&fit=crop&q=85",
+      name: "Hero Men's Streetwear Model",
+      url: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1800&auto=format&fit=crop&q=85",
       category: "Hero Banners",
     },
     {
       id: "med_2",
-      name: "Heavyweight Boxy Black Tee (Front)",
+      name: "Men's 240-250 GSM Heavyweight French Terry (Front)",
       url: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=1000&auto=format&fit=crop&q=80",
       category: "Products",
     },
     {
       id: "med_3",
-      name: "Street Code Typography Back Print",
-      url: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=1000&auto=format&fit=crop&q=80",
+      name: "Men's Street Code DTF Typography Back Print",
+      url: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=1000&auto=format&fit=crop&q=80",
       category: "Products",
     },
     {
       id: "med_4",
-      name: "Core Minimalist Pure White Tee",
+      name: "Core Minimalist Pure White 250 GSM Blank",
       url: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=1000&auto=format&fit=crop&q=80",
       category: "Products",
     },
     {
       id: "med_5",
-      name: "Everyday Uniform Editorial Banner",
+      name: "Everyday Uniform Men's Editorial Banner",
       url: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=1600&auto=format&fit=crop&q=85",
       category: "Banners",
     },
     {
       id: "med_6",
-      name: "Limited 19/19 Acid Wash Vintage",
-      url: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=1000&auto=format&fit=crop&q=80",
+      name: "Limited 19/19 Men's Acid Wash Vintage",
+      url: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1000&auto=format&fit=crop&q=80",
       category: "Products",
     },
   ];

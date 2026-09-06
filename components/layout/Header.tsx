@@ -48,59 +48,59 @@ export function Header() {
       <header
         className={`sticky top-0 z-40 transition-all duration-300 ${
           isScrolled
-            ? "bg-[#0A0A0A]/95 backdrop-blur-md border-b border-[#222222] py-3.5 shadow-xl"
-            : "bg-[#0A0A0A] border-b border-[#1a1a1a] py-5"
+            ? "bg-[#0A0A0A]/95 backdrop-blur-md border-b border-[#222222] py-3 shadow-xl"
+            : "bg-[#0A0A0A] border-b border-[#1a1a1a] py-4"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-          {/* Mobile Menu Trigger & Logo */}
-          <div className="flex items-center gap-3 sm:gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          {/* Left: Mobile Menu Trigger & Brand Logo */}
+          <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="lg:hidden p-2 text-white hover:text-neutral-300"
+              className="xl:hidden p-2 -ml-2 text-white hover:text-neutral-300 transition-colors"
               aria-label="Toggle Navigation Menu"
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
 
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-neutral-700 group-hover:border-white transition-colors flex-shrink-0">
+            <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group flex-shrink-0">
+              <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-neutral-700 bg-neutral-900 group-hover:border-white transition-colors flex-shrink-0">
                 <Image
                   src="/images/logo.png"
                   alt="District19 Logo"
                   fill
                   priority
+                  unoptimized
                   className="object-cover"
-                  sizes="40px"
                 />
               </div>
               <div className="flex flex-col">
-                <span className="text-xl sm:text-2xl font-black tracking-tighter text-white uppercase select-none leading-none">
-                  DISTRICT<span className="text-neutral-400">19</span>
+                <span className="text-lg sm:text-xl font-black tracking-tight text-white uppercase select-none leading-none flex items-center">
+                  DISTRICT<span className="text-amber-400">19</span>
                 </span>
-                <span className="text-[9px] font-mono tracking-widest uppercase text-neutral-400">
+                <span className="text-[8px] sm:text-[9px] font-mono tracking-widest uppercase text-neutral-400 mt-0.5 whitespace-nowrap">
                   WEAR YOUR IDENTITY
                 </span>
               </div>
             </Link>
           </div>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-8">
+          {/* Center: Desktop Navigation Links */}
+          <nav className="hidden xl:flex items-center gap-5 2xl:gap-7 justify-center">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
                 <Link
                   key={link.name}
                   href={link.href}
-                  className={`text-xs uppercase font-bold tracking-widest transition-colors duration-150 relative py-1 ${
+                  className={`text-[11px] 2xl:text-xs uppercase font-bold tracking-widest transition-colors duration-150 relative py-1 whitespace-nowrap ${
                     isActive ? "text-white" : "text-neutral-400 hover:text-white"
                   }`}
                 >
                   <span className="flex items-center gap-1.5">
                     {link.name}
                     {link.isSpecial && (
-                      <span className="text-[8px] px-1.5 py-0.2 bg-amber-400 text-black font-black uppercase tracking-normal">
+                      <span className="text-[8px] px-1.5 py-0.5 bg-amber-400 text-black font-black uppercase tracking-normal">
                         CUSTOM
                       </span>
                     )}
@@ -113,8 +113,8 @@ export function Header() {
             })}
           </nav>
 
-          {/* Action Icons */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          {/* Right: Action Icons */}
+          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             {/* Search Button */}
             <button
               onClick={() => setIsSearchOpen(true)}
@@ -124,17 +124,15 @@ export function Header() {
               <Search className="w-5 h-5" />
             </button>
 
-            {/* Admin Badge Shortcut if logged in as Admin */}
-            {isAdmin && (
-              <Link
-                href="/admin"
-                className="hidden md:flex items-center gap-1.5 px-2.5 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono font-bold uppercase rounded-none hover:bg-amber-500/20 transition-colors"
-                title="Admin Control Panel"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Admin</span>
-              </Link>
-            )}
+            {/* Admin Badge Shortcut */}
+            <Link
+              href="/admin"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono font-bold uppercase rounded-none hover:bg-amber-500/20 transition-colors"
+              title="Admin Control Panel"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Admin</span>
+            </Link>
 
             {/* Account Link */}
             <Link
