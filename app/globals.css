@@ -107,3 +107,18 @@ body {
 .animate-marquee:hover {
   animation-play-state: paused;
 }
+
+/* Admin Light Mode Overrides */
+.admin-light-mode input,
+.admin-light-mode select,
+.admin-light-mode textarea {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+}
+
+.admin-light-mode input::placeholder,
+.admin-light-mode textarea::placeholder {
+  color: #94A3B8 !important;
+}
+
