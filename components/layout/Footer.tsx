@@ -161,7 +161,7 @@ export function Footer() {
 
         {/* Bottom copyright & payment icons */}
         <div className="mt-16 pt-8 border-t border-[#1C1C1C] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500 font-mono">
-          <p>© {new Date().getFullYear()} DISTRICT19 STREETWEAR. ALL RIGHTS RESERVED.</p>
+          <p>© {new Date().getFullYear()} DISTRICT19 . ALL RIGHTS RESERVED.</p>
           <div className="flex items-center gap-4 text-neutral-400">
             <span className="px-2 py-0.5 bg-[#141414] border border-[#222]">UPI</span>
             <span className="px-2 py-0.5 bg-[#141414] border border-[#222]">VISA</span>

@@ -84,7 +84,7 @@ export function getOrderConfirmationEmailHtml({
     </tr>
     <tr>
       <td style="padding-top: 40px; text-align: center; color: #737373; font-size: 11px;">
-        © 2026 District19 Streetwear. All rights reserved.<br/>
+        © 2026 District19 . All rights reserved.<br/>
         Need help? Contact support@district19.in
       </td>
     </tr>
