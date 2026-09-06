@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Search, ShoppingBag, Heart, User, Menu, X, ShieldCheck } from "lucide-react";
+import { Search, ShoppingBag, Heart, User, Menu, X } from "lucide-react";
 import { useCart } from "@/lib/store/cart-context";
 import { useWishlist } from "@/lib/store/wishlist-context";
 import { useAuth } from "@/lib/store/auth-context";
@@ -14,7 +14,7 @@ export function Header() {
   const pathname = usePathname();
   const { totalQuantity, openCart } = useCart();
   const { wishlistCount } = useWishlist();
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -123,16 +123,6 @@ export function Header() {
             >
               <Search className="w-5 h-5" />
             </button>
-
-            {/* Admin Badge Shortcut */}
-            <Link
-              href="/admin"
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono font-bold uppercase rounded-none hover:bg-amber-500/20 transition-colors"
-              title="Admin Control Panel"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Admin</span>
-            </Link>
 
             {/* Account Link */}
             <Link
@@ -247,14 +237,6 @@ export function Header() {
                   >
                     My Account
                   </Link>
-                  {isAdmin && (
-                    <Link
-                      href="/admin"
-                      className="block text-center py-2.5 bg-[#222222] text-amber-400 font-bold text-xs uppercase tracking-wider border border-amber-500/30"
-                    >
-                      Admin Dashboard
-                    </Link>
-                  )}
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-2">

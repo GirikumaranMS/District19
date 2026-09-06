@@ -10,14 +10,13 @@ import {
   MapPin,
   User,
   LogOut,
-  ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/lib/store/auth-context";
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isLoading, logout, isAdmin } = useAuth();
+  const { user, isLoading, logout } = useAuth();
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -55,16 +54,6 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
             WELCOME BACK, {user.name.toUpperCase()}
           </h1>
         </div>
-
-        {isAdmin && (
-          <Link
-            href="/admin"
-            className="px-4 py-2 bg-amber-500/10 border border-amber-500/40 text-amber-400 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2 hover:bg-amber-500/20 transition-colors self-start"
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>Open Admin Control Panel</span>
-          </Link>
-        )}
       </div>
 
       {/* Grid: Sidebar (3 cols) & Content (9 cols) */}
