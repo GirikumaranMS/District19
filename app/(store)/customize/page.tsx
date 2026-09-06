@@ -27,35 +27,35 @@ import { formatCurrency } from "@/lib/utils";
 import { useCart } from "@/lib/store/cart-context";
 import { Button } from "@/components/ui/Button";
 
-// Garment Silhouettes
+// Garment Silhouettes (Men's 240-250 GSM French Terry)
 const GARMENTS = [
   {
-    id: "oversized-240",
-    name: "Oversized Streetwear Tee",
-    weight: "240 GSM Luxury Heavyweight Cotton",
+    id: "mens-oversized-240",
+    name: "Men's Oversized French Terry Tee",
+    weight: "240–250 GSM Luxury Heavyweight French Terry",
     fit: "Boxy Dropped-Shoulder Fit",
     basePrice: 999,
   },
   {
-    id: "boxy-280",
-    name: "Heavyweight Boxy Cut",
-    weight: "280 GSM French Terry Blend",
-    fit: "Ultra-Structured Boxy Fit",
+    id: "mens-boxy-250",
+    name: "Men's Heavyweight Boxy Cut",
+    weight: "250 GSM Dense Loopback French Terry",
+    fit: "Ultra-Structured Streetwear Cut",
     basePrice: 1199,
   },
   {
-    id: "acid-wash",
-    name: "Acid-Washed Vintage Tee",
-    weight: "240 GSM Mineral Washed Cotton",
+    id: "mens-acid-wash-240",
+    name: "Men's Acid-Washed French Terry",
+    weight: "240 GSM Mineral Washed French Terry",
     fit: "Relaxed Vintage Silhouette",
     basePrice: 1299,
   },
   {
-    id: "regular-fit",
-    name: "Essential Regular Fit",
-    weight: "200 GSM Combed Ring-Spun Cotton",
-    fit: "Standard Tailored Modern Fit",
-    basePrice: 799,
+    id: "mens-blank-240",
+    name: "Men's Essential Heavy Blank",
+    weight: "240 GSM Combed Ring-Spun Cotton Terry",
+    fit: "Standard Tailored Modern Drop Fit",
+    basePrice: 899,
   },
 ];
 
@@ -73,27 +73,27 @@ const COLORS = [
 // Print Techniques
 const TECHNIQUES = [
   {
-    id: "dtg",
-    name: "Direct-To-Garment (DTG)",
-    desc: "Vibrant multi-color high-definition print with soft breathable feel.",
+    id: "dtf",
+    name: "Direct-To-Film (DTF HD)",
+    desc: "Vibrant high-definition multi-color transfer print with high stretch & zero cracking.",
     extraPrice: 0,
   },
   {
     id: "puff-3d",
     name: "3D HD Puff Print",
-    desc: "Tactile raised streetwear texture that pops with dimension.",
+    desc: "Tactile raised streetwear ink texture that pops with dimension.",
     extraPrice: 250,
   },
   {
     id: "screenprint",
     name: "High-Density Screenprint",
-    desc: "Durable opaque plastisol ink formulation with matte finish.",
+    desc: "Durable opaque plastisol formulation with matte streetwear finish.",
     extraPrice: 150,
   },
   {
     id: "embroidery",
     name: "Premium Chest Embroidery",
-    desc: "Precision high-stitch count thread embroidery for logos & text.",
+    desc: "Precision high-stitch count thread embroidery for logos & corporate text.",
     extraPrice: 350,
   },
 ];

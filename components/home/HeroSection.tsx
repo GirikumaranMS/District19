@@ -15,11 +15,11 @@ interface HeroSectionProps {
 }
 
 export function HeroSection({ data }: HeroSectionProps) {
-  const headline = data?.title || "WEAR YOUR DISTRICT.";
-  const subtitle = data?.subtitle || "DISTRICT19";
+  const headline = data?.title || "WEAR YOUR IDENTITY.";
+  const subtitle = data?.subtitle || "MEN'S OVERSIZED STREETWEAR";
   const bodyText =
     data?.content ||
-    "Premium streetwear built for everyday movement. Heavyweight cottons, bold graphics, and relaxed boxy silhouettes.";
+    "Engineered exclusively for men. 240–250 GSM French Terry heavyweight cotton, high-definition DTF printing, oversized boxy cuts, and custom designs with No MOQ. Fast PAN India shipping.";
   const heroImage =
     data?.imageUrl ||
     "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1800&auto=format&fit=crop&q=85";
@@ -30,11 +30,11 @@ export function HeroSection({ data }: HeroSectionProps) {
       <div className="absolute inset-0 z-0">
         <Image
           src={heroImage}
-          alt="District19 Streetwear Hero"
+          alt="District19 Men's Streetwear Hero"
           fill
           priority
           sizes="100vw"
-          className="object-cover object-center brightness-[0.45] scale-105 transition-transform duration-1000 ease-out"
+          className="object-cover object-center brightness-[0.40] scale-105 transition-transform duration-1000 ease-out"
         />
         {/* Editorial Vignette Gradient */}
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
@@ -46,7 +46,7 @@ export function HeroSection({ data }: HeroSectionProps) {
         {/* Brand Kicker Badge */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#141414]/90 backdrop-blur-md border border-[#333333] text-neutral-300 text-xs font-mono font-bold tracking-widest uppercase">
           <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-          <span>{subtitle} • NEW SS26 DROP IS LIVE</span>
+          <span>{subtitle} • 240–250 GSM FRENCH TERRY</span>
         </div>
 
         {/* Massive Brand Headline */}
@@ -67,27 +67,27 @@ export function HeroSection({ data }: HeroSectionProps) {
               size="lg"
               className="w-full sm:w-auto flex items-center justify-center gap-2 text-xs sm:text-sm tracking-widest px-8"
             >
-              <span>SHOP NOW</span>
+              <span>SHOP MEN&apos;S OVERSIZED</span>
               <ArrowRight className="w-4 h-4" />
             </Button>
           </Link>
 
-          <Link href="/collections" className="w-full sm:w-auto">
+          <Link href="/customize" className="w-full sm:w-auto">
             <Button
               variant="outline"
               size="lg"
-              className="w-full sm:w-auto text-xs sm:text-sm tracking-widest px-8 bg-black/40 backdrop-blur-sm"
+              className="w-full sm:w-auto text-xs sm:text-sm tracking-widest px-8 bg-black/40 backdrop-blur-sm border-white hover:bg-white hover:text-black"
             >
-              EXPLORE COLLECTIONS
+              CUSTOMIZE (NO MOQ)
             </Button>
           </Link>
         </div>
 
         {/* Bottom Feature Specs */}
-        <div className="pt-12 grid grid-cols-3 max-w-lg mx-auto border-t border-white/10 text-center text-[10px] sm:text-xs font-mono uppercase tracking-widest text-neutral-400">
-          <div>240+ GSM HEAVY</div>
-          <div className="border-x border-white/10">BOXY DROPPED FIT</div>
-          <div>ZERO COMPROMISE</div>
+        <div className="pt-12 grid grid-cols-3 max-w-xl mx-auto border-t border-white/10 text-center text-[10px] sm:text-xs font-mono uppercase tracking-widest text-neutral-400">
+          <div>240–250 GSM TERRY</div>
+          <div className="border-x border-white/10">DTF PRINTS • NO MOQ</div>
+          <div>PAN INDIA SHIPPING</div>
         </div>
       </div>
     </section>

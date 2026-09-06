@@ -14,8 +14,8 @@ export function Footer() {
               <Truck className="w-5 h-5" />
             </div>
             <div>
-              <h5 className="text-xs font-bold uppercase text-white tracking-wider">Free Shipping</h5>
-              <p className="text-[11px] text-neutral-500">On all orders over ₹999</p>
+              <h5 className="text-xs font-bold uppercase text-white tracking-wider">PAN India Shipping</h5>
+              <p className="text-[11px] text-neutral-500">Free delivery on orders over ₹999</p>
             </div>
           </div>
 
@@ -24,8 +24,8 @@ export function Footer() {
               <RotateCcw className="w-5 h-5" />
             </div>
             <div>
-              <h5 className="text-xs font-bold uppercase text-white tracking-wider">Easy 7-Day Returns</h5>
-              <p className="text-[11px] text-neutral-500">Hassle-free doorstep pickup</p>
+              <h5 className="text-xs font-bold uppercase text-white tracking-wider">Custom Print (No MOQ)</h5>
+              <p className="text-[11px] text-neutral-500">Order 1 pc or 1,000+ pcs</p>
             </div>
           </div>
 
@@ -34,8 +34,8 @@ export function Footer() {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h5 className="text-xs font-bold uppercase text-white tracking-wider">240+ GSM Heavyweight</h5>
-              <p className="text-[11px] text-neutral-500">100% Combed ring-spun cotton</p>
+              <h5 className="text-xs font-bold uppercase text-white tracking-wider">240–250 GSM French Terry</h5>
+              <p className="text-[11px] text-neutral-500">Men&apos;s luxury heavyweight knit</p>
             </div>
           </div>
 
@@ -45,7 +45,7 @@ export function Footer() {
             </div>
             <div>
               <h5 className="text-xs font-bold uppercase text-white tracking-wider">Secure Checkout</h5>
-              <p className="text-[11px] text-neutral-500">UPI, Cards & NetBanking</p>
+              <p className="text-[11px] text-neutral-500">UPI, Cards, NetBanking & COD</p>
             </div>
           </div>
         </div>
@@ -76,34 +76,31 @@ export function Footer() {
               </div>
             </Link>
             <p className="text-xs text-neutral-400 leading-relaxed max-w-sm">
-              District19 is a modern streetwear & lifestyle label. We engineer heavyweight essentials with an urban mentality — clean silhouettes, bold graphics, and effortless boxy comfort.
+              District19 is an exclusive men&apos;s streetwear label. We engineer 240–250 GSM French Terry oversized tees with high-definition DTF prints, drop-shoulder structure, and on-demand custom designs with zero minimum order quantity (No MOQ).
             </p>
             <div className="pt-2 text-xs font-mono text-neutral-500">
-              <span>BENGALURU • MUMBAI • DELHI</span>
+              <span>BENGALURU • MUMBAI • DELHI • PAN INDIA</span>
             </div>
           </div>
 
           {/* Shop Column */}
           <div className="space-y-3">
-            <h4 className="text-xs font-mono font-bold tracking-widest uppercase text-white">Shop</h4>
+            <h4 className="text-xs font-mono font-bold tracking-widest uppercase text-white">Men&apos;s Streetwear</h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <Link href="/shop?sort=newest" className="hover:text-white transition-colors">New Arrivals</Link>
+                <Link href="/shop?sort=newest" className="hover:text-white transition-colors">New Drops</Link>
               </li>
               <li>
-                <Link href="/shop?sort=bestseller" className="hover:text-white transition-colors">Best Sellers</Link>
+                <Link href="/category/oversized" className="hover:text-white transition-colors">Men&apos;s Oversized</Link>
               </li>
               <li>
-                <Link href="/category/oversized" className="hover:text-white transition-colors">Oversized Tees</Link>
+                <Link href="/category/graphic-tees" className="hover:text-white transition-colors">DTF Graphic Tees</Link>
               </li>
               <li>
-                <Link href="/category/graphic-tees" className="hover:text-white transition-colors">Graphic Tees</Link>
+                <Link href="/customize" className="text-amber-400 hover:text-amber-300 font-bold transition-colors">Custom Lab (No MOQ)</Link>
               </li>
               <li>
-                <Link href="/category/minimal-tees" className="hover:text-white transition-colors">Minimal Tees</Link>
-              </li>
-              <li>
-                <Link href="/category/limited-drops" className="text-red-400 hover:text-red-300 font-bold transition-colors">Limited Drops</Link>
+                <Link href="/category/limited-drops" className="text-red-400 hover:text-red-300 font-bold transition-colors">Numbered Drops</Link>
               </li>
             </ul>
           </div>

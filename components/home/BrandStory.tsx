@@ -14,11 +14,11 @@ interface BrandStoryProps {
 }
 
 export function BrandStory({ data }: BrandStoryProps) {
-  const title = data?.title || "BUILT FOR YOUR DISTRICT.";
-  const subtitle = data?.subtitle || "OUR PHILOSOPHY";
+  const title = data?.title || "WEAR YOUR IDENTITY.";
+  const subtitle = data?.subtitle || "MEN'S STREETWEAR PHILOSOPHY";
   const content =
     data?.content ||
-    "District19 is built around the idea that what you wear represents where you come from, where you are going, and who you choose to become. We create everyday essentials with a streetwear mindset — clean silhouettes, bold graphics, premium materials, and effortless comfort.";
+    "District19 is dedicated exclusively to men's streetwear culture. We engineer heavyweight oversized tees crafted from premium 240–250 GSM French Terry fabric with ultra-dense structure, drop-shoulder drape, and high-definition DTF (Direct-to-Film) graphics. Whether choosing from our numbered limited drops or designing custom tees with zero minimum order quantity (No MOQ), your clothes speak your identity.";
   const imageUrl =
     data?.imageUrl ||
     "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=1200&auto=format&fit=crop&q=85";
@@ -32,7 +32,7 @@ export function BrandStory({ data }: BrandStoryProps) {
             <div className="relative aspect-[4/5] w-full bg-[#141414] border border-[#262626] overflow-hidden">
               <Image
                 src={imageUrl}
-                alt="District19 Brand Story"
+                alt="District19 Men's Streetwear Identity"
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-cover brightness-90"
@@ -41,10 +41,10 @@ export function BrandStory({ data }: BrandStoryProps) {
             {/* Asymmetric Overlay Box */}
             <div className="hidden sm:block absolute -bottom-6 -right-6 p-6 bg-[#161616] border border-[#2a2a2a] max-w-xs shadow-2xl">
               <span className="block text-[10px] font-mono font-bold tracking-widest text-neutral-400 uppercase">
-                DISTRICT CORE
+                DISTRICT LAB
               </span>
               <p className="text-xs text-neutral-200 mt-1 font-bold uppercase">
-                Heavyweight Knits • Raw Street Finishes • Numbered Drops
+                240–250 GSM French Terry • DTF Transfers • PAN India Express
               </p>
             </div>
           </div>
@@ -66,15 +66,19 @@ export function BrandStory({ data }: BrandStoryProps) {
             <div className="space-y-3 pt-2 text-xs font-mono text-neutral-400">
               <div className="flex items-center gap-3">
                 <span className="w-2 h-2 bg-white rounded-full" />
-                <span>Zero Fast-Fashion Compromises — Built to Last</span>
+                <span>240–250 GSM French Terry Knit — Dense Structured Drape</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="w-2 h-2 bg-white rounded-full" />
-                <span>Custom Boxy Dropped Proportions</span>
+                <span>High-Definition DTF Printing & Tactile 3D Puff Inks</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="w-2 h-2 bg-white rounded-full" />
-                <span>Ethically Sourced Indian Ring-Spun Cotton</span>
+                <span>Custom Team & Brand Designs with Zero Minimum (No MOQ)</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="w-2 h-2 bg-white rounded-full" />
+                <span>Fast Express PAN India Delivery Across All PIN Codes</span>
               </div>
             </div>
 

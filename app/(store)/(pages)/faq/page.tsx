@@ -8,32 +8,44 @@ export default function FAQPage() {
 
   const faqs = [
     {
-      q: "What makes District19 T-shirts heavyweight?",
-      a: "Our signature tees are spun from 100% combed ring-spun cotton at 240+ GSM (grams per square meter), compared to industry average tees which are 140–160 GSM. This gives them a substantial handfeel, structured drape, and prevents cling.",
+      q: "What makes District19 Men's T-shirts 240–250 GSM French Terry so special?",
+      a: "Our signature oversized tees are crafted from 100% loopback French Terry combed cotton at an ultra-dense 240–250 GSM (grams per square meter). Unlike standard flimsy 140–160 GSM tees, this heavyweight luxury knit delivers structured architectural drape, zero cling, extreme durability, and stays fresh through countless washes.",
+    },
+    {
+      q: "Are all District19 designs strictly for Men?",
+      a: "Yes. District19 is an exclusive Men's Oversized Streetwear label. Our proportions, dropped-shoulder measurements, sleeve lengths, and neck ribs are engineered precisely for men's streetwear aesthetics.",
+    },
+    {
+      q: "How does the Custom T-Shirt Studio work and is there an MOQ?",
+      a: "Our Custom Studio operates with absolutely NO MOQ (No Minimum Order Quantity). You can customize a single 1-piece 240–250 GSM French Terry tee with your custom artwork, company logo, text, or graphic presets. Bulk tier discounts automatically apply up to 40% for 50+ pieces.",
+    },
+    {
+      q: "What is DTF (Direct-to-Film) printing and why is it superior?",
+      a: "DTF (Direct-to-Film) is a cutting-edge digital printing technology that transfers ultra-high-definition, full-color designs with photographic detail and vibrant tones directly into the cotton fibers. It creates a soft, stretchable, breathable finish that will not crack, peel, or fade even after 50+ wash cycles.",
     },
     {
       q: "How should I choose my size for an oversized fit?",
-      a: "Our T-shirts are already engineered with an intentional oversized boxy cut and dropped shoulders. If you want the relaxed streetwear look shown on our models, order your regular size. If you prefer a traditional standard fit, size down by one.",
+      a: "All District19 tees feature an intentional dropped-shoulder boxy cut. Order your true standard t-shirt size to achieve the relaxed streetwear drape shown on our models. If you prefer a closer regular fit, order one size down.",
     },
     {
-      q: "How fast is shipping across India?",
-      a: "All orders are processed and dispatched from our Bengaluru fulfillment center within 24–48 hours. Metro cities receive delivery in 2–3 business days; other regions take 3–5 business days.",
+      q: "Do you deliver PAN India and how fast is shipping?",
+      a: "We provide PAN India Shipping across all 19,000+ Indian PIN codes using premium express couriers (Bluedart Express, Delhivery). Orders are dispatched within 24–48 hours. Metro cities arrive in 2–3 days; other regions in 3–5 days.",
     },
     {
       q: "Is shipping free?",
-      a: "Yes! Free standard Bluedart express shipping is automatically applied at checkout for all orders over ₹999. For orders under ₹999, a flat ₹99 shipping fee applies.",
+      a: "Yes! Free Express Delivery is automatically applied at checkout for all orders over ₹999. For orders below ₹999, a nominal ₹99 shipping fee applies.",
+    },
+    {
+      q: "Can I order or chat directly on WhatsApp?",
+      a: "Absolutely! Click our floating WhatsApp widget or the 'INQUIRE / ORDER ON WHATSAPP' button on any product or custom design to instantly chat with our styling and production team.",
     },
     {
       q: "What is the return & exchange policy?",
-      a: "We offer a 7-day hassle-free return and exchange policy from the date of delivery. Items must be unworn, unwashed, and have the original District19 tags intact. We provide doorstep courier pickup.",
+      a: "We offer a 7-day hassle-free return and exchange policy for ready-to-wear streetwear items with original tags. (Customized pieces printed to order are covered for manufacturing or print defects).",
     },
     {
-      q: "How do I care for 240 GSM heavy cotton?",
-      a: "Machine wash cold inside out with like colors. Use mild detergent. Line dry in shade or tumble dry low. Do not iron directly on puff prints or graphics.",
-    },
-    {
-      q: "Will Limited Drops be restocked?",
-      a: "Limited Drops and numbered capsules (such as 19/19) are produced in strictly one-time batches. Once sold out, they are archived permanently in our vault.",
+      q: "How do I care for 240–250 GSM French Terry & DTF prints?",
+      a: "Machine wash cold inside out with like colors using mild liquid detergent. Line dry in the shade. Do not iron directly on DTF graphics or puff prints — iron on reverse on low heat.",
     },
   ];
 

@@ -5,22 +5,24 @@ import { CartProvider } from "@/lib/store/cart-context";
 import { WishlistProvider } from "@/lib/store/wishlist-context";
 
 export const metadata: Metadata = {
-  title: "District19 — Modern Premium Streetwear T-Shirts",
+  title: "District19 — Men's Premium Oversized T-Shirts | 240-250 GSM French Terry | Wear Your Identity",
   description:
-    "District19 is a modern streetwear & lifestyle label creating premium heavyweight everyday T-shirts with minimal aesthetics, bold graphics, and relaxed boxy silhouettes.",
+    "Exclusive Men's Streetwear Label. Premium 240–250 GSM French Terry heavyweight oversized t-shirts, high-definition DTF graphics, and custom designs with No MOQ. Fast PAN India express shipping.",
   keywords: [
     "District19",
-    "streetwear",
-    "oversized t-shirt",
-    "heavyweight cotton t-shirt",
-    "graphic tees India",
-    "240 GSM t-shirt",
-    "urban streetwear",
+    "men oversized t-shirt",
+    "240 GSM French Terry",
+    "250 GSM heavyweight tee",
+    "men streetwear India",
+    "DTF print t-shirts",
+    "custom oversized tee no moq",
+    "Wear Your Identity",
+    "PAN India shipping streetwear",
   ],
   authors: [{ name: "District19" }],
   openGraph: {
-    title: "District19 — Wear Your District",
-    description: "Premium heavyweight streetwear built for everyday movement.",
+    title: "District19 — Men's Oversized Streetwear | Wear Your Identity",
+    description: "240-250 GSM French Terry heavyweight oversized tees engineered for men. DTF prints & custom designs with No MOQ.",
     type: "website",
     locale: "en_IN",
     url: "https://district19.in",

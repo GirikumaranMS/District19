@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 export function AnnouncementBar() {
-  const [text, setText] = useState("FREE SHIPPING ON ORDERS OVER ₹999 • USE CODE: WELCOME10 FOR 10% OFF");
+  const [text, setText] = useState("MEN'S 240-250 GSM FRENCH TERRY OVERSIZED TEES • PAN INDIA SHIPPING • CUSTOM DESIGNS NO MOQ • WEAR YOUR IDENTITY");
   const [link, setLink] = useState("/shop");
 
   useEffect(() => {

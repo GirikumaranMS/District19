@@ -14,15 +14,15 @@ interface EditorialPromoProps {
 }
 
 export function EditorialPromo({ data }: EditorialPromoProps) {
-  const title = data?.title || "YOUR EVERYDAY UNIFORM.";
-  const subtitle = data?.subtitle || "HEAVYWEIGHT COTTON. RELAXED SILHOUETTES.";
+  const title = data?.title || "WEAR YOUR IDENTITY.";
+  const subtitle = data?.subtitle || "240–250 GSM FRENCH TERRY • MEN'S OVERSIZED FIT";
   const text =
     data?.content ||
-    "Crafted from dense 240+ GSM combed cotton. Engineered to outwear trends and withstand daily city movement without losing structural shape.";
+    "Engineered for men who demand substance over hype. 240–250 GSM French Terry knit delivers a structured drop-shoulder drape that maintains shape wash after wash. Pair with high-definition DTF prints or design your own custom piece with NO MOQ.";
   const imageUrl =
     data?.imageUrl ||
     "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=1600&auto=format&fit=crop&q=85";
-  const linkUrl = data?.linkUrl || "/collections/the-essentials";
+  const linkUrl = data?.linkUrl || "/shop";
 
   return (
     <section className="relative w-full py-28 sm:py-36 overflow-hidden bg-black flex items-center justify-center">
