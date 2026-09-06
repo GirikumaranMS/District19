@@ -36,7 +36,7 @@ export function Header() {
   const navLinks = [
     { name: "New Arrivals", href: "/category/oversized?sort=newest" },
     { name: "Shop All", href: "/shop" },
-    { name: "Custom Studio", href: "/customize", isSpecial: true },
+    { name: "Custom Studio", href: "/customize" },
     { name: "Collections", href: "/collections" },
     { name: "Best Sellers", href: "/shop?sort=bestseller" },
     { name: "Graphic Tees", href: "/category/graphic-tees" },
@@ -97,14 +97,7 @@ export function Header() {
                     isActive ? "text-white" : "text-neutral-400 hover:text-white"
                   }`}
                 >
-                  <span className="flex items-center gap-1.5">
-                    {link.name}
-                    {link.isSpecial && (
-                      <span className="text-[8px] px-1.5 py-0.5 bg-amber-400 text-black font-black uppercase tracking-normal">
-                        CUSTOM
-                      </span>
-                    )}
-                  </span>
+                  {link.name}
                   {isActive && (
                     <span className="absolute bottom-0 left-0 w-full h-[2px] bg-white animate-fade-in" />
                   )}
