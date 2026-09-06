@@ -22,10 +22,10 @@ export function AnnouncementBar() {
   }, []);
 
   return (
-    <div className="bg-[#121212] border-b border-[#222222] text-white py-2 px-4 text-center text-[11px] font-bold tracking-widest uppercase flex items-center justify-center gap-2 group">
-      <Link href={link} className="inline-flex items-center gap-1.5 hover:text-neutral-300 transition-colors">
-        <span>{text}</span>
-        <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+    <div className="w-full overflow-hidden bg-[#121212] border-b border-[#222222] text-white py-2 px-3 text-center text-[10px] sm:text-[11px] font-bold tracking-wider sm:tracking-widest uppercase flex items-center justify-center">
+      <Link href={link} className="max-w-full inline-flex items-center gap-1.5 hover:text-neutral-300 transition-colors truncate px-2">
+        <span className="truncate">{text}</span>
+        <ChevronRight className="w-3 h-3 flex-shrink-0 group-hover:translate-x-0.5 transition-transform" />
       </Link>
     </div>
   );

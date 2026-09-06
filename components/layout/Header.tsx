@@ -46,25 +46,25 @@ export function Header() {
   return (
     <>
       <header
-        className={`sticky top-0 z-40 transition-all duration-300 ${
+        className={`sticky top-0 z-40 transition-all duration-300 w-full ${
           isScrolled
             ? "bg-[#0A0A0A]/95 backdrop-blur-md border-b border-[#222222] py-3 shadow-xl"
-            : "bg-[#0A0A0A] border-b border-[#1a1a1a] py-4"
+            : "bg-[#0A0A0A] border-b border-[#1a1a1a] py-3.5 sm:py-4"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Mobile Menu Trigger & Brand Logo */}
-          <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0">
+          <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="xl:hidden p-2 -ml-2 text-white hover:text-neutral-300 transition-colors"
+              className="xl:hidden p-1.5 sm:p-2 -ml-1 sm:-ml-2 text-white hover:text-neutral-300 transition-colors"
               aria-label="Toggle Navigation Menu"
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
 
-            <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group flex-shrink-0">
-              <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-neutral-700 bg-neutral-900 group-hover:border-white transition-colors flex-shrink-0">
+            <Link href="/" className="flex items-center gap-2 sm:gap-3 group flex-shrink-0">
+              <div className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-neutral-700 bg-neutral-900 group-hover:border-white transition-colors flex-shrink-0">
                 <Image
                   src="/images/logo.png"
                   alt="District19 Logo"
@@ -75,10 +75,10 @@ export function Header() {
                 />
               </div>
               <div className="flex flex-col">
-                <span className="text-lg sm:text-xl font-black tracking-tight text-white uppercase select-none leading-none flex items-center">
+                <span className="text-base sm:text-xl font-black tracking-tight text-white uppercase select-none leading-none flex items-center">
                   DISTRICT<span className="text-amber-400">19</span>
                 </span>
-                <span className="text-[8px] sm:text-[9px] font-mono tracking-widest uppercase text-neutral-400 mt-0.5 whitespace-nowrap">
+                <span className="text-[7.5px] sm:text-[9px] font-mono tracking-widest uppercase text-neutral-400 mt-0.5 whitespace-nowrap">
                   WEAR YOUR IDENTITY
                 </span>
               </div>
@@ -86,14 +86,14 @@ export function Header() {
           </div>
 
           {/* Center: Desktop Navigation Links */}
-          <nav className="hidden xl:flex items-center gap-5 2xl:gap-7 justify-center">
+          <nav className="hidden xl:flex items-center gap-3.5 2xl:gap-6 justify-center flex-1 mx-2">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
                 <Link
                   key={link.name}
                   href={link.href}
-                  className={`text-[11px] 2xl:text-xs uppercase font-bold tracking-widest transition-colors duration-150 relative py-1 whitespace-nowrap ${
+                  className={`text-[11px] 2xl:text-xs uppercase font-bold tracking-wider 2xl:tracking-widest transition-colors duration-150 relative py-1 whitespace-nowrap ${
                     isActive ? "text-white" : "text-neutral-400 hover:text-white"
                   }`}
                 >
@@ -107,11 +107,11 @@ export function Header() {
           </nav>
 
           {/* Right: Action Icons */}
-          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
             {/* Search Button */}
             <button
               onClick={() => setIsSearchOpen(true)}
-              className="p-2 text-neutral-300 hover:text-white transition-colors"
+              className="p-1.5 sm:p-2 text-neutral-300 hover:text-white transition-colors flex-shrink-0"
               aria-label="Search Catalog"
             >
               <Search className="w-5 h-5" />
@@ -120,7 +120,7 @@ export function Header() {
             {/* Account Link */}
             <Link
               href={user ? "/account" : "/login"}
-              className="p-2 text-neutral-300 hover:text-white transition-colors relative"
+              className="p-1.5 sm:p-2 text-neutral-300 hover:text-white transition-colors relative flex-shrink-0"
               aria-label="Account"
             >
               <User className="w-5 h-5" />
@@ -132,7 +132,7 @@ export function Header() {
             {/* Wishlist Link */}
             <Link
               href="/wishlist"
-              className="p-2 text-neutral-300 hover:text-white transition-colors relative"
+              className="p-1.5 sm:p-2 text-neutral-300 hover:text-white transition-colors relative flex-shrink-0"
               aria-label="Wishlist"
             >
               <Heart className="w-5 h-5" />
@@ -146,7 +146,7 @@ export function Header() {
             {/* Cart Button */}
             <button
               onClick={openCart}
-              className="p-2 text-white hover:text-neutral-300 transition-colors relative bg-[#181818] border border-[#2a2a2a] px-3.5 py-2 flex items-center gap-2 group"
+              className="text-white hover:text-neutral-300 transition-colors relative bg-[#181818] border border-[#2a2a2a] px-2.5 sm:px-3.5 py-1.5 sm:py-2 flex items-center gap-1.5 sm:gap-2 group flex-shrink-0"
               aria-label="Shopping Cart"
             >
               <ShoppingBag className="w-4 h-4 text-white group-hover:scale-110 transition-transform" />
@@ -160,7 +160,7 @@ export function Header() {
 
       {/* Mobile Slideout Menu */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
+        <div className="xl:hidden fixed inset-0 z-50 flex">
           {/* Backdrop */}
           <div
             className="fixed inset-0 bg-black/80 backdrop-blur-sm"
