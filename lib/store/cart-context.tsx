@@ -15,6 +15,18 @@ export interface CartItem {
   imageUrl: string;
   quantity: number;
   stock?: number;
+  isCustom?: boolean;
+  customDesign?: {
+    garmentName?: string;
+    placement?: string;
+    technique?: string;
+    customText?: string;
+    fontFamily?: string;
+    textColor?: string;
+    logoUrl?: string;
+    previewUrl?: string;
+    side?: "front" | "back" | "both";
+  };
 }
 
 export interface AppliedCoupon {
@@ -95,13 +107,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const closeCart = () => setIsOpen(false);
 
   const addItem = (item: Omit<CartItem, "id">) => {
-    const id = `${item.productId}-${item.variantId || ""}-${item.size}-${item.color}`;
+    const customSuffix = item.isCustom ? `-${Date.now()}` : "";
+    const id = `${item.productId}-${item.variantId || ""}-${item.size}-${item.color}${customSuffix}`;
     setItems((prev) => {
-      const existing = prev.find((i) => i.id === id);
-      if (existing) {
-        return prev.map((i) =>
-          i.id === id ? { ...i, quantity: i.quantity + item.quantity } : i
-        );
+      if (!item.isCustom) {
+        const existing = prev.find((i) => i.id === id);
+        if (existing) {
+          return prev.map((i) =>
+            i.id === id ? { ...i, quantity: i.quantity + item.quantity } : i
+          );
+        }
       }
       return [...prev, { ...item, id }];
     });

@@ -1,5 +1,33 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
+import { slugify } from "@/lib/utils";
+
+export async function GET(
+  req: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const { id } = params;
+    const product = await prisma.product.findUnique({
+      where: { id },
+      include: {
+        category: true,
+        collection: true,
+        images: { orderBy: { sortOrder: "asc" } },
+        variants: { orderBy: [{ colorName: "asc" }, { size: "asc" }] },
+        reviews: { orderBy: { createdAt: "desc" }, take: 10 },
+      },
+    });
+
+    if (!product) {
+      return NextResponse.json({ message: "Product not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true, product });
+  } catch (error: any) {
+    return NextResponse.json({ message: error.message || "Failed to fetch product" }, { status: 500 });
+  }
+}
 
 export async function PUT(
   req: Request,
@@ -9,25 +37,94 @@ export async function PUT(
     const { id } = params;
     const body = await req.json();
 
-    const updated = await prisma.product.update({
+    const result = await prisma.$transaction(async (tx) => {
+      // 1. Update core product fields
+      const updateData: any = {};
+      if (body.name !== undefined) updateData.name = body.name;
+      if (body.sku !== undefined) updateData.sku = body.sku;
+      if (body.description !== undefined) updateData.description = body.description;
+      if (body.shortDescription !== undefined) updateData.shortDescription = body.shortDescription;
+      if (body.material !== undefined) updateData.material = body.material;
+      if (body.fit !== undefined) updateData.fit = body.fit;
+      if (body.careInstructions !== undefined) updateData.careInstructions = body.careInstructions;
+      if (body.tags !== undefined) updateData.tags = body.tags;
+      if (body.price !== undefined) updateData.price = parseFloat(body.price);
+      if (body.compareAtPrice !== undefined) {
+        updateData.compareAtPrice = body.compareAtPrice ? parseFloat(body.compareAtPrice) : null;
+      }
+      if (body.costPrice !== undefined) {
+        updateData.costPrice = body.costPrice ? parseFloat(body.costPrice) : null;
+      }
+      if (body.categoryId !== undefined) updateData.categoryId = body.categoryId || null;
+      if (body.collectionId !== undefined) updateData.collectionId = body.collectionId || null;
+      if (body.isPublished !== undefined) updateData.isPublished = Boolean(body.isPublished);
+      if (body.isFeatured !== undefined) updateData.isFeatured = Boolean(body.isFeatured);
+      if (body.isNew !== undefined) updateData.isNew = Boolean(body.isNew);
+      if (body.isBestSeller !== undefined) updateData.isBestSeller = Boolean(body.isBestSeller);
+      if (body.isLimitedDrop !== undefined) updateData.isLimitedDrop = Boolean(body.isLimitedDrop);
+
+      const updated = await tx.product.update({
+        where: { id },
+        data: updateData,
+      });
+
+      // 2. Handle images if provided in request
+      if (Array.isArray(body.images) && body.images.length > 0) {
+        await tx.productImage.deleteMany({ where: { productId: id } });
+        for (let i = 0; i < body.images.length; i++) {
+          const img = body.images[i];
+          if (img.url && typeof img.url === "string" && img.url.trim()) {
+            await tx.productImage.create({
+              data: {
+                productId: id,
+                url: img.url.trim(),
+                alt: img.alt || updated.name,
+                viewType: img.viewType || (i === 0 ? "front" : "back"),
+                sortOrder: i,
+                isPrimary: img.isPrimary !== undefined ? img.isPrimary : i === 0,
+              },
+            });
+          }
+        }
+      }
+
+      // 3. Handle variants if provided
+      if (Array.isArray(body.variants)) {
+        for (const variant of body.variants) {
+          if (variant.id) {
+            await tx.productVariant.update({
+              where: { id: variant.id },
+              data: {
+                stock: variant.stock !== undefined ? parseInt(variant.stock, 10) : undefined,
+                price: variant.price !== undefined ? parseFloat(variant.price) : undefined,
+                compareAtPrice: variant.compareAtPrice !== undefined ? (variant.compareAtPrice ? parseFloat(variant.compareAtPrice) : null) : undefined,
+                size: variant.size || undefined,
+                colorName: variant.colorName || undefined,
+                colorHex: variant.colorHex || undefined,
+                isActive: variant.isActive !== undefined ? Boolean(variant.isActive) : undefined,
+              },
+            });
+          }
+        }
+      }
+
+      return updated;
+    });
+
+    // Fetch refreshed product with all relations
+    const refreshed = await prisma.product.findUnique({
       where: { id },
-      data: {
-        name: body.name,
-        description: body.description,
-        price: body.price !== undefined ? parseFloat(body.price) : undefined,
-        compareAtPrice: body.compareAtPrice !== undefined ? parseFloat(body.compareAtPrice) : undefined,
-        isPublished: body.isPublished,
-        isFeatured: body.isFeatured,
-        isNew: body.isNew,
-        isBestSeller: body.isBestSeller,
-        isLimitedDrop: body.isLimitedDrop,
-        categoryId: body.categoryId,
-        collectionId: body.collectionId,
+      include: {
+        category: true,
+        collection: true,
+        images: { orderBy: { sortOrder: "asc" } },
+        variants: { orderBy: [{ colorName: "asc" }, { size: "asc" }] },
       },
     });
 
-    return NextResponse.json({ success: true, product: updated });
+    return NextResponse.json({ success: true, product: refreshed });
   } catch (error: any) {
+    console.error("Update product failed:", error);
     return NextResponse.json({ message: error.message || "Failed to update product" }, { status: 500 });
   }
 }

@@ -96,10 +96,36 @@ export default function AdminSettingsPage() {
           </p>
         </div>
 
+        {/* WhatsApp & Live Chat Configuration */}
+        <div className="p-6 bg-[#0E0E0E] border border-[#222] space-y-4">
+          <h3 className="text-sm font-mono font-bold uppercase tracking-widest text-white border-b border-[#222] pb-2 flex items-center justify-between">
+            <span>4. WhatsApp Live Chat & Direct Inquiries</span>
+            <span className="text-[10px] text-emerald-400 bg-emerald-950 px-2 py-0.5 border border-emerald-800">
+              ACTIVE
+            </span>
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Support WhatsApp Number (with country code)"
+              placeholder="919876543210"
+              value="+91 98765 43210"
+              readOnly
+            />
+            <Input
+              label="Default Customer Welcome Greeting"
+              value="Hi District19 Team, I have an inquiry about custom orders & sizing."
+              readOnly
+            />
+          </div>
+          <p className="text-xs text-neutral-500 font-mono">
+            Floating chat widget and product direct inquiry buttons automatically link to this WhatsApp line.
+          </p>
+        </div>
+
         {/* Email Notifications */}
         <div className="p-6 bg-[#0E0E0E] border border-[#222] space-y-4">
           <h3 className="text-sm font-mono font-bold uppercase tracking-widest text-white border-b border-[#222] pb-2">
-            4. Transactional Email Dispatch
+            5. Transactional Email Dispatch
           </h3>
           <Input
             label="From Dispatch Address"

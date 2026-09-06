@@ -171,13 +171,25 @@ export function CartDrawer() {
                       </button>
                     </div>
 
-                    <div className="mt-1 flex items-center gap-2 text-[11px] font-mono text-neutral-400">
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-mono text-neutral-400">
                       <span className="bg-[#222222] px-1.5 py-0.5 text-neutral-300">
                         {item.size}
                       </span>
                       <span>•</span>
                       <span>{item.color}</span>
+                      {item.isCustom && (
+                        <span className="px-1.5 py-0.2 bg-amber-950 text-amber-300 border border-amber-800 text-[9px] font-bold">
+                          CUSTOM
+                        </span>
+                      )}
                     </div>
+
+                    {item.customDesign && (
+                      <div className="mt-1 text-[10px] font-mono text-neutral-500 line-clamp-1">
+                        {item.customDesign.technique} • {item.customDesign.placement}
+                        {item.customDesign.customText && ` • "${item.customDesign.customText}"`}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-between pt-2">
