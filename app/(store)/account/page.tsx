@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Package, Heart, MapPin, ArrowRight, Truck, CheckCircle2 } from "lucide-react";
+import { Package, Heart, MapPin, ArrowRight, Truck, CheckCircle2, Gift, Send } from "lucide-react";
 import { useAuth } from "@/lib/store/auth-context";
 import { useWishlist } from "@/lib/store/wishlist-context";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -128,6 +128,50 @@ export default function AccountOverviewPage() {
             ))}
           </div>
         )}
+      </div>
+
+      {/* Referral Program Section (REQ-114) */}
+      <div className="p-6 bg-[#141414] border border-[#222] space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#222] pb-3">
+          <div>
+            <span className="text-[10px] font-mono uppercase text-amber-400 font-bold tracking-widest">
+              D19 SQUAD REWARDS (REQ-114)
+            </span>
+            <h3 className="text-sm font-mono font-bold uppercase tracking-widest text-white mt-0.5">
+              Refer a Friend & Earn ₹150 Store Credits
+            </h3>
+          </div>
+          <span className="text-[11px] font-mono text-emerald-400 font-bold">
+            ₹0 Earned · 0 Friends Joined
+          </span>
+        </div>
+
+        <p className="text-xs text-neutral-300 font-mono">
+          Share your exclusive District19 referral code with fellow streetwear lovers. When they complete their first order, they get ₹150 OFF and you earn ₹150 in D19 store credits!
+        </p>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+          <div className="flex-1 flex items-center justify-between px-3.5 py-2.5 bg-[#0A0A0A] border border-[#262626]">
+            <span className="text-[10px] font-mono uppercase text-neutral-400">YOUR REFERRAL CODE:</span>
+            <span className="text-xs font-mono font-bold text-amber-400 tracking-wider">
+              {user?.id ? `D19-VIP-${user.id.slice(-6).toUpperCase()}` : "D19-VIP-CREW"}
+            </span>
+          </div>
+
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(
+              `Hey! Check out District19 Heavyweight Streetwear Drops. Use my invite code ${
+                user?.id ? `D19-VIP-${user.id.slice(-6).toUpperCase()}` : "D19-VIP-CREW"
+              } to get ₹150 OFF your first 240-250 GSM drop: https://district19.in`
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-mono font-bold uppercase tracking-wider text-center transition-colors flex items-center justify-center gap-2"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>Share on WhatsApp</span>
+          </a>
+        </div>
       </div>
     </div>
   );
