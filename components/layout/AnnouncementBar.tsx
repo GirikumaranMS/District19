@@ -52,23 +52,38 @@ const DEFAULT_OFFERS: AnnouncementItem[] = [
 
 export function AnnouncementBar() {
   const [offers, setOffers] = useState<AnnouncementItem[]>(DEFAULT_OFFERS);
+  const [isEnabled, setIsEnabled] = useState(true);
+  const [marqueeDuration, setMarqueeDuration] = useState(130);
 
   useEffect(() => {
-    fetch("/api/cms/announcements")
+    // Fetch live settings from database
+    fetch("/api/settings")
       .then((res) => res.json())
       .then((data) => {
-        if (data.announcements && data.announcements.length > 0) {
-          const cmsOffers = data.announcements.map((a: any) => ({
-            text: a.text,
-            link: a.link || "/shop",
-            tag: "OFFER",
-            icon: "zap",
-          }));
-          setOffers([...cmsOffers, ...DEFAULT_OFFERS]);
+        if (data.settings) {
+          if (data.settings.enableAnnouncementMarquee === false) {
+            setIsEnabled(false);
+          }
+          if (data.settings.marqueeSpeed) {
+            setMarqueeDuration(data.settings.marqueeSpeed);
+          }
+          if (data.settings.marqueeText) {
+            setOffers([
+              {
+                text: data.settings.marqueeText,
+                link: "/shop",
+                tag: "OFFICIAL",
+                icon: "zap",
+              },
+              ...DEFAULT_OFFERS,
+            ]);
+          }
         }
       })
       .catch(() => {});
   }, []);
+
+  if (!isEnabled) return null;
 
   const renderIcon = (iconName?: string) => {
     switch (iconName) {
@@ -85,17 +100,19 @@ export function AnnouncementBar() {
     }
   };
 
-  // We repeat the array so it scrolls seamlessly without empty gaps
   const marqueeItems = [...offers, ...offers];
 
   return (
     <div className="relative w-full overflow-hidden bg-[#0A0A0A] border-b border-[#222222] text-white py-2 select-none group">
-      {/* Left/Right Edge subtle gradient fades */}
+      {/* Edge gradient fades */}
       <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 sm:w-16 bg-gradient-to-r from-[#0A0A0A] to-transparent z-10" />
       <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 sm:w-16 bg-gradient-to-l from-[#0A0A0A] to-transparent z-10" />
 
       {/* Infinite scrolling marquee strip */}
-      <div className="animate-marquee flex items-center gap-6 sm:gap-10">
+      <div
+        className="animate-marquee flex items-center gap-6 sm:gap-10"
+        style={{ animationDuration: `${marqueeDuration}s` }}
+      >
         {marqueeItems.map((item, index) => (
           <Link
             key={`${item.text}-${index}`}
@@ -116,7 +133,6 @@ export function AnnouncementBar() {
 
             <ArrowRight className="w-3 h-3 text-neutral-500 group-hover/item:text-amber-400 group-hover/item:translate-x-1 transition-all" />
 
-            {/* Separator dot */}
             <span className="text-neutral-600 font-bold ml-4 select-none">•</span>
           </Link>
         ))}
@@ -124,4 +140,3 @@ export function AnnouncementBar() {
     </div>
   );
 }
-

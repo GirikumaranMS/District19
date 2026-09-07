@@ -1,9 +1,34 @@
-import React from "react";
+"use client";
+
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ShieldCheck, Truck, RotateCcw, CreditCard } from "lucide-react";
 
 export function Footer() {
+  const [socials, setSocials] = useState({
+    instagramUrl: "https://instagram.com/district19.in",
+    facebookUrl: "https://facebook.com/district19streetwear",
+    youtubeUrl: "https://youtube.com/@district19streetwear",
+    discordUrl: "https://discord.gg/district19",
+    twitterUrl: "https://x.com/district19in",
+    freeShippingThreshold: 999,
+  });
+
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.settings) {
+          setSocials((prev) => ({
+            ...prev,
+            ...data.settings,
+          }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   return (
     <footer className="bg-[#070707] border-t border-[#1C1C1C] text-neutral-400">
       {/* Brand Value Props Strip */}
@@ -15,7 +40,7 @@ export function Footer() {
             </div>
             <div>
               <h5 className="text-xs font-bold uppercase text-white tracking-wider">PAN India Shipping</h5>
-              <p className="text-[11px] text-neutral-500">Free delivery on orders over ₹999</p>
+              <p className="text-[11px] text-neutral-500">Free delivery on orders over ₹{socials.freeShippingThreshold}</p>
             </div>
           </div>
 
@@ -130,9 +155,9 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Company & Social */}
+          {/* Company & Social Channels */}
           <div className="space-y-3">
-            <h4 className="text-xs font-mono font-bold tracking-widest uppercase text-white">Company</h4>
+            <h4 className="text-xs font-mono font-bold tracking-widest uppercase text-white">Social & Community</h4>
             <ul className="space-y-2 text-xs">
               <li>
                 <Link href="/about" className="hover:text-white transition-colors">About District19</Link>
@@ -141,17 +166,20 @@ export function Footer() {
                 <Link href="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
-              </li>
-              <li>
-                <a href="https://instagram.com" target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-white transition-colors">
+                <a href={socials.instagramUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-white transition-colors">
                   <span>Instagram</span>
                   <ArrowUpRight className="w-3 h-3 text-neutral-500" />
                 </a>
               </li>
               <li>
-                <a href="https://facebook.com" target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-white transition-colors">
+                <a href={socials.facebookUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-white transition-colors">
                   <span>Facebook</span>
+                  <ArrowUpRight className="w-3 h-3 text-neutral-500" />
+                </a>
+              </li>
+              <li>
+                <a href={socials.discordUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-white transition-colors">
+                  <span>Discord VIP</span>
                   <ArrowUpRight className="w-3 h-3 text-neutral-500" />
                 </a>
               </li>

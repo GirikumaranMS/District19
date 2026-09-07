@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { MessageCircle, X, Send, ShieldCheck, ArrowUpRight, CheckCheck, Smartphone } from "lucide-react";
 
@@ -10,13 +10,38 @@ interface WhatsAppWidgetProps {
 }
 
 export function WhatsAppWidget({
-  phoneNumber = "919876543210",
-  defaultMessage = "Hi District19 Team, I have an inquiry about your streetwear collection.",
+  phoneNumber = "919944415849",
+  defaultMessage = "Hi District19 Team, I have an inquiry about custom orders & sizing.",
 }: WhatsAppWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [customMsg, setCustomMsg] = useState("");
+  const [livePhone, setLivePhone] = useState(phoneNumber);
+  const [liveGreeting, setLiveGreeting] = useState(defaultMessage);
+  const [isEnabled, setIsEnabled] = useState(true);
 
-  const cleanPhone = phoneNumber.replace(/[^0-9]/g, "");
+  // Load live configured WhatsApp settings from database
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.settings) {
+          if (data.settings.enableWhatsAppWidget === false) {
+            setIsEnabled(false);
+          }
+          if (data.settings.whatsappNumber) {
+            setLivePhone(data.settings.whatsappNumber);
+          }
+          if (data.settings.whatsappGreeting) {
+            setLiveGreeting(data.settings.whatsappGreeting);
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  if (!isEnabled) return null;
+
+  const cleanPhone = livePhone.replace(/[^0-9]/g, "") || "919944415849";
 
   const quickPrompts = [
     {
@@ -33,13 +58,12 @@ export function WhatsAppWidget({
     },
     {
       title: "💬 Chat with Streetwear Stylist",
-      text: "Hi District19, I'd like styling advice on the latest Men's Streetwear drop.",
+      text: liveGreeting,
     },
   ];
 
   const handleLaunchWhatsApp = (messageText: string) => {
-    const text = encodeURIComponent(messageText.trim() || defaultMessage);
-    // Universal WhatsApp deep link: launches native WhatsApp App on Android, iOS, Windows, macOS, or WhatsApp Web
+    const text = encodeURIComponent(messageText.trim() || liveGreeting);
     const appUrl = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${text}`;
     window.open(appUrl, "_blank", "noopener,noreferrer");
     setIsOpen(false);
@@ -67,7 +91,6 @@ export function WhatsAppWidget({
                   <span className="font-bold text-xs uppercase text-white tracking-wider">
                     DISTRICT19
                   </span>
-                  {/* Verified Badge */}
                   <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-[#25D366] text-black text-[9px] font-black" title="Verified Business">
                     ✓
                   </span>
@@ -91,10 +114,9 @@ export function WhatsAppWidget({
 
           {/* Body Content */}
           <div className="p-4 space-y-3 bg-[#0A0A0A]">
-            {/* Direct App Redirect Banner */}
             <button
               type="button"
-              onClick={() => handleLaunchWhatsApp("Hi District19 Support Team! I'd like to connect regarding an inquiry.")}
+              onClick={() => handleLaunchWhatsApp(liveGreeting)}
               className="w-full py-2.5 px-3 bg-[#25D366] hover:bg-[#20ba5a] text-black font-black uppercase text-xs tracking-wider flex items-center justify-center gap-2 rounded transition-all shadow-md active:scale-95"
             >
               <Smartphone className="w-4 h-4" />
@@ -171,7 +193,6 @@ export function WhatsAppWidget({
         className="relative group flex items-center bg-[#25D366] hover:bg-[#20ba5a] text-black shadow-2xl transition-all duration-300 transform hover:scale-105 active:scale-95 rounded-full p-3.5 overflow-hidden"
         aria-label="Direct WhatsApp Inquiry"
       >
-        {/* Official WhatsApp Vector Logo */}
         <svg
           className="w-6 h-6 fill-current flex-shrink-0"
           viewBox="0 0 24 24"
@@ -180,7 +201,6 @@ export function WhatsAppWidget({
           <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z" />
         </svg>
 
-        {/* Expandable text label revealed on hover */}
         <span className="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs transition-all duration-300 ease-out font-black text-xs uppercase tracking-wider pl-0 group-hover:pl-2.5">
           Chat on WhatsApp
         </span>
