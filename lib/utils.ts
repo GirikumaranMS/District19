@@ -35,3 +35,41 @@ export function formatDate(dateInput: string | Date | null | undefined): string 
     year: "numeric",
   });
 }
+
+export interface TimeGreeting {
+  greeting: string;
+  subtext: string;
+  icon: string;
+}
+
+export function getTimeGreeting(name?: string): TimeGreeting {
+  const hour = new Date().getHours();
+  const displayName = name ? `, ${name.toUpperCase()}` : "";
+
+  if (hour >= 5 && hour < 12) {
+    return {
+      greeting: `GOOD MORNING${displayName}`,
+      subtext: "Fresh streetwear drops await you today.",
+      icon: "☀️",
+    };
+  } else if (hour >= 12 && hour < 17) {
+    return {
+      greeting: `GOOD AFTERNOON${displayName}`,
+      subtext: "Track your orders and explore the new collection.",
+      icon: "🌤️",
+    };
+  } else if (hour >= 17 && hour < 22) {
+    return {
+      greeting: `GOOD EVENING${displayName}`,
+      subtext: "Unwind with the latest District19 luxury drops.",
+      icon: "🌆",
+    };
+  } else {
+    return {
+      greeting: `GOOD NIGHT${displayName}`,
+      subtext: "Late night streetwear shopping in session.",
+      icon: "🌙",
+    };
+  }
+}
+

@@ -119,7 +119,7 @@ export default function ContactPage() {
                 <Phone className="w-4 h-4 text-amber-400 mt-0.5" />
                 <div>
                   <span className="text-neutral-500 block">Phone Support:</span>
-                  <span className="text-white">+91 (80) 4192-0019</span>
+                  <span className="text-white">+91 (44) 4192-0019</span>
                   <p className="text-[10px] text-neutral-500">Mon–Sat, 10:00 AM – 7:00 PM IST</p>
                 </div>
               </div>
@@ -129,7 +129,7 @@ export default function ContactPage() {
                 <div>
                   <span className="text-neutral-500 block">HQ & Warehouse:</span>
                   <span className="text-white">District19 Apparel Labs</span>
-                  <p className="text-neutral-400">19 District Avenue, Cyber City, Bengaluru, KA 560100</p>
+                  <p className="text-neutral-400">19 District Street, Chennai, TN 600001, India</p>
                 </div>
               </div>
             </div>

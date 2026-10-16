@@ -7,10 +7,8 @@ import { ArrowUpRight, ShieldCheck, Truck, RotateCcw, CreditCard } from "lucide-
 
 export function Footer() {
   const [socials, setSocials] = useState({
-    instagramUrl: "https://instagram.com/district19.in",
-    facebookUrl: "https://facebook.com/district19streetwear",
+    instagramUrl: "https://instagram.com/district19_official",
     youtubeUrl: "https://youtube.com/@district19streetwear",
-    discordUrl: "https://discord.gg/district19",
     twitterUrl: "https://x.com/district19in",
     freeShippingThreshold: 999,
   });
@@ -104,7 +102,7 @@ export function Footer() {
               District19 is an exclusive men&apos;s streetwear label. We engineer 240–250 GSM French Terry oversized tees with high-definition DTF prints, drop-shoulder structure, and on-demand custom designs with zero minimum order quantity (No MOQ).
             </p>
             <div className="pt-2 text-xs font-mono text-neutral-500">
-              <span>BENGALURU • MUMBAI • DELHI • PAN INDIA</span>
+              <span>CHENNAI • PAN INDIA</span>
             </div>
           </div>
 
@@ -144,9 +142,6 @@ export function Footer() {
                 <Link href="/shipping-policy" className="hover:text-white transition-colors">Shipping Information</Link>
               </li>
               <li>
-                <Link href="/returns-policy" className="hover:text-white transition-colors">Returns & Exchanges</Link>
-              </li>
-              <li>
                 <Link href="/faq" className="hover:text-white transition-colors">FAQs</Link>
               </li>
               <li>
@@ -167,19 +162,7 @@ export function Footer() {
               </li>
               <li>
                 <a href={socials.instagramUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-white transition-colors">
-                  <span>Instagram</span>
-                  <ArrowUpRight className="w-3 h-3 text-neutral-500" />
-                </a>
-              </li>
-              <li>
-                <a href={socials.facebookUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-white transition-colors">
-                  <span>Facebook</span>
-                  <ArrowUpRight className="w-3 h-3 text-neutral-500" />
-                </a>
-              </li>
-              <li>
-                <a href={socials.discordUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-white transition-colors">
-                  <span>Discord VIP</span>
+                  <span>Instagram (@district19_official)</span>
                   <ArrowUpRight className="w-3 h-3 text-neutral-500" />
                 </a>
               </li>

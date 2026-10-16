@@ -39,10 +39,7 @@ export default function FAQPage() {
       q: "Can I order or chat directly on WhatsApp?",
       a: "Absolutely! Click our floating WhatsApp widget or the 'INQUIRE / ORDER ON WHATSAPP' button on any product or custom design to instantly chat with our styling and production team.",
     },
-    {
-      q: "What is the return & exchange policy?",
-      a: "We offer a 7-day hassle-free return and exchange policy for ready-to-wear streetwear items with original tags. (Customized pieces printed to order are covered for manufacturing or print defects).",
-    },
+
     {
       q: "How do I care for 240–250 GSM French Terry & DTF prints?",
       a: "Machine wash cold inside out with like colors using mild liquid detergent. Line dry in the shade. Do not iron directly on DTF graphics or puff prints — iron on reverse on low heat.",

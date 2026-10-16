@@ -83,7 +83,7 @@ model Product {
   fit              String?          @default("Oversized / Relaxed Streetwear Fit")
   careInstructions String?          @default("Machine wash cold with like colors. Tumble dry low. Do not iron directly on graphics.")
   shippingInfo     String?          @default("Ships within 24–48 hours. Delivered in 2–4 business days.")
-  returnsInfo      String?          @default("Easy 7-day returns & exchanges from delivery date.")
+  returnsInfo      String?
   price            Float
   compareAtPrice   Float?
   costPrice        Float?

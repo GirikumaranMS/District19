@@ -7,13 +7,15 @@ export interface RequirementAuditItem {
   expected: string;
   priority: string;
   status: "Implemented" | "In Progress" | "Pending";
-  verifiedAt: string;
+  verifiedAt?: string;
   comment: string;
   artifacts: string[];
 }
 
 export async function GET() {
   const now = new Date().toISOString();
+
+
 
   // Dynamic status evaluation matrix mapped to actual codebase artifacts
   const items: RequirementAuditItem[] = [
@@ -24,7 +26,13 @@ export async function GET() {
       expected: "Display newly added T-shirt designs prominently on home page",
       priority: "High",
       status: "Implemented",
-      verifiedAt: now,
+
+
+
+
+
+
+
       comment: "Verified in components/home/FeaturedProducts.tsx with dynamic drop badges and GSM callouts.",
       artifacts: ["components/home/FeaturedProducts.tsx", "app/page.tsx"],
     },
@@ -878,13 +886,13 @@ export async function GET() {
     {
       id: "REQ-079",
       module: "Order",
-      feature: "Return / Exchange",
-      expected: "7-day streetwear return/exchange rules",
+      feature: "Final Sale / No Return Policy",
+      expected: "Return policy removed completely across store and legal pages",
       priority: "High",
       status: "Implemented",
       verifiedAt: now,
-      comment: "Verified return guidelines at app/(store)/(info)/returns-policy/page.tsx.",
-      artifacts: ["app/(store)/(info)/returns-policy/page.tsx"],
+      comment: "Return policy and returns-policy route removed completely per store requirements.",
+      artifacts: ["components/product/ProductDetailsClient.tsx", "components/layout/Footer.tsx"],
     },
     {
       id: "REQ-080",
@@ -1230,13 +1238,13 @@ export async function GET() {
     {
       id: "REQ-111",
       module: "Legal / Trust",
-      feature: "Return / Refund Policy",
-      expected: "7-day return and exchange rules",
+      feature: "Return Policy Removal",
+      expected: "Removal of return policy pages and mentions",
       priority: "High",
       status: "Implemented",
       verifiedAt: now,
-      comment: "Verified Returns Policy at app/(store)/(info)/returns-policy/page.tsx.",
-      artifacts: ["app/(store)/(info)/returns-policy/page.tsx"],
+      comment: "Removed returns-policy route and all return policy links/badges across store.",
+      artifacts: ["components/layout/Footer.tsx", "components/product/ProductDetailsClient.tsx"],
     },
     {
       id: "REQ-112",

@@ -20,7 +20,7 @@ export default function ShippingPolicyPage() {
       <div className="space-y-6">
         <section className="space-y-2">
           <h2 className="text-base font-bold uppercase text-white tracking-wide">1. PAN India Coverage & Dispatch</h2>
-          <p>District19 delivers to <strong>100% of serviceable postal PIN codes across India (19,000+ PIN codes)</strong>. All standard and custom design orders are packaged with tamper-proof security seals and dispatched from our primary fulfillment facility in Bengaluru within 24 to 48 business hours.</p>
+          <p>District19 delivers to <strong>100% of serviceable postal PIN codes across India (19,000+ PIN codes)</strong>. All standard and custom design orders are packaged with tamper-proof security seals and dispatched from our primary fulfillment facility in Chennai within 24 to 48 business hours.</p>
         </section>
 
         <section className="space-y-2">

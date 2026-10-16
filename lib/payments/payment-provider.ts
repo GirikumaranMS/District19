@@ -1,3 +1,5 @@
+import { razorpayClient } from "./razorpay";
+
 export interface CreatePaymentIntentParams {
   orderId: string;
   orderNumber: string;
@@ -10,6 +12,7 @@ export interface CreatePaymentIntentParams {
 
 export interface PaymentVerificationParams {
   orderId: string;
+  orderNumber?: string;
   paymentId: string;
   signature?: string;
 }
@@ -26,47 +29,58 @@ export class PaymentProvider {
   private providerName: string;
 
   constructor() {
-    this.providerName = process.env.PAYMENT_PROVIDER || "mock";
+    this.providerName = (process.env.PAYMENT_PROVIDER || "razorpay").toLowerCase();
   }
 
   async createPaymentOrder(params: CreatePaymentIntentParams) {
-    if (this.providerName === "razorpay") {
-      // In real mode with razorpay SDK
+    if (this.providerName === "razorpay" || this.providerName === "mock") {
+      const razorpayOrder = await razorpayClient.createOrder({
+        amount: params.amount,
+        currency: params.currency || "INR",
+        receipt: params.orderNumber,
+        notes: {
+          customerName: params.customerName,
+          customerEmail: params.customerEmail,
+          customerPhone: params.customerPhone || "",
+        },
+      });
+
       return {
         provider: "razorpay",
-        keyId: process.env.RAZORPAY_KEY_ID || "rzp_test_mock",
-        amount: Math.round(params.amount * 100), // in paise
-        currency: params.currency || "INR",
-        orderId: `rzp_order_${params.orderNumber}`,
+        keyId: razorpayOrder.keyId,
+        orderId: razorpayOrder.id,
+        amount: razorpayOrder.amount,
+        currency: razorpayOrder.currency,
+        isMock: razorpayOrder.isMock,
       };
     }
 
-    if (this.providerName === "stripe") {
-      return {
-        provider: "stripe",
-        clientSecret: `pi_mock_secret_${params.orderNumber}`,
-        publishableKey: process.env.STRIPE_PUBLISHABLE_KEY || "pk_test_mock",
-      };
-    }
-
-    // Default Mock / Simulator Provider for seamless checkout testing
+    // Default Mock Provider
     return {
       provider: "mock",
-      mockGatewayUrl: `/api/payments/mock-process?orderId=${params.orderId}`,
+      mockGatewayUrl: `/order-confirmation/${params.orderNumber}`,
       orderId: params.orderId,
       amount: params.amount,
       currency: params.currency || "INR",
+      isMock: true,
     };
   }
 
   async verifyPayment(params: PaymentVerificationParams): Promise<PaymentResult> {
-    // Verified simulated transaction
+    const verified = razorpayClient.verifyPaymentSignature({
+      razorpayOrderId: params.orderId,
+      razorpayPaymentId: params.paymentId,
+      razorpaySignature: params.signature || "",
+    });
+
     return {
-      success: true,
+      success: verified,
       transactionId: params.paymentId || `txn_${Date.now()}`,
-      status: "COMPLETED",
+      status: verified ? "COMPLETED" : "FAILED",
       provider: this.providerName,
-      message: "Payment processed and confirmed successfully",
+      message: verified
+        ? "Payment verified and completed successfully"
+        : "Payment verification signature mismatch",
     };
   }
 }

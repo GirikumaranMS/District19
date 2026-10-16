@@ -40,9 +40,11 @@ Write-Host "===================================================" -ForegroundColo
 Write-Host " [4/4] Starting District19 on http://localhost:3000" -ForegroundColor Green
 Write-Host "===================================================" -ForegroundColor Green
 Write-Host ""
-Write-Host " * Storefront:  http://localhost:3000" -ForegroundColor White
-Write-Host " * Admin Panel: http://localhost:3000/admin" -ForegroundColor White
-Write-Host " * Admin Login: admin@district19.in / district19admin" -ForegroundColor Yellow
+Write-Host " * Storefront:       http://localhost:3000" -ForegroundColor White
+Write-Host " * Admin Subdomain:  http://admin.localhost:3000" -ForegroundColor Cyan
+Write-Host " * Admin Direct:     http://localhost:3000/admin/login" -ForegroundColor White
+Write-Host " * Admin User:       admin@district19.in (or 'admin')" -ForegroundColor Yellow
+Write-Host " * Admin Password:   district19admin" -ForegroundColor Yellow
 Write-Host ""
 
 # Open browser

@@ -61,12 +61,15 @@ export async function POST(req: Request) {
       },
     });
 
+    const cookieDomain = process.env.COOKIE_DOMAIN || undefined;
+
     response.cookies.set("d19_token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       maxAge: 7 * 24 * 60 * 60,
       path: "/",
+      ...(cookieDomain ? { domain: cookieDomain } : {}),
     });
 
     return response;

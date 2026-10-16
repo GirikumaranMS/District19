@@ -180,17 +180,45 @@ export default function CustomizeStudioPage() {
   // Mockup Canvas Ref for snapshot
   const mockupRef = useRef<HTMLDivElement>(null);
 
-  // Handle Logo Upload
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Artwork upload state
+  const [isUploadingArtwork, setIsUploadingArtwork] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+
+  // Handle Logo Upload with real storage API
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setUploadedLogo(event.target?.result as string);
-      setSelectedPreset(null);
-    };
-    reader.readAsDataURL(file);
+    setUploadError("");
+    setIsUploadingArtwork(true);
+
+    // Immediate zero-lag preview
+    const previewUrl = URL.createObjectURL(file);
+    setUploadedLogo(previewUrl);
+    setSelectedPreset(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "custom-artwork");
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success && data.url) {
+        setUploadedLogo(data.url);
+      } else {
+        setUploadError(data.message || "Failed to upload artwork file.");
+      }
+    } catch (err: any) {
+      console.error("Artwork upload error:", err);
+      setUploadError(err.message || "Network error while uploading artwork.");
+    } finally {
+      setIsUploadingArtwork(false);
+    }
   };
 
   // Pricing calculation
@@ -663,21 +691,28 @@ export default function CustomizeStudioPage() {
                     Supports high-res PNG (with transparency), JPG, SVG. We render it live on your garment.
                   </p>
 
-                  <label className="border-2 border-dashed border-[#333] hover:border-white p-6 rounded-sm flex flex-col items-center justify-center cursor-pointer bg-[#141414] hover:bg-[#181818] transition-colors group">
-                    <Upload className="w-8 h-8 text-neutral-400 group-hover:text-white mb-2 transition-colors" />
+                  <label className="border-2 border-dashed border-[#333] hover:border-white p-6 rounded-sm flex flex-col items-center justify-center cursor-pointer bg-[#141414] hover:bg-[#181818] transition-colors group relative">
+                    <Upload className={`w-8 h-8 ${isUploadingArtwork ? "animate-bounce text-amber-400" : "text-neutral-400 group-hover:text-white"} mb-2 transition-colors`} />
                     <span className="text-xs font-mono font-bold uppercase text-white">
-                      Click to Browse or Drop Logo
+                      {isUploadingArtwork ? "Uploading & Processing Artwork..." : "Click to Browse or Drop Logo"}
                     </span>
                     <span className="text-[10px] font-mono text-neutral-500 mt-1">
-                      PNG with transparent background recommended
+                      PNG with transparent background, JPG, or SVG (Up to 15MB)
                     </span>
                     <input
                       type="file"
-                      accept="image/png, image/jpeg, image/svg+xml"
+                      accept="image/png, image/jpeg, image/jpg, image/webp, image/svg+xml"
                       onChange={handleLogoUpload}
+                      disabled={isUploadingArtwork}
                       className="hidden"
                     />
                   </label>
+
+                  {uploadError && (
+                    <div className="mt-2 p-2.5 bg-red-950/60 border border-red-800 text-red-400 text-xs font-mono">
+                      ⚠️ {uploadError}
+                    </div>
+                  )}
                 </div>
 
                 {uploadedLogo && (

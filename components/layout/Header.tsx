@@ -19,6 +19,15 @@ export function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [timeGreetingPrefix, setTimeGreetingPrefix] = useState("Hi");
+
+  useEffect(() => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) setTimeGreetingPrefix("Good morning");
+    else if (hour >= 12 && hour < 17) setTimeGreetingPrefix("Good afternoon");
+    else if (hour >= 17 && hour < 22) setTimeGreetingPrefix("Good evening");
+    else setTimeGreetingPrefix("Good night");
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -222,7 +231,7 @@ export function Header() {
               {user ? (
                 <div className="space-y-2">
                   <p className="text-xs text-neutral-400">
-                    Logged in as <strong className="text-white">{user.name}</strong>
+                    {timeGreetingPrefix}, <strong className="text-white">{user.name}</strong>
                   </p>
                   <Link
                     href="/account"

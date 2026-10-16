@@ -6,7 +6,7 @@ export function InstagramGrid() {
   const posts = [
     {
       image: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=600&q=80",
-      tag: "@district19 in Bengaluru",
+      tag: "@district19_official in Chennai",
     },
     {
       image: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600&q=80",
@@ -39,18 +39,18 @@ export function InstagramGrid() {
               Community Gallery
             </span>
             <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white mt-1">
-              @DISTRICT19 ON THE STREETS
+              @DISTRICT19_OFFICIAL ON THE STREETS
             </h2>
           </div>
 
           <a
-            href="https://instagram.com"
+            href="https://instagram.com/district19_official"
             target="_blank"
             rel="noreferrer"
             className="text-xs font-bold uppercase tracking-widest text-white hover:underline flex items-center gap-1.5"
           >
             <Instagram className="w-4 h-4" />
-            <span>Follow Our Community</span>
+            <span>Follow @district19_official</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </a>
         </div>
@@ -60,7 +60,7 @@ export function InstagramGrid() {
           {posts.map((post, idx) => (
             <a
               key={idx}
-              href="https://instagram.com"
+              href="https://instagram.com/district19_official"
               target="_blank"
               rel="noreferrer"
               className="group relative aspect-square bg-[#141414] border border-[#222222] overflow-hidden"

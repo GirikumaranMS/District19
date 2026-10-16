@@ -19,6 +19,7 @@ import { useAuth } from "@/lib/store/auth-context";
 import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { loadRazorpayScript } from "@/lib/payments/load-razorpay";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -132,15 +133,122 @@ export default function CheckoutPage() {
 
       const data = await res.json();
 
-      if (res.ok && data.success) {
-        clearCart();
-        router.push(`/order-confirmation/${data.orderNumber}`);
-      } else {
+      if (!res.ok || !data.success) {
         setErrorMessage(data.message || "Failed to process order. Please check details.");
+        setIsSubmitting(false);
+        return;
       }
+
+      const orderNumber = data.orderNumber;
+
+      // 1. Cash on Delivery (COD) -> Complete immediately
+      if (formData.paymentMethod === "COD") {
+        clearCart();
+        router.push(`/order-confirmation/${orderNumber}`);
+        return;
+      }
+
+      // 2. Online Payment (UPI, CARD, NETBANKING) via Razorpay
+      const rzpOrderRes = await fetch("/api/payments/razorpay/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderNumber,
+          amount: finalTotal,
+          notes: {
+            customerName: formData.fullName,
+            customerEmail: formData.email,
+            customerPhone: formData.phone,
+          },
+        }),
+      });
+
+      const rzpData = await rzpOrderRes.json();
+
+      // If in Simulator / Local Mock Mode (no live keys active yet)
+      if (rzpData.order?.isMock) {
+        // Automatically verify simulated payment
+        await fetch("/api/payments/razorpay/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderNumber,
+            razorpayOrderId: rzpData.order.id,
+            razorpayPaymentId: `sim_pay_${Date.now()}`,
+            razorpaySignature: "simulated_signature",
+          }),
+        });
+
+        clearCart();
+        router.push(`/order-confirmation/${orderNumber}`);
+        return;
+      }
+
+      // Live Razorpay Mode: Load official Checkout SDK modal
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded || !(window as any).Razorpay) {
+        setErrorMessage("Could not load secure payment gateway. Please check your internet connection.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      const options = {
+        key: rzpData.keyId,
+        amount: rzpData.order.amount,
+        currency: rzpData.order.currency || "INR",
+        name: "District19 Streetwear",
+        description: `Order #${orderNumber}`,
+        image: "/images/logo.png",
+        order_id: rzpData.order.id,
+        handler: async function (paymentResponse: any) {
+          try {
+            const verifyRes = await fetch("/api/payments/razorpay/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                orderNumber,
+                razorpayOrderId: paymentResponse.razorpay_order_id,
+                razorpayPaymentId: paymentResponse.razorpay_payment_id,
+                razorpaySignature: paymentResponse.razorpay_signature,
+              }),
+            });
+
+            const verifyData = await verifyRes.json();
+            if (verifyRes.ok && verifyData.success) {
+              clearCart();
+              router.push(`/order-confirmation/${orderNumber}`);
+            } else {
+              setErrorMessage(verifyData.message || "Payment verification failed. Please contact support.");
+              setIsSubmitting(false);
+            }
+          } catch (err: any) {
+            setErrorMessage("Payment verification failed. Please reach out with reference #" + orderNumber);
+            setIsSubmitting(false);
+          }
+        },
+        prefill: {
+          name: formData.fullName,
+          email: formData.email,
+          contact: formData.phone,
+        },
+        theme: {
+          color: "#0A0A0A",
+        },
+        modal: {
+          ondismiss: function () {
+            setIsSubmitting(false);
+          },
+        },
+      };
+
+      const rzpInstance = new (window as any).Razorpay(options);
+      rzpInstance.on("payment.failed", function (response: any) {
+        setErrorMessage(response.error?.description || "Payment was declined by your bank.");
+        setIsSubmitting(false);
+      });
+      rzpInstance.open();
     } catch (err: any) {
       setErrorMessage(err.message || "Network error. Please try again.");
-    } finally {
       setIsSubmitting(false);
     }
   };

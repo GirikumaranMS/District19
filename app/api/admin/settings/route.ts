@@ -62,14 +62,14 @@ let globalStoreSettings = {
   enableWebPushNotifications: false,
 
   // Social Media & Tracking Pixels
-  instagramHandle: "@district19.in",
-  instagramUrl: "https://instagram.com/district19.in",
+  instagramHandle: "@district19_official",
+  instagramUrl: "https://instagram.com/district19_official",
   instagramAccessToken: "IGQVJXQ1dF...",
   enableInstagramFeed: true,
-  facebookUrl: "https://facebook.com/district19streetwear",
+  facebookUrl: "",
   youtubeUrl: "https://youtube.com/@district19streetwear",
   tiktokUrl: "https://tiktok.com/@district19",
-  discordUrl: "https://discord.gg/district19",
+  discordUrl: "",
   twitterUrl: "https://x.com/district19in",
   metaPixelId: "984729182348123",
   googleAnalyticsId: "G-D19STREET26",

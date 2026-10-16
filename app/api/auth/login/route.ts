@@ -13,8 +13,16 @@ export async function POST(req: Request) {
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: email.toLowerCase().trim() },
+    const cleanIdentifier = email.toLowerCase().trim();
+
+    const user = await prisma.user.findFirst({
+      where: cleanIdentifier === "admin"
+        ? {
+            role: { in: ["SUPER_ADMIN", "ADMIN"] },
+          }
+        : {
+            email: cleanIdentifier,
+          },
     });
 
     if (!user) {
@@ -51,12 +59,15 @@ export async function POST(req: Request) {
       },
     });
 
+    const cookieDomain = process.env.COOKIE_DOMAIN || undefined;
+
     response.cookies.set("d19_token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       maxAge: 7 * 24 * 60 * 60, // 7 days
       path: "/",
+      ...(cookieDomain ? { domain: cookieDomain } : {}),
     });
 
     return response;

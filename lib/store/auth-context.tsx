@@ -14,7 +14,8 @@ export interface UserProfile {
 interface AuthContextType {
   user: UserProfile | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; message?: string }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; message?: string; user?: UserProfile }>;
+  ssoLogin: (provider: "google" | "github", profile?: { email?: string; name?: string; avatar?: string }) => Promise<{ success: boolean; message?: string; user?: UserProfile }>;
   register: (name: string, email: string, password: string, phone?: string) => Promise<{ success: boolean; message?: string }>;
   logout: () => Promise<void>;
   isAdmin: boolean;
@@ -58,7 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (res.ok && data.user) {
         setUser(data.user);
-        return { success: true };
+        return { success: true, user: data.user };
       } else {
         return { success: false, message: data.message || "Invalid credentials" };
       }
@@ -88,6 +89,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const ssoLogin = async (
+    provider: "google" | "github",
+    profile?: { email?: string; name?: string; avatar?: string }
+  ) => {
+    try {
+      const res = await fetch("/api/auth/sso", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider,
+          email: profile?.email,
+          name: profile?.name,
+          avatar: profile?.avatar,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.user) {
+        setUser(data.user);
+        return { success: true, user: data.user };
+      } else {
+        return { success: false, message: data.message || "SSO Login failed" };
+      }
+    } catch (err: any) {
+      return { success: false, message: err.message || "SSO Login error" };
+    }
+  };
+
   const logout = async () => {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
@@ -105,6 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         isLoading,
         login,
+        ssoLogin,
         register,
         logout,
         isAdmin,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -12,17 +12,30 @@ import {
   LogOut,
 } from "lucide-react";
 import { useAuth } from "@/lib/store/auth-context";
+import { getTimeGreeting } from "@/lib/utils";
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isLoading, logout } = useAuth();
 
+  const [greetingInfo, setGreetingInfo] = useState({
+    greeting: "WELCOME BACK",
+    subtext: "Track your orders, access vault drops and manage addresses.",
+    icon: "✨",
+  });
+
   useEffect(() => {
     if (!isLoading && !user) {
       router.push("/login?redirect=/account");
     }
   }, [user, isLoading, router]);
+
+  useEffect(() => {
+    if (user?.name) {
+      setGreetingInfo(getTimeGreeting(user.name));
+    }
+  }, [user]);
 
   if (isLoading) {
     return (
@@ -47,12 +60,21 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
       {/* Header Bar */}
       <div className="border-b border-[#222222] pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-mono font-bold tracking-widest uppercase text-neutral-400">
-            Customer Dashboard
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-mono font-bold tracking-widest uppercase text-neutral-400">
+              Customer Dashboard
+            </span>
+            <span className="text-[11px] font-mono text-amber-400/90 flex items-center gap-1">
+              <span>{greetingInfo.icon}</span>
+              <span className="uppercase tracking-wider font-semibold">Live Session</span>
+            </span>
+          </div>
           <h1 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-white mt-1">
-            WELCOME BACK, {user.name.toUpperCase()}
+            {greetingInfo.greeting}
           </h1>
+          <p className="text-xs text-neutral-400 font-mono mt-1">
+            {greetingInfo.subtext}
+          </p>
         </div>
       </div>
 

@@ -45,9 +45,11 @@ echo ===================================================
 echo  [4/4] Starting District19 on http://localhost:3000
 echo ===================================================
 echo.
-echo  * Storefront:  http://localhost:3000
-echo  * Admin Panel: http://localhost:3000/admin
-echo  * Admin Login: admin@district19.in / district19admin
+echo  * Storefront:       http://localhost:3000
+echo  * Admin Subdomain:  http://admin.localhost:3000
+echo  * Admin Direct:     http://localhost:3000/admin/login
+echo  * Admin User:       admin@district19.in (or 'admin')
+echo  * Admin Password:   district19admin
 echo.
 echo Press Ctrl+C to stop the development server.
 echo.

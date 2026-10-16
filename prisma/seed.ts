@@ -10,7 +10,7 @@ async function main() {
   const adminPasswordHash = await bcrypt.hash("district19admin", 10);
   const adminUser = await prisma.user.upsert({
     where: { email: "admin@district19.in" },
-    update: {},
+    update: { passwordHash: adminPasswordHash, role: "SUPER_ADMIN" },
     create: {
       name: "District19 Admin",
       email: "admin@district19.in",
@@ -20,6 +20,7 @@ async function main() {
       avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80",
     },
   });
+
 
   const demoUserPassword = await bcrypt.hash("district19pass", 10);
   const demoCustomer = await prisma.user.upsert({

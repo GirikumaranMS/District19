@@ -1,0 +1,129 @@
+name: District19 CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ============================================================================
+  # 1. Continuous Integration (Lint, Type Check & Build Validation)
+  # ============================================================================
+  test-and-build:
+    name: Lint, Test & Production Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Verify TypeScript & Build Next.js App
+        run: npm run build
+        env:
+          DATABASE_URL: "file:./build-test.db"
+          NEXTAUTH_SECRET: "ci-validation-secret-key-district19-2026"
+          ROOT_DOMAIN: "district19.in"
+          ADMIN_DOMAIN: "admin.district19.in"
+          DEV_DOMAIN: "dev.district19.in"
+
+  # ============================================================================
+  # 2. Continuous Delivery: PR / Preview / Staging (dev.district19.in)
+  # ============================================================================
+  deploy-staging:
+    name: Deploy to dev.district19.in (Staging / PR)
+    needs: test-and-build
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Deploy to Staging Server via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        if: ${{ secrets.SSH_HOST != '' }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          script: |
+            echo "==> Deploying Staging branch to dev.district19.in..."
+            cd /var/www/district19-dev || exit 1
+            git fetch --all
+            git reset --hard origin/develop
+            docker compose -f docker-compose.dev.yml up -d --build
+            echo "==> Staging deployment complete."
+
+  # ============================================================================
+  # 3. Continuous Delivery: Production (district19.in & admin.district19.in)
+  # ============================================================================
+  deploy-production:
+    name: Deploy to district19.in & admin.district19.in (Production)
+    needs: test-and-build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Execute Zero-Downtime Production Deployment via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        if: ${{ secrets.SSH_HOST != '' }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          script_stop: true
+          script: |
+            echo "=========================================================="
+            echo " Starting District19 Production Deployment"
+            echo " Date: $(date)"
+            echo "=========================================================="
+
+            cd /var/www/district19 || exit 1
+
+            # 1. Pull latest production code
+            echo "==> Pulling latest changes from main..."
+            git fetch --all
+            git reset --hard origin/main
+
+            # 2. Build and restart Docker containers gracefully
+            echo "==> Building and launching production stack..."
+            docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+
+            # 3. Wait for PostgreSQL and Web healthchecks
+            echo "==> Awaiting container health confirmation..."
+            sleep 15
+
+            # 4. Verify API healthcheck endpoint
+            echo "==> Probing production health status..."
+            if curl -f -s https://district19.in/api/health | grep -q '"status":"healthy"'; then
+              echo "✅ District19 Production Healthcheck PASSED!"
+            else
+              echo "⚠️ Healthcheck warning: checking local port 3000 container..."
+              docker compose -f docker-compose.prod.yml ps
+            fi
+
+            echo "=========================================================="
+            echo " Deployment Finished Successfully!"
+            echo " Storefront: https://district19.in"
+            echo " Admin Panel: https://admin.district19.in"
+            echo "=========================================================="

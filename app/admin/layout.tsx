@@ -32,9 +32,14 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme, isLight } = useAdminTheme();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
+  // Allow admin login page without layout wrapper
+  if (pathname === "/admin/login") {
+    return <>{children}</>;
+  }
+
   useEffect(() => {
     if (!isLoading && (!user || !isAdmin)) {
-      router.push("/login?redirect=/admin");
+      router.push("/admin/login");
     }
   }, [user, isLoading, isAdmin, router]);
 
@@ -178,7 +183,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
         {/* Bottom Actions: View Storefront & Logout */}
         <div className={`pt-4 border-t space-y-2 ${isLight ? "border-slate-200" : "border-[#1F1F1F]"}`}>
           <Link
-            href="/"
+            href={process.env.NEXT_PUBLIC_APP_URL || "/"}
             target="_blank"
             className={`flex items-center justify-between px-3.5 py-2.5 text-xs font-mono font-bold uppercase transition-colors rounded-sm border ${
               isLight

@@ -9,7 +9,7 @@ import {
   ShoppingBag,
   Ruler,
   Truck,
-  RotateCcw,
+  Sparkles,
   ShieldCheck,
   Plus,
   Minus,
@@ -395,8 +395,8 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               <span>Ships in 24–48 Hours</span>
             </div>
             <div className="flex items-center gap-2">
-              <RotateCcw className="w-4 h-4 text-white" />
-              <span>7-Day Easy Returns</span>
+              <Sparkles className="w-4 h-4 text-white" />
+              <span>Authentic Streetwear</span>
             </div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-white" />
@@ -497,13 +497,13 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               )}
             </div>
 
-            {/* Shipping & Returns */}
+            {/* Shipping & Delivery */}
             <div className="py-3">
               <button
                 onClick={() => toggleAccordion("shipping")}
                 className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white py-1"
               >
-                <span>Shipping & 7-Day Returns</span>
+                <span>Shipping & Delivery</span>
                 <ChevronDown
                   className={`w-4 h-4 text-neutral-400 transition-transform duration-200 ${
                     openAccordions.shipping ? "rotate-180" : ""
@@ -513,8 +513,8 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               {openAccordions.shipping && (
                 <div className="pt-2 text-xs text-neutral-400 space-y-1.5 font-sans animate-fade-in">
                   <p>• <strong>Free Shipping:</strong> Automatically applied on all orders over ₹999 across India.</p>
-                  <p>• <strong>Dispatch:</strong> Orders are dispatched from Bengaluru warehouse within 24–48 hours.</p>
-                  <p>• <strong>Returns:</strong> 7-day doorstep return/exchange policy for unworn items with tags intact.</p>
+                  <p>• <strong>Dispatch:</strong> Orders are dispatched from our warehouse within 24–48 hours.</p>
+                  <p>• <strong>Express Delivery:</strong> Delivered in 3–5 business days with end-to-end live tracking.</p>
                 </div>
               )}
             </div>
