@@ -6,26 +6,52 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("Seeding District19 Database...");
 
-  // 1. Admin & Customer Users
+  // 1. Roles & Users (SUPER_ADMIN, MANAGER, STAFF, CUSTOMER)
   const adminPasswordHash = await bcrypt.hash("district19admin", 10);
-  const adminUser = await prisma.user.upsert({
+  const managerPasswordHash = await bcrypt.hash("district19mgr", 10);
+  const staffPasswordHash = await bcrypt.hash("district19staff", 10);
+  const demoUserPassword = await bcrypt.hash("district19pass", 10);
+
+  const superAdmin = await prisma.user.upsert({
     where: { email: "admin@district19.in" },
     update: { passwordHash: adminPasswordHash, role: "SUPER_ADMIN" },
     create: {
-      name: "District19 Admin",
+      name: "District19 Super Admin",
       email: "admin@district19.in",
       passwordHash: adminPasswordHash,
-      phone: "+91 98765 43210",
+      phone: "+91 90033 60328",
       role: "SUPER_ADMIN",
       avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80",
     },
   });
 
+  const managerUser = await prisma.user.upsert({
+    where: { email: "manager@district19.in" },
+    update: { passwordHash: managerPasswordHash, role: "MANAGER" },
+    create: {
+      name: "District19 Floor Manager",
+      email: "manager@district19.in",
+      passwordHash: managerPasswordHash,
+      phone: "+91 90033 60329",
+      role: "MANAGER",
+    },
+  });
 
-  const demoUserPassword = await bcrypt.hash("district19pass", 10);
+  const staffUser = await prisma.user.upsert({
+    where: { email: "staff@district19.in" },
+    update: { passwordHash: staffPasswordHash, role: "STAFF" },
+    create: {
+      name: "District19 Print Operator",
+      email: "staff@district19.in",
+      passwordHash: staffPasswordHash,
+      phone: "+91 90033 60330",
+      role: "STAFF",
+    },
+  });
+
   const demoCustomer = await prisma.user.upsert({
     where: { email: "girims2001@gmail.com" },
-    update: {},
+    update: { role: "CUSTOMER" },
     create: {
       name: "Girikumaran MS",
       email: "girims2001@gmail.com",
@@ -50,7 +76,7 @@ async function main() {
     },
   });
 
-  console.log(`Created admin user: ${adminUser.email} and demo customer: ${demoCustomer.email}`);
+  console.log(`Users seeded: ${superAdmin.email} (SUPER_ADMIN), ${managerUser.email} (MANAGER), ${staffUser.email} (STAFF), ${demoCustomer.email} (CUSTOMER)`);
 
   // 2. Categories
   const categoriesData = [
@@ -81,18 +107,10 @@ async function main() {
     {
       name: "Limited Drops",
       slug: "limited-drops",
-      description: "Men's numbered batches, raw finishes, and exclusive seasonal capsules. No restocks.",
+      description: "Numbered batches, raw finishes, and exclusive seasonal capsules.",
       image: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=800&auto=format&fit=crop&q=80",
       isFeatured: true,
       sortOrder: 4,
-    },
-    {
-      name: "Regular Fit",
-      slug: "regular-fit",
-      description: "Men's classic everyday proportions with structured neckline.",
-      image: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=800&auto=format&fit=crop&q=80",
-      isFeatured: false,
-      sortOrder: 5,
     },
   ];
 
@@ -110,7 +128,7 @@ async function main() {
     {
       name: "THE ESSENTIALS",
       slug: "the-essentials",
-      description: "Foundation pieces for the modern men's streetwear wardrobe.",
+      description: "Foundation pieces for the modern streetwear wardrobe.",
       tagline: "Heavyweight French Terry cotton. Timeless cuts. Everyday uniform.",
       bannerImage: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=1600&auto=format&fit=crop&q=80",
       isFeatured: true,
@@ -119,29 +137,11 @@ async function main() {
     {
       name: "DISTRICT GRAPHICS",
       slug: "district-graphics",
-      description: "Men's typographic manifestos and urban raw visuals.",
+      description: "Typographic manifestos and urban raw visuals.",
       tagline: "Wear your statement on the asphalt.",
       bannerImage: "https://images.unsplash.com/photo-1618354691792-d1d42acfd860?w=1600&auto=format&fit=crop&q=80",
       isFeatured: true,
       sortOrder: 2,
-    },
-    {
-      name: "CORE 19",
-      slug: "core-19",
-      description: "District19 men's signature branding and numbered insignias.",
-      tagline: "Authentic urban DNA.",
-      bannerImage: "https://images.unsplash.com/photo-1523381294911-8d3cead13475?w=1600&auto=format&fit=crop&q=80",
-      isFeatured: true,
-      sortOrder: 3,
-    },
-    {
-      name: "DISTRICT / 01 DROP",
-      slug: "district-01-drop",
-      description: "Men's archival drop featuring acid-washed finishes and heavy 250 GSM French Terry fabric.",
-      tagline: "Strictly limited to 190 pieces worldwide.",
-      bannerImage: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1600&auto=format&fit=crop&q=80",
-      isFeatured: true,
-      sortOrder: 4,
     },
   ];
 
@@ -154,17 +154,18 @@ async function main() {
     });
   }
 
-  // 4. Products & Variants Seeding
+  // 4. Products & Variants (with productType and NO returnsInfo)
   const productsData = [
     {
       name: "District19 Heavyweight 245 GSM French Terry Tee",
       slug: "district19-heavyweight-oversized-tee",
       sku: "D19-HW-OVS-01",
-      description: "Crafted from ultra-dense 245 GSM 100% French Terry combed cotton, this Men's heavyweight oversized tee features a structured boxy silhouette, dropped shoulders, and a thick 1.25\" ribbed collar that maintains its shape wash after wash.",
-      shortDescription: "Men's 245 GSM French Terry cotton in our signature relaxed boxy drop-shoulder fit.",
+      description: "Crafted from ultra-dense 245 GSM 100% French Terry combed cotton, this heavyweight oversized tee features a structured boxy silhouette, dropped shoulders, and a thick 1.25\" ribbed collar.",
+      shortDescription: "245 GSM French Terry cotton in our signature relaxed boxy drop-shoulder fit.",
       material: "100% Loopback French Terry Cotton (245 GSM)",
-      fit: "Men's Oversized Boxy Drop-Shoulder Silhouette",
-      careInstructions: "Machine wash cold inside out. Line dry in shade. Do not iron directly on chest micro-print.",
+      fit: "Oversized Boxy Drop-Shoulder Silhouette",
+      careInstructions: "Machine wash cold inside out. Line dry in shade. Do not iron directly on graphics.",
+      shippingInfo: "Ships within 24–48 hours. Delivered across India in 3–7 business days.",
       price: 1499,
       compareAtPrice: 1999,
       costPrice: 450,
@@ -173,478 +174,302 @@ async function main() {
       isNew: true,
       isBestSeller: true,
       isLimitedDrop: false,
+      productType: "READY_STOCK",
       categorySlug: "oversized",
       collectionSlug: "the-essentials",
-      tags: "heavyweight,oversized,french terry,mens,essential,black,white",
+      tags: "heavyweight,oversized,french terry,black,white",
       colors: [
         { name: "Obsidian Black", hex: "#0A0A0A" },
         { name: "Raw Off-White", hex: "#F7F7F5" },
         { name: "Washed Charcoal", hex: "#222222" },
       ],
-      sizes: ["XS", "S", "M", "L", "XL", "XXL"],
+      sizes: ["S", "M", "L", "XL", "XXL"],
       images: [
         { url: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
         { url: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=1000&auto=format&fit=crop&q=80", viewType: "back", isPrimary: false },
-        { url: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=1000&auto=format&fit=crop&q=80", viewType: "detail", isPrimary: false },
-        { url: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=1000&auto=format&fit=crop&q=80", viewType: "lifestyle", isPrimary: false },
       ],
     },
     {
       name: "District19 Street Code DTF Graphic Tee",
       slug: "district19-street-code-graphic-tee",
       sku: "D19-GRP-STC-02",
-      description: "Featuring high-definition DTF (Direct-to-Film) rear typography and brutalist coordinates across 240 GSM French Terry, the Street Code Tee is built to withstand 50+ wash cycles without cracking.",
-      shortDescription: "Ultra-vibrant DTF coordinate print on Men's 240 GSM French Terry.",
+      description: "Featuring high-definition DTF rear typography and brutalist coordinates across 240 GSM French Terry.",
+      shortDescription: "Ultra-vibrant DTF coordinate print on 240 GSM French Terry.",
       material: "100% Bio-Washed French Terry Cotton (240 GSM)",
-      fit: "Men's Relaxed Streetwear Fit with Dropped Sleeves",
+      fit: "Relaxed Streetwear Fit with Dropped Sleeves",
       careInstructions: "Machine wash cold inside out. Cool iron on reverse.",
+      shippingInfo: "Ships within 24–48 hours. Delivered across India in 3–7 business days.",
       price: 1399,
       compareAtPrice: 1799,
       costPrice: 420,
       isPublished: true,
       isFeatured: true,
       isNew: true,
-      isBestSeller: false,
+      isBestSeller: true,
       isLimitedDrop: false,
+      productType: "READY_STOCK",
       categorySlug: "graphic-tees",
       collectionSlug: "district-graphics",
-      tags: "graphic,streetwear,dtf,mens,typography,french terry",
+      tags: "graphic,streetwear,typography,dtf",
       colors: [
         { name: "Obsidian Black", hex: "#0A0A0A" },
-        { name: "Concrete Grey", hex: "#5A5A5A" },
+        { name: "Military Olive", hex: "#3B443B" },
       ],
       sizes: ["S", "M", "L", "XL", "XXL"],
       images: [
         { url: "https://images.unsplash.com/photo-1618354691792-d1d42acfd860?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
-        { url: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=1000&auto=format&fit=crop&q=80", viewType: "back", isPrimary: false },
-        { url: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1000&auto=format&fit=crop&q=80", viewType: "lifestyle", isPrimary: false },
-      ],
-    },
-    {
-      name: "District19 Core 250 GSM Minimalist Blank",
-      slug: "district19-core-minimalist-tee",
-      sku: "D19-MIN-COR-03",
-      description: "Minimal noise, maximum presence. Heavyweight 250 GSM loopback French Terry with subtle tonal rubberized badge at the hem. Perfect blank canvas or luxury daily essential.",
-      shortDescription: "Heavyweight 250 GSM French Terry essential with subtle rubberized branding.",
-      material: "100% Ring-Spun French Terry Cotton (250 GSM)",
-      fit: "Men's Boxy Cut",
-      careInstructions: "Machine wash delicate 30°C. Line dry in shade.",
-      price: 999,
-      compareAtPrice: 1299,
-      costPrice: 300,
-      isPublished: true,
-      isFeatured: true,
-      isNew: false,
-      isBestSeller: true,
-      isLimitedDrop: false,
-      categorySlug: "minimal-tees",
-      collectionSlug: "the-essentials",
-      tags: "minimal,blank,mens,french terry,essential",
-      colors: [
-        { name: "Obsidian Black", hex: "#0A0A0A" },
-        { name: "Pure White", hex: "#FFFFFF" },
-        { name: "Sage Olive", hex: "#4A5340" },
-      ],
-      sizes: ["XS", "S", "M", "L", "XL", "XXL"],
-      images: [
-        { url: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
-        { url: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=1000&auto=format&fit=crop&q=80", viewType: "detail", isPrimary: false },
-        { url: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=1000&auto=format&fit=crop&q=80", viewType: "lifestyle", isPrimary: false },
-      ],
-    },
-    {
-      name: "District19 19/19 Limited 250 GSM French Terry Drop",
-      slug: "district19-19-19-limited-edition-drop",
-      sku: "D19-LTD-1919-04",
-      description: "Strictly limited release. Individually hand-numbered woven tag at the hem. Acid-washed vintage black 250 GSM French Terry with 3D puff-printed District19 cyber insignia.",
-      shortDescription: "Individually numbered capsule on custom acid-wash 250 GSM French Terry.",
-      material: "100% French Terry Heavyweight Cotton (250 GSM)",
-      fit: "Exaggerated Oversized Dropped Silhouette",
-      careInstructions: "Dry clean or hand wash cold inside out only.",
-      price: 1699,
-      compareAtPrice: 2299,
-      costPrice: 580,
-      isPublished: true,
-      isFeatured: true,
-      isNew: true,
-      isBestSeller: false,
-      isLimitedDrop: true,
-      categorySlug: "limited-drops",
-      collectionSlug: "district-01-drop",
-      tags: "limited,drop,french terry,mens,puffprint,exclusive",
-      colors: [
-        { name: "Acid Vintage Black", hex: "#1C1C1C" },
-        { name: "Faded Concrete", hex: "#474747" },
-      ],
-      sizes: ["S", "M", "L", "XL"],
-      images: [
-        { url: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
-        { url: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=1000&auto=format&fit=crop&q=80", viewType: "back", isPrimary: false },
-        { url: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=1000&auto=format&fit=crop&q=80", viewType: "lifestyle", isPrimary: false },
-      ],
-    },
-    {
-      name: "District19 Cyber Blueprint DTF Oversized Tee",
-      slug: "district19-cyber-blueprint-tee",
-      sku: "D19-GRP-CYB-08",
-      description: "Technical schematics in high-definition DTF transfer on obsidian black 245 GSM French Terry cotton.",
-      shortDescription: "Reflective technical DTF schematic on Men's 245 GSM French Terry.",
-      material: "100% Loopback French Terry Cotton (245 GSM)",
-      fit: "Men's Oversized Streetwear Silhouette",
-      careInstructions: "Machine wash cold inside out. Hang dry only.",
-      price: 1599,
-      compareAtPrice: 2099,
-      costPrice: 500,
-      isPublished: true,
-      isFeatured: true,
-      isNew: true,
-      isBestSeller: false,
-      isLimitedDrop: true,
-      categorySlug: "limited-drops",
-      collectionSlug: "district-01-drop",
-      tags: "dtf,cyber,blueprint,french terry,mens,oversized",
-      colors: [
-        { name: "Obsidian Black", hex: "#0A0A0A" },
-      ],
-      sizes: ["S", "M", "L", "XL", "XXL"],
-      images: [
-        { url: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
-        { url: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=1000&auto=format&fit=crop&q=80", viewType: "detail", isPrimary: false },
       ],
     },
   ];
 
-  for (const item of productsData) {
-    const category = categories[item.categorySlug];
-    const collection = collections[item.collectionSlug];
+  for (const prodData of productsData) {
+    const { colors, sizes, images, categorySlug, collectionSlug, ...pFields } = prodData;
+    const cat = categorySlug ? categories[categorySlug] : null;
+    const col = collectionSlug ? collections[collectionSlug] : null;
 
     const product = await prisma.product.upsert({
-      where: { slug: item.slug },
+      where: { slug: pFields.slug },
       update: {
-        name: item.name,
-        sku: item.sku,
-        description: item.description,
-        shortDescription: item.shortDescription,
-        material: item.material,
-        fit: item.fit,
-        careInstructions: item.careInstructions,
-        price: item.price,
-        compareAtPrice: item.compareAtPrice,
-        costPrice: item.costPrice,
-        isPublished: item.isPublished,
-        isFeatured: item.isFeatured,
-        isNew: item.isNew,
-        isBestSeller: item.isBestSeller,
-        isLimitedDrop: item.isLimitedDrop,
-        categoryId: category?.id,
-        collectionId: collection?.id,
-        tags: item.tags,
+        ...pFields,
+        categoryId: cat ? cat.id : null,
+        collectionId: col ? col.id : null,
       },
       create: {
-        name: item.name,
-        slug: item.slug,
-        sku: item.sku,
-        description: item.description,
-        shortDescription: item.shortDescription,
-        material: item.material,
-        fit: item.fit,
-        careInstructions: item.careInstructions,
-        price: item.price,
-        compareAtPrice: item.compareAtPrice,
-        costPrice: item.costPrice,
-        isPublished: item.isPublished,
-        isFeatured: item.isFeatured,
-        isNew: item.isNew,
-        isBestSeller: item.isBestSeller,
-        isLimitedDrop: item.isLimitedDrop,
-        categoryId: category?.id,
-        collectionId: collection?.id,
-        tags: item.tags,
+        ...pFields,
+        categoryId: cat ? cat.id : null,
+        collectionId: col ? col.id : null,
       },
     });
 
-    // Clear and insert images
-    await prisma.productImage.deleteMany({ where: { productId: product.id } });
-    for (let i = 0; i < item.images.length; i++) {
-      const img = item.images[i];
-      await prisma.productImage.create({
-        data: {
-          productId: product.id,
-          url: img.url,
-          alt: `${item.name} - ${img.viewType}`,
-          viewType: img.viewType,
-          sortOrder: i,
-          isPrimary: img.isPrimary,
-        },
-      });
-    }
-
-    // Clear and insert variants
-    await prisma.productVariant.deleteMany({ where: { productId: product.id } });
-    for (const color of item.colors) {
-      for (const size of item.sizes) {
-        const variantSku = `${product.sku}-${color.name.substring(0, 3).toUpperCase()}-${size}`;
-        await prisma.productVariant.create({
-          data: {
+    for (const color of colors) {
+      for (const size of sizes) {
+        const sku = `${product.sku}-${color.name.substring(0, 3).toUpperCase()}-${size}`;
+        await prisma.productVariant.upsert({
+          where: { sku },
+          update: {
+            price: product.price,
+            stock: 35,
+          },
+          create: {
             productId: product.id,
-            sku: variantSku,
+            sku,
             colorName: color.name,
             colorHex: color.hex,
-            size: size,
-            price: item.price,
-            compareAtPrice: item.compareAtPrice,
-            stock: Math.floor(20 + Math.random() * 80),
-            reservedStock: 2,
-            isActive: true,
+            size,
+            gsm: 245,
+            price: product.price,
+            stock: 35,
           },
         });
       }
     }
 
-    // Add realistic verified reviews
-    await prisma.review.deleteMany({ where: { productId: product.id } });
-    await prisma.review.createMany({
-      data: [
-        {
+    for (let i = 0; i < images.length; i++) {
+      const img = images[i];
+      await prisma.productImage.create({
+        data: {
           productId: product.id,
-          userName: "Aarav Sharma",
-          userEmail: "aarav@example.com",
-          rating: 5,
-          title: "Incredible fabric weight and drape",
-          comment: "Honestly blown away by the collar thickness and structure. Usually oversized tees droop after 1 wash, but District19 holds up like high-end designer streetwear.",
-          isVerifiedPurchase: true,
-          isApproved: true,
+          url: img.url,
+          viewType: img.viewType,
+          isPrimary: img.isPrimary,
+          sortOrder: i,
         },
-        {
-          productId: product.id,
-          userName: "Rohan V.",
-          userEmail: "rohan@example.com",
-          rating: 5,
-          title: "The best boxy fit in India",
-          comment: "Fit is 10/10. Ordered size L (I'm 6'1\"), fits perfectly dropped at the shoulders without looking sloppy.",
-          isVerifiedPurchase: true,
-          isApproved: true,
-        },
-        {
-          productId: product.id,
-          userName: "Kavya M.",
-          userEmail: "kavya@example.com",
-          rating: 4,
-          title: "Heavy and premium",
-          comment: "Fabric is definitely 240 GSM heavy. Worth every rupee.",
-          isVerifiedPurchase: true,
-          isApproved: true,
-        },
-      ],
-    });
+      });
+    }
   }
 
-  // 5. Coupons
-  const couponsData = [
-    {
-      code: "WELCOME10",
-      description: "10% off on your first District19 order",
-      discountType: "PERCENTAGE",
-      discountValue: 10,
-      minOrderAmount: 499,
-      maxDiscountAmount: 500,
-      usageLimit: 5000,
+  // 5. Blank Stock Seeding (for Custom Studio and Made-to-Order)
+  const blankGarments = [
+    { name: "Men's Oversized French Terry Tee", slug: "mens-oversized", gsm: 240, cost: 280.0 },
+    { name: "Men's Heavyweight Boxy Cut", slug: "mens-boxy", gsm: 250, cost: 310.0 },
+    { name: "Men's Acid-Washed French Terry", slug: "mens-acid-wash", gsm: 240, cost: 340.0 },
+  ];
+
+  const blankColors = [
+    { name: "Obsidian Black", hex: "#111111" },
+    { name: "Vintage Off-White", hex: "#F3EFE6" },
+    { name: "Washed Charcoal", hex: "#262626" },
+    { name: "Military Olive", hex: "#3A3D2D" },
+  ];
+
+  const blankSizes = ["S", "M", "L", "XL", "XXL"];
+
+  for (const g of blankGarments) {
+    for (const c of blankColors) {
+      for (const s of blankSizes) {
+        await prisma.blankStock.upsert({
+          where: {
+            garmentSlug_colorName_size_gsm: {
+              garmentSlug: g.slug,
+              colorName: c.name,
+              size: s,
+              gsm: g.gsm,
+            },
+          },
+          update: {
+            onHand: 100,
+            available: 100,
+          },
+          create: {
+            garmentName: g.name,
+            garmentSlug: g.slug,
+            colorName: c.name,
+            colorHex: c.hex,
+            size: s,
+            gsm: g.gsm,
+            onHand: 100,
+            reserved: 0,
+            available: 100,
+            lowStockThreshold: 10,
+            reorderQty: 50,
+            supplier: "District19 Knitwear Mills",
+            costPerUnit: g.cost,
+          },
+        });
+      }
+    }
+  }
+  console.log("Blank stock variants seeded for Custom Studio.");
+
+  // 6. Print Pricing Table
+  const printPricingData = [
+    { placementKey: "front_custom", placementName: "Front Custom Print", isIncluded: true, price: 0 },
+    { placementKey: "chest", placementName: "Front Chest Print", isIncluded: false, price: 150 },
+    { placementKey: "brand_logo", placementName: "Brand Logo Pocket", isIncluded: false, price: 120 },
+    { placementKey: "back_a4", placementName: "Back A4 Print (21 × 29.7 cm)", isIncluded: false, price: 200 },
+    { placementKey: "back_a3", placementName: "Back A3 Print (29.7 × 42 cm)", isIncluded: false, price: 350 },
+    { placementKey: "sleeve", placementName: "Sleeve Print (On Request)", isIncluded: false, price: 100 },
+    { placementKey: "collar", placementName: "Inside Collar Print", isIncluded: false, price: 80 },
+  ];
+
+  for (const pp of printPricingData) {
+    await prisma.printPricing.upsert({
+      where: { placementKey: pp.placementKey },
+      update: pp,
+      create: pp,
+    });
+  }
+  console.log("Print pricing matrix seeded.");
+
+  // 7. No-Code Content Blocks (Hero slides, Why points, Placement cards, How it works, FAQ)
+  await prisma.contentBlock.upsert({
+    where: { blockKey: "why_points" },
+    update: {},
+    create: {
+      blockKey: "why_points",
+      title: "WHY DISTRICT19",
+      subtitle: "Scroll to turn the tee, and see what goes into every one we make.",
+      content: JSON.stringify([
+        { number: "01", title: "Original Designs", description: "Bespoke graphics crafted in-house by streetwear artists with strict brutalist and underground codes." },
+        { number: "02", title: "Made to Order", description: "Every custom piece is tailored specifically to your chosen silhouette, color, and print position." },
+        { number: "03", title: "Quality Prints", description: "High-definition DTF transfers deliver intense color depth, flexible stretch, and lasting durability." },
+        { number: "04", title: "Luxury Heavyweight Knit", description: "240 to 250 GSM 100% loopback French Terry combed cotton that maintains its shape wear after wear." },
+        { number: "05", title: "Pan India Shipping", description: "Fast, reliable express delivery with live AWB tracking dispatched direct to your doorstep." },
+      ]),
       isActive: true,
+      version: 1,
+    },
+  });
+
+  await prisma.contentBlock.upsert({
+    where: { blockKey: "how_it_works" },
+    update: {},
+    create: {
+      blockKey: "how_it_works",
+      title: "HOW IT WORKS",
+      subtitle: "Your fit in 3 straightforward steps",
+      content: JSON.stringify([
+        { step: "01", title: "BUILD IT", desc: "Select your garment, choose 240 or 250 GSM French Terry, pick your colorway, and position your artwork." },
+        { step: "02", title: "WE PRINT IT", desc: "Our technicians run high-definition DTF printing, heat press curing, and multi-point quality inspection." },
+        { step: "03", title: "IT SHIPS", desc: "Packed in tamper-evident packaging and dispatched with express pan-India tracking to your door." },
+      ]),
+      isActive: true,
+      version: 1,
+    },
+  });
+
+  await prisma.contentBlock.upsert({
+    where: { blockKey: "placement_cards" },
+    update: {},
+    create: {
+      blockKey: "placement_cards",
+      title: "KNOW YOUR PRINT PLACEMENT",
+      subtitle: "Choose from 6 strategic print positions to make your brand pop.",
+      content: JSON.stringify([
+        { id: 1, code: "01", title: "Brand Logo (Pocket)", subtitle: "Subtle 8–10 cm chest accent" },
+        { id: 2, code: "02", title: "Chest Print", subtitle: "Prominent front graphic statement" },
+        { id: 3, code: "03", title: "Sleeve Print", subtitle: "Vertical typography on left/right arm" },
+        { id: 4, code: "04", title: "A4 Print (Back)", subtitle: "Standard 21 × 29.7 cm statement back print" },
+        { id: 5, code: "05", title: "A3 Print (Back)", subtitle: "Oversized 29.7 × 42 cm full back takeover" },
+        { id: 6, code: "06", title: "Collar (Inside)", subtitle: "Custom branded internal neck print" },
+      ]),
+      isActive: true,
+      version: 1,
+    },
+  });
+
+  // 8. Notification Templates (Email + WhatsApp)
+  const templates = [
+    {
+      templateKey: "order_confirmed",
+      name: "Order Confirmation",
+      channel: "BOTH",
+      subject: "Order Confirmed: #{{order_id}} — District19",
+      bodyHtml: "<h2>Thank you for your order, {{customer_name}}!</h2><p>Your order <strong>#{{order_id}}</strong> has been confirmed and is entering production.</p><p><a href='{{tracking_url}}'>Track your order status live here</a>.</p>",
+      bodyText: "Thank you for your order, {{customer_name}}! Order #{{order_id}} is confirmed. Track it live at {{tracking_url}}.",
+      bodyWhatsApp: "Hi {{customer_name}}! Your District19 order #{{order_id}} of {{total}} has been confirmed. Track your status live: {{tracking_url}}",
+      variables: "{{customer_name}},{{order_id}},{{total}},{{tracking_url}}",
     },
     {
-      code: "DISTRICT20",
-      description: "Flat ₹200 off on orders above ₹1,499",
-      discountType: "FIXED",
-      discountValue: 200,
-      minOrderAmount: 1499,
-      maxDiscountAmount: 200,
-      usageLimit: 1000,
-      isActive: true,
+      templateKey: "printing_started",
+      name: "Printing In Progress",
+      channel: "BOTH",
+      subject: "Your Custom Tee is on the Press — Order #{{order_id}}",
+      bodyHtml: "<h2>We are printing your piece, {{customer_name}}!</h2><p>Our print technicians have queued and started printing your custom tee for order <strong>#{{order_id}}</strong>.</p>",
+      bodyText: "Printing has started for order #{{order_id}}! We are curing your high-definition print now.",
+      bodyWhatsApp: "Update from District19: Order #{{order_id}} has moved to the printing press! Next up: QC and packing. Track: {{tracking_url}}",
+      variables: "{{customer_name}},{{order_id}},{{tracking_url}}",
     },
     {
-      code: "FREESHIP",
-      description: "Free express shipping coupon",
-      discountType: "FIXED",
-      discountValue: 100,
-      minOrderAmount: 0,
-      isActive: true,
+      templateKey: "shipped",
+      name: "Order Dispatched",
+      channel: "BOTH",
+      subject: "Dispatched: Order #{{order_id}} is on its way",
+      bodyHtml: "<h2>Your drip is on the move, {{customer_name}}!</h2><p>Carrier: <strong>{{carrier}}</strong></p><p>AWB Tracking Number: <strong>{{awb}}</strong></p><p><a href='{{tracking_url}}'>Track Parcel</a></p>",
+      bodyText: "Your order #{{order_id}} has shipped via {{carrier}} with AWB {{awb}}. Track at {{tracking_url}}",
+      bodyWhatsApp: "Your District19 order #{{order_id}} has been shipped via {{carrier}}! Tracking AWB: {{awb}}. Track live: {{tracking_url}}",
+      variables: "{{customer_name}},{{order_id}},{{carrier}},{{awb}},{{tracking_url}}",
     },
   ];
 
-  for (const c of couponsData) {
-    await prisma.coupon.upsert({
-      where: { code: c.code },
-      update: c,
-      create: c,
+  for (const t of templates) {
+    await prisma.notificationTemplate.upsert({
+      where: { templateKey: t.templateKey },
+      update: t,
+      create: t,
     });
   }
 
-  // 6. Announcements
-  await prisma.announcement.deleteMany();
-  await prisma.announcement.createMany({
-    data: [
-      {
-        text: "⚡ MEN'S 240-250 GSM FRENCH TERRY • WEAR YOUR IDENTITY • DTF PRINTS • NO MOQ • PAN INDIA EXPRESS SHIPPING",
-        link: "/customize",
-        isActive: true,
-        priority: 1,
-      },
-    ],
-  });
-
-  // 7. Homepage CMS Sections
-  const cmsSections = [
-    {
-      sectionKey: "hero",
-      title: "WEAR YOUR IDENTITY.",
-      subtitle: "MEN'S 240–250 GSM FRENCH TERRY",
-      content: "Exclusive heavyweight Men's streetwear engineered with loopback French Terry drape, precision DTF graphics, and custom creator studio with No MOQ.",
-      imageUrl: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1800&auto=format&fit=crop&q=85",
-      linkUrl: "/shop",
-      sortOrder: 1,
-      isActive: true,
-    },
-    {
-      sectionKey: "promo_banner",
-      title: "WEAR YOUR IDENTITY.",
-      subtitle: "MEN'S 240–250 GSM FRENCH TERRY • DTF PRINTING • NO MOQ",
-      content: "Engineered from ultra-dense 240–250 GSM loopback French Terry cotton. Drop-shoulder boxy architecture built to outlast trends and outwear the streets.",
-      imageUrl: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=1600&auto=format&fit=crop&q=85",
-      linkUrl: "/customize",
-      sortOrder: 2,
-      isActive: true,
-    },
-    {
-      sectionKey: "brand_story",
-      title: "ENGINEERED FOR MEN.",
-      subtitle: "OUR PHILOSOPHY",
-      content: "District19 is an exclusive Men's Oversized Streetwear label. Built around the creed 'Wear Your Identity', we combine 240–250 GSM French Terry fabrics, zero-peel DTF printing, and a zero-minimum custom lab with express PAN India delivery.",
-      imageUrl: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=1200&auto=format&fit=crop&q=85",
-      linkUrl: "/about",
-      sortOrder: 3,
-      isActive: true,
-    },
-  ];
-
-  for (const s of cmsSections) {
-    await prisma.homepageSection.upsert({
-      where: { sectionKey: s.sectionKey },
-      update: s,
-      create: s,
-    });
-  }
-
-  // 8. Sample Demo Orders
-  const sampleProducts = await prisma.product.findMany({
-    include: { variants: true, images: true },
-    take: 3,
-  });
-
-  if (sampleProducts.length > 0) {
-    await prisma.order.deleteMany({ where: { guestEmail: "girims2001@gmail.com" } });
-    
-    const p1 = sampleProducts[0];
+  // 9. Sample Order with OrderEvents (Demonstrating D19-2026-XXXXXX format and event history)
+  const sampleOrderNumber = "D19-2026-981042";
+  const p1 = await prisma.product.findFirst({ include: { variants: true, images: true } });
+  if (p1 && p1.variants.length > 0) {
     const v1 = p1.variants[0];
-    const p2 = sampleProducts[1] || p1;
-    const v2 = p2.variants[0] || v1;
-
-    const orderNum1 = "D19-982411-5421";
-    const order1 = await prisma.order.upsert({
-      where: { orderNumber: orderNum1 },
+    const order = await prisma.order.upsert({
+      where: { orderNumber: sampleOrderNumber },
       update: {},
       create: {
-        orderNumber: orderNum1,
+        orderNumber: sampleOrderNumber,
         userId: demoCustomer.id,
         guestEmail: "girims2001@gmail.com",
         guestName: "Girikumaran MS",
         guestPhone: "+91 98765 43211",
-        status: "DELIVERED",
-        subtotal: p1.price + p2.price,
-        discount: 200,
-        shippingFee: 0,
-        tax: 0,
-        total: p1.price + p2.price - 200,
-        couponCode: "DISTRICT20",
-        trackingNumber: "BD984729182IN",
-        carrier: "Bluedart Express",
-        shippingAddress: JSON.stringify({
-          fullName: "Girikumaran MS",
-          phone: "+91 98765 43211",
-          addressLine1: "19 District Avenue, Cyber City",
-          addressLine2: "Apt 4B, Tower 2",
-          city: "Bengaluru",
-          state: "Karnataka",
-          postalCode: "560100",
-          country: "India",
-        }),
-        items: {
-          create: [
-            {
-              productId: p1.id,
-              variantId: v1?.id,
-              productName: p1.name,
-              color: v1?.colorName || "Black",
-              size: v1?.size || "L",
-              sku: v1?.sku || p1.sku,
-              price: p1.price,
-              quantity: 1,
-              total: p1.price,
-              imageUrl: p1.images[0]?.url,
-            },
-            {
-              productId: p2.id,
-              variantId: v2?.id,
-              productName: p2.name,
-              color: v2?.colorName || "Off-White",
-              size: v2?.size || "XL",
-              sku: v2?.sku || p2.sku,
-              price: p2.price,
-              quantity: 1,
-              total: p2.price,
-              imageUrl: p2.images[0]?.url,
-            },
-          ],
-        },
-        payment: {
-          create: {
-            paymentProvider: "mock",
-            transactionId: "TXN_D19_887210",
-            status: "COMPLETED",
-            amount: p1.price + p2.price - 200,
-            currency: "INR",
-            paymentMethod: "UPI",
-          },
-        },
-        shipment: {
-          create: {
-            trackingCode: "BD984729182IN",
-            carrier: "Bluedart Express",
-            status: "DELIVERED",
-            shippedAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
-            deliveredAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-          },
-        },
-      },
-    });
-
-    const orderNum2 = "D19-983190-2104";
-    await prisma.order.upsert({
-      where: { orderNumber: orderNum2 },
-      update: {},
-      create: {
-        orderNumber: orderNum2,
-        userId: demoCustomer.id,
-        guestEmail: "girims2001@gmail.com",
-        guestName: "Girikumaran MS",
-        guestPhone: "+91 98765 43211",
-        status: "SHIPPED",
+        status: "PRINTING",
         subtotal: p1.price,
         discount: 0,
         shippingFee: 0,
         tax: 0,
         total: p1.price,
-        trackingNumber: "BD984992110IN",
-        carrier: "Bluedart Express",
         shippingAddress: JSON.stringify({
           fullName: "Girikumaran MS",
           phone: "+91 98765 43211",
@@ -659,11 +484,12 @@ async function main() {
           create: [
             {
               productId: p1.id,
-              variantId: v1?.id,
+              variantId: v1.id,
               productName: p1.name,
-              color: v1?.colorName || "Black",
-              size: v1?.size || "L",
-              sku: v1?.sku || p1.sku,
+              color: v1.colorName,
+              size: v1.size,
+              gsm: v1.gsm || 245,
+              sku: v1.sku,
               price: p1.price,
               quantity: 1,
               total: p1.price,
@@ -674,26 +500,58 @@ async function main() {
         payment: {
           create: {
             paymentProvider: "mock",
-            transactionId: "TXN_D19_992102",
+            transactionId: "TXN_D19_TEST_981042",
             status: "COMPLETED",
             amount: p1.price,
             currency: "INR",
-            paymentMethod: "CARD",
+            paymentMethod: "UPI",
           },
         },
-        shipment: {
-          create: {
-            trackingCode: "BD984992110IN",
-            carrier: "Bluedart Express",
-            status: "IN_TRANSIT",
-            shippedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-          },
+        events: {
+          create: [
+            {
+              status: "CONFIRMED",
+              note: "Order placed and payment verified via UPI.",
+              actor: "System",
+              actorType: "SYSTEM",
+              createdAt: new Date(Date.now() - 3600000 * 5),
+            },
+            {
+              status: "DESIGN_REVIEW",
+              note: "Artwork resolution validated at 300 DPI.",
+              actor: "staff@district19.in",
+              actorType: "STAFF",
+              createdAt: new Date(Date.now() - 3600000 * 3),
+            },
+            {
+              status: "PRINTING",
+              note: "Transferred to Direct-to-Film printing press.",
+              actor: "staff@district19.in",
+              actorType: "STAFF",
+              createdAt: new Date(Date.now() - 3600000),
+            },
+          ],
         },
       },
     });
-
-    console.log(`Created sample seeded orders: ${orderNum1}, ${orderNum2}`);
+    console.log(`Sample order created with event history: ${order.orderNumber}`);
   }
+
+  // 10. Coupons
+  await prisma.coupon.upsert({
+    where: { code: "DISTRICT10" },
+    update: {},
+    create: {
+      code: "DISTRICT10",
+      description: "10% off on all streetwear orders",
+      discountType: "PERCENTAGE",
+      discountValue: 10,
+      minOrderAmount: 999,
+      maxDiscountAmount: 500,
+      usageLimit: 500,
+      isActive: true,
+    },
+  });
 
   console.log("District19 Seed Completed Successfully!");
 }

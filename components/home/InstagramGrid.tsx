@@ -1,12 +1,13 @@
 import React from "react";
 import Image from "next/image";
 import { Instagram, ArrowUpRight } from "lucide-react";
+import siteConfig from "@/config/site";
 
 export function InstagramGrid() {
   const posts = [
     {
       image: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=600&q=80",
-      tag: "@district19_official in Chennai",
+      tag: `${siteConfig.social.instagramHandle} Oversized Fit`,
     },
     {
       image: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600&q=80",

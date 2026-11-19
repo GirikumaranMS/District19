@@ -61,7 +61,7 @@ export class StorageProvider {
 
         // Construct Cloudinary REST upload
         const formData = new FormData();
-        const blob = new Blob([fileBuffer], { type: mimeType });
+        const blob = new Blob([new Uint8Array(fileBuffer)], { type: mimeType });
         formData.append("file", blob, targetFilename);
         formData.append("folder", folder);
         formData.append("timestamp", timestamp.toString());

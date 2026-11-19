@@ -21,6 +21,18 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Check for legacy /returns or /refund paths and permanently redirect (301) to home
+  if (
+    pathname === "/returns" ||
+    pathname === "/return" ||
+    pathname === "/refunds" ||
+    pathname === "/refund" ||
+    pathname === "/exchange"
+  ) {
+    url.pathname = "/";
+    return NextResponse.redirect(url, { status: 301 });
+  }
+
   // Detect admin subdomain (e.g. admin.district19.in, admin.localhost)
   const isAdminSubdomain = host.startsWith("admin.");
 

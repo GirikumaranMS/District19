@@ -32,16 +32,18 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme, isLight } = useAdminTheme();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  // Allow admin login page without layout wrapper
-  if (pathname === "/admin/login") {
-    return <>{children}</>;
-  }
+  const isLoginPage = pathname === "/admin/login";
 
   useEffect(() => {
-    if (!isLoading && (!user || !isAdmin)) {
+    if (!isLoginPage && !isLoading && (!user || !isAdmin)) {
       router.push("/admin/login");
     }
-  }, [user, isLoading, isAdmin, router]);
+  }, [user, isLoading, isAdmin, router, isLoginPage]);
+
+  // Allow admin login page without layout wrapper
+  if (isLoginPage) {
+    return <>{children}</>;
+  }
 
   if (isLoading) {
     return (

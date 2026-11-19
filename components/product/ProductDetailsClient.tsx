@@ -448,7 +448,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                   <p>• <strong>Fabric:</strong> {product.material || "100% Combed Heavyweight Cotton"}</p>
                   <p>• <strong>Weight:</strong> 240 GSM dense knit</p>
                   <p>• <strong>Feel:</strong> Pre-shrunk silicone washed, ultra-soft handfeel</p>
-                  <p>• <strong>Collar:</strong> 1.25\" thick reinforced ribbed neckline</p>
+                  <p>• <strong>Collar:</strong> 1.25&quot; thick reinforced ribbed neckline</p>
                 </div>
               )}
             </div>
@@ -469,7 +469,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               {openAccordions.fit && (
                 <div className="pt-2 text-xs text-neutral-400 space-y-1.5 font-sans animate-fade-in">
                   <p><strong>{product.fit || "Oversized / Boxy Fit"}</strong> with dropped shoulders and relaxed sleeves. Designed to hang naturally on the body without clinging.</p>
-                  <p className="text-[11px] font-mono text-neutral-500">Model is 6&apos;1\" (185 cm) wearing size L.</p>
+                  <p className="text-[11px] font-mono text-neutral-500">Model is 6&apos;1&quot; (185 cm) wearing size L.</p>
                 </div>
               )}
             </div>
