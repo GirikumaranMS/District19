@@ -1,14 +1,56 @@
 import { NextResponse } from "next/server";
+import { verifyToken } from "@/lib/auth/jwt";
+import prisma from "@/lib/db/prisma";
+import { createAuditLog } from "@/lib/audit/logger";
+import { validateCsrf } from "@/lib/security/csrf";
 
-export async function POST() {
-  const response = NextResponse.json({ success: true });
+export async function POST(req: Request) {
+  const csrf = validateCsrf(req);
+  if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
+
+  const cookieHeader = req.headers.get("cookie") || "";
+  const cookieMatch = cookieHeader.match(/d19_token=([^;]+)/);
+  const token = cookieMatch ? decodeURIComponent(cookieMatch[1]) : req.headers.get("authorization")?.replace("Bearer ", "");
+
+  if (token) {
+    const payload = verifyToken(token);
+    if (payload?.userId) {
+      try {
+        // Invalidate all active tokens for this user server-side by incrementing tokenVersion
+        await prisma.user.update({
+          where: { id: payload.userId },
+          data: { tokenVersion: { increment: 1 } },
+        });
+
+        await createAuditLog({
+          actorId: payload.userId,
+          actorEmail: payload.email,
+          actorRole: payload.role,
+          action: "LOGOUT",
+          entity: "Auth",
+          entityId: payload.userId,
+          userAgent: req.headers.get("user-agent") || undefined,
+        });
+      } catch (err) {
+        console.error("Error invalidating user session in logout:", err);
+      }
+    }
+  }
+
+  const response = NextResponse.json({
+    success: true,
+    message: "Logged out successfully. Server session invalidated.",
+  });
+
   const cookieDomain = process.env.COOKIE_DOMAIN || undefined;
-
   response.cookies.set("d19_token", "", {
     httpOnly: true,
     expires: new Date(0),
     path: "/",
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     ...(cookieDomain ? { domain: cookieDomain } : {}),
   });
+
   return response;
 }

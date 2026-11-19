@@ -16,6 +16,7 @@ export interface TokenPayload {
   email: string;
   name: string;
   role: string;
+  tokenVersion?: number;
 }
 
 export const ROLE_HIERARCHY: Record<UserRole, number> = {

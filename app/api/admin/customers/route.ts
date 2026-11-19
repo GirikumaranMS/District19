@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
+import { requireManager } from "@/lib/auth/guards";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const auth = await requireManager(req);
+    if (auth.errorResponse) return auth.errorResponse;
     const customers = await prisma.user.findMany({
       where: { role: "CUSTOMER" },
       orderBy: { createdAt: "desc" },

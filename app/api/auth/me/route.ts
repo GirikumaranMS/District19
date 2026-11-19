@@ -1,24 +1,18 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken } from "@/lib/auth/jwt";
 import prisma from "@/lib/db/prisma";
+import { requireAuth } from "@/lib/auth/guards";
+import { validateCsrf } from "@/lib/security/csrf";
+import { createAuditLog } from "@/lib/audit/logger";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const cookieStore = cookies();
-    const token = cookieStore.get("d19_token")?.value;
-
-    if (!token) {
-      return NextResponse.json({ user: null }, { status: 200 });
-    }
-
-    const payload = verifyToken(token);
-    if (!payload) {
+    const auth = await requireAuth(req, "CUSTOMER");
+    if (auth.errorResponse) {
       return NextResponse.json({ user: null }, { status: 200 });
     }
 
     const user = await prisma.user.findUnique({
-      where: { id: payload.userId },
+      where: { id: auth.user.userId },
       select: {
         id: true,
         name: true,
@@ -26,6 +20,7 @@ export async function GET() {
         role: true,
         phone: true,
         avatar: true,
+        twoFactorEnabled: true,
       },
     });
 
@@ -37,23 +32,22 @@ export async function GET() {
 
 export async function PUT(req: Request) {
   try {
-    const cookieStore = cookies();
-    const token = cookieStore.get("d19_token")?.value;
+    const csrf = validateCsrf(req);
+    if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-    if (!token) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
-
-    const payload = verifyToken(token);
-    if (!payload) {
-      return NextResponse.json({ message: "Invalid or expired session" }, { status: 401 });
-    }
+    const auth = await requireAuth(req, "CUSTOMER");
+    if (auth.errorResponse) return auth.errorResponse;
 
     const body = await req.json();
     const { name, phone } = body;
 
+    const previousUser = await prisma.user.findUnique({
+      where: { id: auth.user.userId },
+      select: { name: true, phone: true },
+    });
+
     const updatedUser = await prisma.user.update({
-      where: { id: payload.userId },
+      where: { id: auth.user.userId },
       data: {
         name: name || undefined,
         phone: phone || undefined,
@@ -68,16 +62,20 @@ export async function PUT(req: Request) {
       },
     });
 
-    return NextResponse.json({
-      success: true,
-      message: "Profile updated successfully.",
-      user: updatedUser,
+    await createAuditLog({
+      actorId: auth.user.userId,
+      actorEmail: auth.user.email,
+      actorRole: auth.user.role,
+      action: "UPDATE",
+      entity: "User",
+      entityId: auth.user.userId,
+      beforeState: previousUser,
+      afterState: { name: updatedUser.name, phone: updatedUser.phone },
+      userAgent: req.headers.get("user-agent") || undefined,
     });
-  } catch (err: any) {
-    console.error("Profile update error:", err);
-    return NextResponse.json(
-      { success: false, message: err.message || "Failed to update profile." },
-      { status: 500 }
-    );
+
+    return NextResponse.json({ success: true, user: updatedUser });
+  } catch (error: any) {
+    return NextResponse.json({ message: "Failed to update profile." }, { status: 500 });
   }
 }

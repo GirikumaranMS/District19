@@ -285,7 +285,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-neutral-500">
-            <span>Session: 8h Inactivity Timeout</span>
+            <span>Session: 8h Inactivity Window (Live DB Checked)</span>
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse" />
           </div>
         </div>

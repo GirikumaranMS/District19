@@ -11,3 +11,4 @@ Every dependency or architectural decision made throughout this project is recor
 | 2026-11-19 | ESLint & eslint-config-next | Install dev dependencies | Phase 1 tooling requirement for Next.js Core Web Vitals and static code quality |
 | 2026-11-19 | Vitest | Install dev dependency | Fast, TypeScript-native unit test runner for pricing, stock, coupons, and auth logic |
 | 2026-11-19 | @playwright/test | Install dev dependency | Official end-to-end browser test runner for checkout, tracking, and admin workflows |
+| 2026-11-19 | qrcode & @types/qrcode | Add dependency | Generate lightweight Data URI/SVG QR codes for mandatory TOTP 2FA authenticator app scanning |

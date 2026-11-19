@@ -59,18 +59,34 @@ The following operational values have been centralized in `/config/site.ts` as e
 6. **Brand Logo File**: Currently using transparent cutout `public/images/logo-transparent.png` derived from `public/images/logo.png`. `public/brand/logo.svg` is strictly marked as a temporary placeholder and will not be used in headers or OG images unless approved.
 
 
-### Phase 2: Auth and Admin Shell (Complete)
+### Phase 2: Auth and Admin Shell (Complete & Hardened)
 - [x] Secure RBAC matrix implementation (`SUPER_ADMIN`, `MANAGER`, `STAFF`, `CUSTOMER`) with server-side authorization guards on all admin API routes (`lib/auth/guards.ts`)
-- [x] Admin authentication hardening: hashed passwords with bcrypt, 8-hour inactivity session timeout for admin tokens, rate limiting on login attempts (5 attempts / 15 minutes) with account lockout messaging (`lib/auth/rate-limiter.ts`)
-- [x] CSRF protection validating Origin and Referer headers against whitelisted origins (`lib/security/csrf.ts`)
-- [x] Optional RFC 6238 TOTP 2FA for `SUPER_ADMIN` with 8 formatted backup recovery codes (`lib/auth/totp.ts`, `/api/auth/2fa/setup`, `/api/auth/2fa/verify`)
-- [x] Complete Audit logging for administrative and security mutations in PostgreSQL `AuditLog` table (`lib/audit/logger.ts`)
-- [x] Responsive Admin Shell: breadcrumbs generator, role-filtered navigation menu, session timeout indicator, mobile drawer menu, dark/light theme toggle, `<meta name="robots" content="noindex, nofollow" />`
-- [x] Real DB metrics: completely eliminated all fake fallback numbers (`124500`, `248`, `+24%`, `4,296`, hardcoded top products and orders) across `/admin`, `/admin/analytics`, and `/admin/orders`; replaced with 100% live PostgreSQL database queries and styled empty states
-- [x] Unit/Integration tests (`tests/auth-rbac.test.ts`): 18 comprehensive tests asserting server-side authorization blocks `STAFF` from executing `MANAGER` actions, blocks `MANAGER` from executing `SUPER_ADMIN` actions, verifies CSRF validation, verifies 5-attempt rate limiting and lockout, and validates TOTP generation/verification
-- [x] Screenshots: 12 responsive screenshots captured at 375px, 768px, and 1440px for Admin Login, Admin Overview, Admin Orders, and Admin Inventory in `docs/screenshots/phase2/`
-- **Files**: `lib/auth/guards.ts`, `lib/auth/rate-limiter.ts`, `lib/auth/totp.ts`, `lib/security/csrf.ts`, `lib/audit/logger.ts`, `app/admin/layout.tsx`, `app/admin/page.tsx`, `app/admin/analytics/page.tsx`, `app/admin/orders/page.tsx`, `app/admin/inventory/page.tsx`, `app/api/admin/analytics/route.ts`, `app/api/admin/products/route.ts`, `app/api/admin/inventory/route.ts`, `app/api/admin/orders/route.ts`, `app/api/admin/users/route.ts`, `app/api/admin/settings/route.ts`, `app/api/auth/login/route.ts`, `tests/auth-rbac.test.ts`, `tests/smoke.spec.ts`, `scripts/capture-phase2-screenshots.mjs`
-- **Acceptance Test**: Typecheck passes (0 errors); ESLint passes (0 errors); Vitest 27/27 passing; Playwright 6/6 passing across Desktop Chrome & Mobile Safari; `next build` 65/65 passing; zero fake numbers in admin; `noindex` verified.
+- [x] Live PostgreSQL user check: Every `/api/admin/*` request re-validates `isActive`, `role`, and `tokenVersion` against PostgreSQL; demoted or disabled users lose access immediately.
+- [x] Inactivity session timeout: Accurately labeled 8-hour inactivity sliding window with refresh on activity, server-side session invalidation via `tokenVersion` increment on logout (`/api/auth/logout`).
+- [x] Rate limiting: Moved attempt counters to PostgreSQL `RateLimitAttempt` table (`lib/auth/rate-limiter.ts`); separately tracks IP and Email; progressive delay on emails prevents lockout DoS; trusted proxy IP parsed via `TRUSTED_PROXY_HEADER`; emergency unlock script provided (`scripts/unlock-account.mjs`).
+- [x] CSRF protection: Multi-environment origin validator (`lib/security/csrf.ts`) rejecting `localhost` in production; strict rejection of mutations with missing Origin/Referer unless custom client header (`x-district19-client: web`) is present.
+- [x] SSO route deletion: Completely removed `app/api/auth/sso/route.ts` which allowed arbitrary unauthenticated admin token minting; cleaned auth context callers.
+- [x] Secrets at rest & 2FA hardening:
+  - TOTP secret encrypted at rest using AES-256-GCM (`lib/security/encryption.ts`).
+  - RFC 6238 TOTP anti-replay protection checking `candidateStep > lastUsedStep` (`lastTotpCounter`).
+  - Single-use hashed backup recovery codes (`redeemRecoveryCode`).
+  - Mandatory 2FA for `SUPER_ADMIN` with Data URI QR code setup wizard in `/admin/login`.
+- [x] Audit logging: Sensitive fields (`password`, `token`, `secret`, `twoFactorSecret`, `recoveryCodes`) deeply redacted in audit logs; no update/delete API exposed.
+- [x] IDOR protection & customer address API: Created `/api/account/addresses` and `[id]` with strict customer ownership checks; hardened `/api/orders/[id]` to block Customer A from reading Customer B's order.
+- [x] Real DB metrics: completely eliminated all fake fallback numbers (`124500`, `248`, `+24%`, `4,296`, hardcoded top products and orders) across `/admin`, `/admin/analytics`, and `/admin/orders`; replaced with 100% live PostgreSQL database queries and styled empty states.
+- [x] Responsive Admin Shell: breadcrumbs generator, role-filtered navigation menu, session timeout indicator, mobile drawer menu, dark/light theme toggle, `<meta name="robots" content="noindex, nofollow" />`.
+- [x] Vitest route-level tests (`tests/auth-rbac.test.ts`): 23 comprehensive tests calling real route handlers to verify:
+  - Role hierarchy (SUPER_ADMIN > MANAGER > STAFF > CUSTOMER)
+  - Live DB checks: demoted or disabled users immediately get 401/403
+  - Server-side logout revoking sessions via `tokenVersion`
+  - IP and Email rate limiting with progressive backoff and unlock script
+  - CSRF rejection of missing origins / non-whitelisted origins
+  - IDOR prevention on orders and customer addresses
+  - AES-256-GCM encryption & decryption
+  - TOTP anti-replay and single-use hashed recovery code redemption
+- [x] Screenshots: 12 responsive screenshots captured at 375px, 768px, and 1440px for Admin Login, Admin Overview, Admin Orders, and Admin Inventory in `docs/screenshots/phase2/`.
+- **Files**: `lib/auth/guards.ts`, `lib/auth/rate-limiter.ts`, `lib/auth/totp.ts`, `lib/security/csrf.ts`, `lib/security/encryption.ts`, `lib/audit/logger.ts`, `app/admin/layout.tsx`, `app/admin/login/page.tsx`, `app/admin/page.tsx`, `app/admin/analytics/page.tsx`, `app/admin/orders/page.tsx`, `app/admin/inventory/page.tsx`, `app/api/account/addresses/route.ts`, `app/api/account/addresses/[id]/route.ts`, `app/api/admin/*`, `app/api/auth/*`, `scripts/unlock-account.mjs`, `tests/auth-rbac.test.ts`, `tests/foundation.test.ts`, `tests/smoke.spec.ts`
+- **Acceptance Test**: Typecheck passes (0 errors); ESLint passes (0 errors); Vitest 32/32 passing; Playwright 6/6 passing across Desktop Chrome & Mobile Safari; `next build` 65/65 passing; zero fake numbers in admin; `noindex` verified.
 
 ### Phase 3: Public Site UI
 - [ ] A1: Full-width Hero Slider with 4 admin-editable slides, reserved aspect ratio (no CLS), priority loading on slide 1, autoplay 5s with pause on hover/touch, keyboard navigation, reduced-motion support, Custom Studio overlay with chips and scrim

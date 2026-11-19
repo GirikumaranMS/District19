@@ -4,8 +4,8 @@ export interface LogAuditParams {
   actorId?: string;
   actorEmail?: string;
   actorRole?: string;
-  action: "CREATE" | "UPDATE" | "DELETE" | "STATUS_CHANGE" | "LOGIN" | "LOGOUT" | "SECURITY_LOCKOUT";
-  entity: "Order" | "Product" | "Stock" | "Coupon" | "ContentBlock" | "User" | "StoreSetting" | "Auth";
+  action: "CREATE" | "UPDATE" | "DELETE" | "STATUS_CHANGE" | "LOGIN" | "LOGOUT" | "SECURITY_LOCKOUT" | "PASSWORD_CHANGE";
+  entity: "Order" | "Product" | "Stock" | "Coupon" | "ContentBlock" | "User" | "StoreSetting" | "Auth" | "Payment";
   entityId?: string;
   beforeState?: Record<string, any> | string | null;
   afterState?: Record<string, any> | string | null;
@@ -13,20 +13,72 @@ export interface LogAuditParams {
   userAgent?: string;
 }
 
+const SENSITIVE_KEYS = [
+  "password",
+  "passwordhash",
+  "token",
+  "secret",
+  "twofactorsecret",
+  "recoverycodes",
+  "authorization",
+  "creditcard",
+  "cvv",
+  "apikey",
+  "privatekey",
+];
+
+function redactSensitiveData(data: any): any {
+  if (!data) return data;
+  if (typeof data === "string") {
+    try {
+      const parsed = JSON.parse(data);
+      return JSON.stringify(redactSensitiveData(parsed));
+    } catch {
+      return data;
+    }
+  }
+
+  if (Array.isArray(data)) {
+    return data.map(redactSensitiveData);
+  }
+
+  if (typeof data === "object") {
+    const sanitized: Record<string, any> = {};
+    for (const [key, val] of Object.entries(data)) {
+      const lowerKey = key.toLowerCase();
+      if (SENSITIVE_KEYS.some((sensitive) => lowerKey.includes(sensitive))) {
+        sanitized[key] = "[REDACTED]";
+      } else if (typeof val === "object" && val !== null) {
+        sanitized[key] = redactSensitiveData(val);
+      } else {
+        sanitized[key] = val;
+      }
+    }
+    return sanitized;
+  }
+
+  return data;
+}
+
 /**
- * Record administrative and security mutation in the PostgreSQL AuditLog table
+ * Record administrative and security mutation in the PostgreSQL AuditLog table.
+ * Strictly immutable: AuditLog has no API route for updates or deletions.
+ * All sensitive fields (passwords, tokens, 2FA secrets) are automatically redacted.
  */
 export async function createAuditLog(params: LogAuditParams) {
   try {
+    const cleanBefore = redactSensitiveData(params.beforeState);
+    const cleanAfter = redactSensitiveData(params.afterState);
+
     const beforeStateStr =
-      typeof params.beforeState === "object" && params.beforeState !== null
-        ? JSON.stringify(params.beforeState)
-        : params.beforeState || null;
+      typeof cleanBefore === "object" && cleanBefore !== null
+        ? JSON.stringify(cleanBefore)
+        : cleanBefore || null;
 
     const afterStateStr =
-      typeof params.afterState === "object" && params.afterState !== null
-        ? JSON.stringify(params.afterState)
-        : params.afterState || null;
+      typeof cleanAfter === "object" && cleanAfter !== null
+        ? JSON.stringify(cleanAfter)
+        : cleanAfter || null;
 
     const log = await prisma.auditLog.create({
       data: {

@@ -1,16 +1,57 @@
 import { NextResponse } from "next/server";
 
-const ALLOWED_ORIGIN_PATTERNS = [
-  /^http:\/\/localhost(:[0-9]+)?$/,
-  /^http:\/\/127\.0\.0\.1(:[0-9]+)?$/,
-  /^http:\/\/admin\.localhost(:[0-9]+)?$/,
-  /^https:\/\/(www\.)?district19\.in$/,
-  /^https:\/\/admin\.district19\.in$/,
-];
+function getAllowedOrigins(): string[] {
+  const envOrigins = process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim().toLowerCase())
+    : [];
+
+  const defaultProdOrigins = [
+    "https://district19.in",
+    "https://www.district19.in",
+    "https://admin.district19.in",
+  ];
+
+  const defaultDevOrigins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://admin.localhost:3000",
+  ];
+
+  const isProd = process.env.NODE_ENV === "production";
+
+  if (isProd) {
+    // In production, strictly reject any localhost / loopback domains
+    const combined = [...defaultProdOrigins, ...envOrigins].filter(
+      (origin) => !origin.includes("localhost") && !origin.includes("127.0.0.1")
+    );
+    return Array.from(new Set(combined));
+  }
+
+  return Array.from(new Set([...defaultProdOrigins, ...defaultDevOrigins, ...envOrigins]));
+}
+
+function isOriginAllowed(origin: string): boolean {
+  const cleanOrigin = origin.trim().toLowerCase().replace(/\/$/, "");
+  const allowed = getAllowedOrigins();
+
+  if (process.env.NODE_ENV === "production") {
+    // Strict production matching: exact match against allowed list
+    return allowed.includes(cleanOrigin);
+  }
+
+  // Development: allow localhost on any port
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:[0-9]+)?$/.test(cleanOrigin)) {
+    return true;
+  }
+
+  return allowed.includes(cleanOrigin);
+}
 
 /**
  * Validates request Origin/Referer for state-changing HTTP mutations (POST, PUT, DELETE, PATCH).
- * Rejects cross-origin requests from untrusted third parties.
+ * - Checks Origin against environment-configured allowed domains.
+ * - Rejects localhost origins when NODE_ENV=production.
+ * - Rejects requests with missing Origin and Referer unless they carry a valid custom header.
  */
 export function validateCsrf(req: Request): { isValid: boolean; errorResponse?: NextResponse } {
   const method = req.method.toUpperCase();
@@ -23,10 +64,9 @@ export function validateCsrf(req: Request): { isValid: boolean; errorResponse?: 
   const origin = req.headers.get("origin");
   const referer = req.headers.get("referer");
 
-  // Check origin if present
+  // 1. Check Origin if present
   if (origin) {
-    const isAllowed = ALLOWED_ORIGIN_PATTERNS.some((pattern) => pattern.test(origin));
-    if (!isAllowed) {
+    if (!isOriginAllowed(origin)) {
       return {
         isValid: false,
         errorResponse: NextResponse.json(
@@ -38,13 +78,12 @@ export function validateCsrf(req: Request): { isValid: boolean; errorResponse?: 
     return { isValid: true };
   }
 
-  // Fallback to referer check
+  // 2. Fallback to Referer check if Origin is missing
   if (referer) {
     try {
       const refererUrl = new URL(referer);
       const refererOrigin = refererUrl.origin;
-      const isAllowed = ALLOWED_ORIGIN_PATTERNS.some((pattern) => pattern.test(refererOrigin));
-      if (!isAllowed) {
+      if (!isOriginAllowed(refererOrigin)) {
         return {
           isValid: false,
           errorResponse: NextResponse.json(
@@ -65,13 +104,24 @@ export function validateCsrf(req: Request): { isValid: boolean; errorResponse?: 
     }
   }
 
-  // If both origin and referer are missing in browser environment, check for custom header
-  const customHeader = req.headers.get("x-requested-with") || req.headers.get("x-district19-client");
-  if (!customHeader && process.env.NODE_ENV === "production") {
+  // 3. If both Origin and Referer are missing: require a valid custom anti-CSRF header
+  const customClient = req.headers.get("x-district19-client");
+  const requestedWith = req.headers.get("x-requested-with");
+  const csrfToken = req.headers.get("x-csrf-token");
+
+  const hasValidCustomHeader =
+    customClient === "web" ||
+    requestedWith === "XMLHttpRequest" ||
+    (typeof csrfToken === "string" && csrfToken.length > 8);
+
+  if (!hasValidCustomHeader) {
     return {
       isValid: false,
       errorResponse: NextResponse.json(
-        { error: "Forbidden: Missing origin and CSRF verification headers", code: "CSRF_HEADER_MISSING" },
+        {
+          error: "Forbidden: State-changing request missing Origin/Referer and valid anti-CSRF verification header.",
+          code: "CSRF_HEADER_MISSING",
+        },
         { status: 403 }
       ),
     };

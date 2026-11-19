@@ -4,9 +4,14 @@ import { verifyToken } from "@/lib/auth/jwt";
 import prisma from "@/lib/db/prisma";
 import { generateOrderNumber } from "@/lib/utils";
 import { getOrderConfirmationEmailHtml } from "@/lib/email/templates";
+import { validateCsrf } from "@/lib/security/csrf";
+import { createAuditLog } from "@/lib/audit/logger";
 
 export async function POST(req: Request) {
   try {
+    const csrf = validateCsrf(req);
+    if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
+
     const body = await req.json();
     const {
       items,

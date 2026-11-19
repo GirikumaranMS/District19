@@ -1,16 +1,24 @@
 import { NextResponse } from "next/server";
-import { verifyToken, UserRole, hasRequiredRole, TokenPayload } from "@/lib/auth/jwt";
+import { verifyToken, UserRole, hasRequiredRole, TokenPayload, Role } from "@/lib/auth/jwt";
+import prisma from "@/lib/db/prisma";
 
-export interface AuthenticatedUser extends TokenPayload {}
+export interface AuthenticatedUser extends TokenPayload {
+  tokenVersion?: number;
+}
 
 export type AuthResult =
   | { user: AuthenticatedUser; errorResponse?: never }
   | { user?: never; errorResponse: NextResponse };
 
+const INACTIVITY_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8 hours inactivity timeout
+
 /**
  * Server-side API Route Authorization Guard
- * Validates session token from httpOnly cookie or Authorization header,
- * and asserts that the user possesses the minimum required hierarchical role.
+ * Validates session token, then re-checks the live user record in PostgreSQL:
+ * 1. Checks account active status (disabled users lose access immediately).
+ * 2. Checks tokenVersion (server-side session invalidation/logout).
+ * 3. Checks live database role (demoted users lose access immediately).
+ * 4. Checks 8-hour inactivity sliding window and updates lastActiveAt.
  */
 export async function requireAuth(
   req: Request,
@@ -58,21 +66,102 @@ export async function requireAuth(
     };
   }
 
-  if (!hasRequiredRole(payload.role, requiredRole)) {
+  // 3. Live Database Verification: Re-check user existence, active status, role, and tokenVersion
+  try {
+    const dbUser = await prisma.user.findUnique({
+      where: { id: payload.userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        isActive: true,
+        tokenVersion: true,
+        lastActiveAt: true,
+        twoFactorEnabled: true,
+      },
+    });
+
+    if (!dbUser) {
+      return {
+        errorResponse: NextResponse.json(
+          { error: "Unauthorized: Account no longer exists", code: "USER_NOT_FOUND" },
+          { status: 401 }
+        ),
+      };
+    }
+
+    // Immediate block for deactivated/disabled users
+    if (!dbUser.isActive) {
+      return {
+        errorResponse: NextResponse.json(
+          { error: "Forbidden: Account has been deactivated. Please contact support.", code: "USER_DEACTIVATED" },
+          { status: 403 }
+        ),
+      };
+    }
+
+    // Immediate block for revoked tokens (e.g. after logout or password reset)
+    if (payload.tokenVersion !== undefined && dbUser.tokenVersion !== payload.tokenVersion) {
+      return {
+        errorResponse: NextResponse.json(
+          { error: "Unauthorized: Session has been revoked. Please sign in again.", code: "SESSION_REVOKED" },
+          { status: 401 }
+        ),
+      };
+    }
+
+    // Inactivity sliding window check
+    const now = Date.now();
+    if (dbUser.lastActiveAt && now - dbUser.lastActiveAt.getTime() > INACTIVITY_TIMEOUT_MS) {
+      return {
+        errorResponse: NextResponse.json(
+          { error: "Unauthorized: Session expired due to 8 hours of inactivity.", code: "SESSION_TIMED_OUT" },
+          { status: 401 }
+        ),
+      };
+    }
+
+    // Update lastActiveAt timestamp in background (sliding session)
+    await prisma.user.update({
+      where: { id: dbUser.id },
+      data: { lastActiveAt: new Date() },
+    });
+
+    // Real-time Database Role Check: prevents demoted users from exploiting old tokens
+    const liveRole = dbUser.role as Role;
+    if (!hasRequiredRole(liveRole, requiredRole)) {
+      return {
+        errorResponse: NextResponse.json(
+          {
+            error: `Forbidden: Current account role '${liveRole}' lacks required '${requiredRole}' permission.`,
+            code: "FORBIDDEN",
+            requiredRole,
+            currentRole: liveRole,
+          },
+          { status: 403 }
+        ),
+      };
+    }
+
+    return {
+      user: {
+        userId: dbUser.id,
+        email: dbUser.email,
+        name: dbUser.name,
+        role: dbUser.role,
+        tokenVersion: dbUser.tokenVersion,
+      },
+    };
+  } catch (err) {
+    console.error("requireAuth database check error:", err);
     return {
       errorResponse: NextResponse.json(
-        {
-          error: `Forbidden: Role '${payload.role}' lacks required '${requiredRole}' permission`,
-          code: "FORBIDDEN",
-          requiredRole,
-          currentRole: payload.role,
-        },
-        { status: 403 }
+        { error: "Internal server error verifying session authorization", code: "AUTH_CHECK_FAILED" },
+        { status: 500 }
       ),
     };
   }
-
-  return { user: payload };
 }
 
 export async function requireStaff(req: Request): Promise<AuthResult> {

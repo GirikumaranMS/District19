@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { storageProvider } from "@/lib/storage/storage-provider";
+import { validateCsrf } from "@/lib/security/csrf";
 
 export const maxDuration = 30; // 30 seconds max duration
 
 export async function POST(req: Request) {
   try {
+    const csrf = validateCsrf(req);
+    if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
     const folder = (formData.get("folder") as string) || "custom-artwork";

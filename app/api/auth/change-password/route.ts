@@ -1,22 +1,17 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
-import { verifyToken } from "@/lib/auth/jwt";
 import prisma from "@/lib/db/prisma";
+import { requireAuth } from "@/lib/auth/guards";
+import { validateCsrf } from "@/lib/security/csrf";
+import { createAuditLog } from "@/lib/audit/logger";
 
 export async function POST(req: Request) {
   try {
-    const cookieStore = cookies();
-    const token = cookieStore.get("d19_token")?.value;
+    const csrf = validateCsrf(req);
+    if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-    if (!token) {
-      return NextResponse.json({ message: "Unauthorized. Please log in." }, { status: 401 });
-    }
-
-    const payload = verifyToken(token);
-    if (!payload || !payload.userId) {
-      return NextResponse.json({ message: "Invalid or expired session." }, { status: 401 });
-    }
+    const auth = await requireAuth(req, "CUSTOMER");
+    if (auth.errorResponse) return auth.errorResponse;
 
     const body = await req.json();
     const { currentPassword, newPassword } = body;
@@ -28,15 +23,15 @@ export async function POST(req: Request) {
       );
     }
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < 8) {
       return NextResponse.json(
-        { message: "New password must be at least 6 characters long." },
+        { message: "New password must be at least 8 characters long." },
         { status: 400 }
       );
     }
 
     const user = await prisma.user.findUnique({
-      where: { id: payload.userId },
+      where: { id: auth.user.userId },
     });
 
     if (!user) {
@@ -48,25 +43,40 @@ export async function POST(req: Request) {
     if (!isMatch) {
       return NextResponse.json(
         { message: "Current password is incorrect. Please verify and try again." },
-        { status: 400 }
+        { status: 401 }
       );
     }
 
-    // Hash new password and update
-    const newHash = await bcrypt.hash(newPassword, 10);
+    // Hash new password and invalidate prior sessions
+    const salt = await bcrypt.genSalt(10);
+    const newHash = await bcrypt.hash(newPassword, salt);
+
     await prisma.user.update({
-      where: { id: payload.userId },
-      data: { passwordHash: newHash },
+      where: { id: user.id },
+      data: {
+        passwordHash: newHash,
+        tokenVersion: { increment: 1 },
+      },
+    });
+
+    await createAuditLog({
+      actorId: user.id,
+      actorEmail: user.email,
+      actorRole: user.role,
+      action: "PASSWORD_CHANGE",
+      entity: "User",
+      entityId: user.id,
+      userAgent: req.headers.get("user-agent") || undefined,
     });
 
     return NextResponse.json({
       success: true,
-      message: "Password changed successfully.",
+      message: "Password changed successfully. All other active sessions have been invalidated.",
     });
   } catch (err: any) {
     console.error("Change password error:", err);
     return NextResponse.json(
-      { message: err.message || "Failed to update password." },
+      { message: "An unexpected error occurred while updating your password." },
       { status: 500 }
     );
   }

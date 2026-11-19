@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { razorpayClient } from "@/lib/payments/razorpay";
 import prisma from "@/lib/db/prisma";
+import { validateCsrf } from "@/lib/security/csrf";
 
 export async function POST(req: Request) {
   try {
+    const csrf = validateCsrf(req);
+    if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
     const body = await req.json();
     const { orderNumber, amount, notes } = body;
 

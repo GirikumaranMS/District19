@@ -2,11 +2,16 @@ import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/db/prisma";
+import { validateCsrf } from "@/lib/security/csrf";
+import { createAuditLog } from "@/lib/audit/logger";
 
-const JWT_SECRET = process.env.NEXTAUTH_SECRET || "district19-streetwear-super-secret-jwt-key-2026";
+const JWT_SECRET = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET || "district19-streetwear-super-secret-jwt-key-2026";
 
 export async function POST(req: Request) {
   try {
+    const csrf = validateCsrf(req);
+    if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
+
     const body = await req.json();
     const { token, newPassword } = body;
 
@@ -17,9 +22,9 @@ export async function POST(req: Request) {
       );
     }
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < 8) {
       return NextResponse.json(
-        { message: "New password must be at least 6 characters long." },
+        { message: "New password must be at least 8 characters long." },
         { status: 400 }
       );
     }
@@ -42,20 +47,52 @@ export async function POST(req: Request) {
       );
     }
 
-    const newHash = await bcrypt.hash(newPassword, 10);
-    await prisma.user.update({
+    const user = await prisma.user.findUnique({
       where: { id: payload.userId },
-      data: { passwordHash: newHash },
+    });
+
+    if (!user) {
+      return NextResponse.json({ message: "User account not found." }, { status: 404 });
+    }
+
+    // Invalidate if tokenVersion changed since token was minted
+    if (payload.tokenVersion !== undefined && user.tokenVersion !== payload.tokenVersion) {
+      return NextResponse.json(
+        { message: "This password reset token has already been used or revoked." },
+        { status: 400 }
+      );
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const newHash = await bcrypt.hash(newPassword, salt);
+
+    // Update password and increment tokenVersion to revoke all active sessions
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash: newHash,
+        tokenVersion: { increment: 1 },
+      },
+    });
+
+    await createAuditLog({
+      actorId: user.id,
+      actorEmail: user.email,
+      actorRole: user.role,
+      action: "PASSWORD_CHANGE",
+      entity: "User",
+      entityId: user.id,
+      userAgent: req.headers.get("user-agent") || undefined,
     });
 
     return NextResponse.json({
       success: true,
-      message: "Your password has been reset successfully. You can now log in.",
+      message: "Password reset successfully. Please log in with your new password.",
     });
   } catch (err: any) {
     console.error("Reset password error:", err);
     return NextResponse.json(
-      { message: err.message || "Failed to reset password." },
+      { message: "An unexpected error occurred while resetting your password." },
       { status: 500 }
     );
   }

@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
+import { validateCsrf } from "@/lib/security/csrf";
 
 export async function POST(req: Request) {
   try {
+    const csrf = validateCsrf(req);
+    if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
     const { email } = await req.json();
 
     if (!email || !email.includes("@")) {

@@ -14,7 +14,19 @@ export interface UserProfile {
 interface AuthContextType {
   user: UserProfile | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; message?: string; user?: UserProfile }>;
+  login: (
+    email: string,
+    password: string,
+    twoFactorCode?: string,
+    recoveryCode?: string
+  ) => Promise<{
+    success: boolean;
+    message?: string;
+    user?: UserProfile;
+    requires2FA?: boolean;
+    requires2FASetup?: boolean;
+    setupToken?: string;
+  }>;
   ssoLogin: (provider: "google" | "github", profile?: { email?: string; name?: string; avatar?: string }) => Promise<{ success: boolean; message?: string; user?: UserProfile }>;
   register: (name: string, email: string, password: string, phone?: string) => Promise<{ success: boolean; message?: string }>;
   logout: () => Promise<void>;
@@ -47,12 +59,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     checkAuth();
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (
+    email: string,
+    password: string,
+    twoFactorCode?: string,
+    recoveryCode?: string
+  ) => {
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        headers: {
+          "Content-Type": "application/json",
+          "x-district19-client": "web",
+        },
+        body: JSON.stringify({ email, password, twoFactorCode, recoveryCode }),
       });
 
       const data = await res.json();
@@ -61,7 +81,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(data.user);
         return { success: true, user: data.user };
       } else {
-        return { success: false, message: data.message || "Invalid credentials" };
+        return {
+          success: false,
+          message: data.message || "Invalid credentials",
+          requires2FA: data.requires2FA,
+          requires2FASetup: data.requires2FASetup,
+          setupToken: data.setupToken,
+        };
       }
     } catch (err: any) {
       return { success: false, message: err.message || "Login failed" };
@@ -93,33 +119,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     provider: "google" | "github",
     profile?: { email?: string; name?: string; avatar?: string }
   ) => {
-    try {
-      const res = await fetch("/api/auth/sso", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider,
-          email: profile?.email,
-          name: profile?.name,
-          avatar: profile?.avatar,
-        }),
-      });
-
-      const data = await res.json();
-      if (res.ok && data.user) {
-        setUser(data.user);
-        return { success: true, user: data.user };
-      } else {
-        return { success: false, message: data.message || "SSO Login failed" };
-      }
-    } catch (err: any) {
-      return { success: false, message: err.message || "SSO Login error" };
-    }
+    return {
+      success: false,
+      message: `${provider.toUpperCase()} Single Sign-On is currently disabled pending production OAuth 2.0 verification. Please sign in with email and password.`,
+    };
   };
 
   const logout = async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "x-district19-client": "web" },
+      });
     } finally {
       setUser(null);
       window.location.href = "/";

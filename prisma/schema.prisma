@@ -17,6 +17,11 @@ model User {
   avatar              String?
   twoFactorSecret     String?
   twoFactorEnabled    Boolean              @default(false)
+  isActive            Boolean              @default(true)
+  tokenVersion        Int                  @default(1)
+  lastActiveAt        DateTime             @default(now())
+  lastTotpCounter     Int?                 @default(0)
+  recoveryCodes       String?
   failedLoginAttempts Int                  @default(0)
   lockedUntil         DateTime?
   createdAt           DateTime             @default(now())
@@ -547,6 +552,16 @@ model AuditLog {
   userAgent   String?
   createdAt   DateTime @default(now())
   user        User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+}
+
+model RateLimitAttempt {
+  id             String    @id @default(cuid())
+  key            String    @unique // e.g. "ip:127.0.0.1" or "email:admin@district19.in"
+  type           String    // "IP" or "EMAIL"
+  attempts       Int       @default(1)
+  firstAttemptAt DateTime  @default(now())
+  lockedUntil    DateTime?
+  updatedAt      DateTime  @updatedAt
 }
 
 model Announcement {

@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import QRCode from "qrcode";
 
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
@@ -63,7 +64,21 @@ export function generateTotpSecret(email: string, issuer: string = "District19")
 }
 
 /**
- * Compute 6-digit TOTP code for a specific counter
+ * Generate a Data URL QR Code image from an otpauth URL for instant camera scanning
+ */
+export async function generateTotpQrDataUrl(otpauthUrl: string): Promise<string> {
+  return QRCode.toDataURL(otpauthUrl, {
+    width: 256,
+    margin: 2,
+    color: {
+      dark: "#000000",
+      light: "#FFFFFF",
+    },
+  });
+}
+
+/**
+ * Compute 6-digit TOTP code for a specific counter step
  */
 function getHotpCode(secret: string, counter: number): string {
   const key = base32Decode(secret);
@@ -85,25 +100,46 @@ function getHotpCode(secret: string, counter: number): string {
   return otp.toString().padStart(6, "0");
 }
 
+export interface TotpVerificationResult {
+  isValid: boolean;
+  step?: number;
+  reason?: string;
+}
+
 /**
  * Verify a 6-digit TOTP code with time-step drift tolerance (+/- 1 period = 30 seconds)
+ * and anti-replay protection.
  */
-export function verifyTotpCode(secret: string, token: string, window: number = 1): boolean {
-  if (!secret || !token || token.length !== 6) {
-    return false;
+export function verifyTotpCode(
+  secret: string,
+  token: string,
+  lastUsedStep: number = 0,
+  window: number = 1
+): TotpVerificationResult {
+  if (!secret || !token || token.trim().length !== 6) {
+    return { isValid: false, reason: "Code must be exactly 6 digits." };
   }
 
   const cleanToken = token.trim();
   const currentStep = Math.floor(Date.now() / 1000 / 30);
 
   for (let offset = -window; offset <= window; offset++) {
-    const candidate = getHotpCode(secret, currentStep + offset);
+    const candidateStep = currentStep + offset;
+    const candidate = getHotpCode(secret, candidateStep);
+
     if (crypto.timingSafeEqual(Buffer.from(candidate), Buffer.from(cleanToken))) {
-      return true;
+      // Anti-Replay check: if the step is <= lastUsedStep, reject
+      if (candidateStep <= lastUsedStep) {
+        return {
+          isValid: false,
+          reason: "This 2FA code was already used. Please wait for your authenticator app to generate the next code.",
+        };
+      }
+      return { isValid: true, step: candidateStep };
     }
   }
 
-  return false;
+  return { isValid: false, reason: "Invalid two-factor code." };
 }
 
 /**
@@ -117,4 +153,61 @@ export function generateRecoveryCodes(count: number = 8): string[] {
     codes.push(`${part1}-${part2}`);
   }
   return codes;
+}
+
+export function hashRecoveryCode(code: string): string {
+  const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return crypto.createHash("sha256").update(clean).digest("hex");
+}
+
+export interface StoredRecoveryCode {
+  hash: string;
+  used: boolean;
+  usedAt?: string | null;
+}
+
+export function formatRecoveryCodesForStorage(plainCodes: string[]): string {
+  const stored: StoredRecoveryCode[] = plainCodes.map((c) => ({
+    hash: hashRecoveryCode(c),
+    used: false,
+    usedAt: null,
+  }));
+  return JSON.stringify(stored);
+}
+
+/**
+ * Validate and single-use redeem a backup recovery code
+ */
+export function redeemRecoveryCode(
+  storedJson: string | null | undefined,
+  inputCode: string
+): { isValid: boolean; updatedJson?: string; remainingCount?: number } {
+  if (!storedJson || !inputCode) {
+    return { isValid: false };
+  }
+
+  try {
+    const codes: StoredRecoveryCode[] = JSON.parse(storedJson);
+    const inputHash = hashRecoveryCode(inputCode);
+
+    const matchIdx = codes.findIndex((c) => c.hash === inputHash && !c.used);
+    if (matchIdx === -1) {
+      return { isValid: false };
+    }
+
+    // Mark as single-use redeemed
+    codes[matchIdx].used = true;
+    codes[matchIdx].usedAt = new Date().toISOString();
+
+    const remainingCount = codes.filter((c) => !c.used).length;
+
+    return {
+      isValid: true,
+      updatedJson: JSON.stringify(codes),
+      remainingCount,
+    };
+  } catch (err) {
+    console.error("Failed to parse stored recovery codes:", err);
+    return { isValid: false };
+  }
 }

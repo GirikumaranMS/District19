@@ -1,10 +1,18 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { hashPassword, signToken } from "@/lib/auth/jwt";
+import { hashPassword, signToken, getAuthCookieOptions } from "@/lib/auth/jwt";
+import { validateCsrf } from "@/lib/security/csrf";
+import { createAuditLog } from "@/lib/audit/logger";
+import { getClientIp, checkRateLimit } from "@/lib/auth/rate-limiter";
 
 export async function POST(req: Request) {
   try {
-    const { name, email, password, phone } = await req.json();
+    const csrf = validateCsrf(req);
+    if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
+
+    const clientIp = getClientIp(req);
+    const body = await req.json();
+    const { name, email, password, phone } = body;
 
     if (!name || !email || !password) {
       return NextResponse.json(
@@ -13,15 +21,26 @@ export async function POST(req: Request) {
       );
     }
 
-    if (password.length < 6) {
+    if (password.length < 8) {
       return NextResponse.json(
-        { message: "Password must be at least 6 characters" },
+        { message: "Password must be at least 8 characters" },
         { status: 400 }
       );
     }
 
+    const cleanEmail = email.toLowerCase().trim();
+
+    // Check rate limit on registration attempts from IP
+    const rateLimit = await checkRateLimit(`register:${cleanEmail}`, clientIp);
+    if (rateLimit.isLocked) {
+      return NextResponse.json(
+        { message: "Too many registration attempts. Please try again later." },
+        { status: 429 }
+      );
+    }
+
     const existingUser = await prisma.user.findUnique({
-      where: { email: email.toLowerCase().trim() },
+      where: { email: cleanEmail },
     });
 
     if (existingUser) {
@@ -33,13 +52,15 @@ export async function POST(req: Request) {
 
     const passwordHash = await hashPassword(password);
 
+    // Hardcoded to strictly CUSTOMER role
     const user = await prisma.user.create({
       data: {
         name: name.trim(),
-        email: email.toLowerCase().trim(),
+        email: cleanEmail,
         passwordHash,
         phone: phone?.trim() || null,
         role: "CUSTOMER",
+        tokenVersion: 1,
       },
     });
 
@@ -47,7 +68,19 @@ export async function POST(req: Request) {
       userId: user.id,
       email: user.email,
       name: user.name,
-      role: user.role,
+      role: "CUSTOMER",
+      tokenVersion: 1,
+    });
+
+    await createAuditLog({
+      actorId: user.id,
+      actorEmail: user.email,
+      actorRole: "CUSTOMER",
+      action: "CREATE",
+      entity: "User",
+      entityId: user.id,
+      ipAddress: clientIp,
+      userAgent: req.headers.get("user-agent") || undefined,
     });
 
     const response = NextResponse.json({
@@ -61,22 +94,15 @@ export async function POST(req: Request) {
       },
     });
 
-    const cookieDomain = process.env.COOKIE_DOMAIN || undefined;
-
-    response.cookies.set("d19_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 7 * 24 * 60 * 60,
-      path: "/",
-      ...(cookieDomain ? { domain: cookieDomain } : {}),
-    });
+    // 24 hour session cookie for customer
+    const cookieOptions = getAuthCookieOptions(24 * 60 * 60);
+    response.cookies.set("d19_token", token, cookieOptions);
 
     return response;
-  } catch (error: any) {
+  } catch (error) {
     console.error("Registration error:", error);
     return NextResponse.json(
-      { message: "Failed to create account" },
+      { message: "An error occurred during registration" },
       { status: 500 }
     );
   }
