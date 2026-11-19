@@ -40,20 +40,18 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="text-base font-bold uppercase text-white tracking-wide">4. Custom Printing & Made-to-Order Production</h2>
+        <section className="space-y-2 border-l-2 border-amber-400 pl-4 py-1">
+          <h2 className="text-base font-bold uppercase text-white tracking-wide">
+            4. Made-to-Order Production, Cancellation & Defects Protocol
+          </h2>
           <p>
             {siteConfig.policies.noReturnsNotice}
           </p>
-        </section>
-
-        <section className="space-y-2 border-l-2 border-amber-400 pl-4 py-1">
-          <h2 className="text-base font-bold uppercase text-white tracking-wide">5. Cancellation & Defects Protocol</h2>
           <p>
             {siteConfig.policies.cancellationAndDefectsNotice}
           </p>
           <p className="pt-2 text-xs text-neutral-400">
-            For defective claims, please reach out directly to customer support via WhatsApp at{" "}
+            For defective claims or support, please reach out directly via WhatsApp at{" "}
             <a
               href={siteConfig.contact.whatsappLink}
               target="_blank"

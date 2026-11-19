@@ -94,7 +94,14 @@ export default function AdminInventoryPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#1c1c1c]">
-            {filteredVariants.map((v) => {
+            {filteredVariants.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="p-8 text-center text-neutral-500 font-mono">
+                  No inventory variants match your search.
+                </td>
+              </tr>
+            ) : (
+              filteredVariants.map((v) => {
               const isLowStock = v.stock <= 15 && v.stock > 0;
               const isOut = v.stock <= 0;
 
@@ -153,7 +160,7 @@ export default function AdminInventoryPage() {
                   </td>
                 </tr>
               );
-            })}
+            }))}
           </tbody>
         </table>
       </div>

@@ -7,14 +7,15 @@
     "build": "next build",
     "start": "next start",
     "start:local": "npm run setup && npm run dev",
-    "setup": "prisma generate && prisma db push && npm run prisma:seed",
+    "setup": "prisma generate && prisma migrate deploy && npm run prisma:seed",
     "typecheck": "tsc --noEmit",
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "prisma:generate": "prisma generate",
-    "prisma:push": "prisma db push",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {

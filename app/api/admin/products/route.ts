@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { slugify } from "@/lib/utils";
+import { requireStaff, requireManager } from "@/lib/auth/guards";
+import { createAuditLog } from "@/lib/audit/logger";
+import { validateCsrf } from "@/lib/security/csrf";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const auth = await requireStaff(req);
+    if (auth.errorResponse) return auth.errorResponse;
+
     const products = await prisma.product.findMany({
       orderBy: { createdAt: "desc" },
       include: {
@@ -23,6 +29,13 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const csrf = validateCsrf(req);
+    if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
+
+    // Staff cannot perform Manager action
+    const auth = await requireManager(req);
+    if (auth.errorResponse) return auth.errorResponse;
+
     const body = await req.json();
     const {
       name,
@@ -118,6 +131,18 @@ export async function POST(req: Request) {
       }
 
       return created;
+    });
+
+    // Record in AuditLog
+    await createAuditLog({
+      actorId: auth.user.userId,
+      actorEmail: auth.user.email,
+      actorRole: auth.user.role,
+      action: "CREATE",
+      entity: "Product",
+      entityId: product.id,
+      afterState: { name: product.name, price: product.price, sku: product.sku },
+      userAgent: req.headers.get("user-agent") || undefined,
     });
 
     return NextResponse.json({ success: true, product });

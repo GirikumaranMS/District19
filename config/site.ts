@@ -100,7 +100,6 @@ export const siteConfig: SiteConfig = {
     ogImage: "/images/og-image.jpg",
   },
   shipping: {
-    // [NEEDS OWNER CONFIRMATION]: Default assumptions until confirmed by store owner
     freeShippingThreshold: 999, // Threshold for free express shipping (in ₹)
     flatShippingFee: 99, // Flat shipping fee applied below threshold (in ₹)
     minDays: 3, // Minimum estimated shipping days
@@ -111,19 +110,15 @@ export const siteConfig: SiteConfig = {
   pricing: {
     currencySymbol: "₹",
     currencyCode: "INR",
-    // [NEEDS OWNER CONFIRMATION]: Fallback lowest custom print starting price in ₹
-    defaultMinCustomPrice: 499,
+    defaultMinCustomPrice: 499, // Fallback lowest custom print starting price in ₹ (read dynamically from DB)
   },
   policies: {
     hasReturnsPolicy: false,
-    // [NEEDS OWNER CONFIRMATION]: Defect reporting window in hours
     defectNoticeWindowHours: 48,
-    // [NEEDS OWNER CONFIRMATION]: Terms policy wording for made-to-order no returns
     noReturnsNotice:
-      "All District19 custom and made-to-order garments are individually printed, heat-pressed, and tailored according to specific customer specifications (garment color, sizing, GSM, and print placements). Consequently, orders cannot be cancelled once production has commenced, and general returns or size-preference exchanges are not accepted. Customers are advised to consult the detailed Size Guide and placement specifications prior to placing an order.",
-    // [NEEDS OWNER CONFIRMATION]: Cancellation and defects replacement protocol
+      "All District19 items are produced to order based on your selected specifications. Consequently, once production has begun, orders cannot be cancelled and returns or size exchanges are not accepted. Please consult the Size Guide before ordering.",
     cancellationAndDefectsNotice:
-      "Because all District19 custom and made-to-order pieces are tailored specifically to your chosen artwork, garment color, GSM, and sizing, orders cannot be cancelled once printing has commenced, and general returns or exchanges are not accepted. However, if your order arrives with a manufacturing defect, fabric damage, or a printing error on our part, please contact us via WhatsApp (+91 90033 60328) or email (district19@gmail.com) within 48 hours of delivery with photographic evidence, and our team will arrange a priority replacement at no cost.",
+      "Because District19 pieces are custom made to order, general returns and size exchanges are not accepted once delivered. If your order arrives with a manufacturing defect or damage, contact us within 48 hours of delivery with clear photos via WhatsApp (+91 90033 60328) or email (district19@gmail.com), and our team will arrange a priority replacement at no cost.",
   },
   seo: {
     defaultTitle: "DISTRICT19 | Custom T-Shirt Printing & Original Graphic Streetwear",

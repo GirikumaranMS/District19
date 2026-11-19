@@ -103,5 +103,31 @@ The application will be accessible at [http://localhost:3000](http://localhost:3
 
 ---
 
+## 🗄 Database & Migration Workflow
+
+District19 uses PostgreSQL exclusively with Prisma ORM. No SQLite or destructive resets are used.
+
+### Local Development Setup:
+1. Start the PostgreSQL container:
+   ```bash
+   docker-compose up -d postgres
+   ```
+2. Apply Prisma migrations:
+   ```bash
+   npx prisma migrate dev
+   ```
+3. Seed baseline catalog, blank stock, and admin credentials:
+   ```bash
+   npm run prisma:seed
+   ```
+
+### Production Deployment:
+Apply migrations safely without schema resets:
+```bash
+npm run prisma:deploy     # executes: prisma migrate deploy
+```
+
+---
+
 ## 📜 License
 © 2026 District19. All rights reserved.

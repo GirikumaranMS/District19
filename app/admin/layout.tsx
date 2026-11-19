@@ -21,6 +21,9 @@ import {
   X,
   Sun,
   Moon,
+  ChevronRight,
+  ShieldCheck,
+  Search,
 } from "lucide-react";
 import { useAuth } from "@/lib/store/auth-context";
 import { AdminThemeProvider, useAdminTheme } from "@/lib/store/admin-theme-context";
@@ -42,12 +45,22 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
 
   // Allow admin login page without layout wrapper
   if (isLoginPage) {
-    return <>{children}</>;
+    return (
+      <>
+        <meta name="robots" content="noindex, nofollow" />
+        {children}
+      </>
+    );
   }
 
   if (isLoading) {
     return (
-      <div className={`min-h-screen flex items-center justify-center text-xs font-mono tracking-widest ${isLight ? "bg-[#F4F5F7] text-amber-600" : "bg-[#070707] text-amber-400"}`}>
+      <div
+        className={`min-h-screen flex items-center justify-center text-xs font-mono tracking-widest ${
+          isLight ? "bg-[#F4F5F7] text-amber-600" : "bg-[#070707] text-amber-400"
+        }`}
+      >
+        <meta name="robots" content="noindex, nofollow" />
         VERIFYING DISTRICT ADMIN PRIVILEGES...
       </div>
     );
@@ -55,37 +68,68 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
 
   if (!user || !isAdmin) return null;
 
-  const navLinks = [
-    { name: "Overview", href: "/admin", icon: LayoutDashboard },
-    { name: "Products", href: "/admin/products", icon: Package },
-    { name: "Inventory", href: "/admin/inventory", icon: Boxes },
-    { name: "Orders", href: "/admin/orders", icon: ShoppingCart },
-    { name: "Customers", href: "/admin/customers", icon: Users },
-    { name: "Coupons", href: "/admin/coupons", icon: TicketPercent },
-    { name: "Homepage CMS", href: "/admin/cms", icon: Sliders },
-    { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
-    { name: "Media Library", href: "/admin/media", icon: ImageIcon },
-    { name: "Store Settings", href: "/admin/settings", icon: Settings },
+  // Role-based navigation matrix
+  const isSuperAdmin = user.role === "SUPER_ADMIN";
+  const isManagerOrAbove = ["SUPER_ADMIN", "MANAGER"].includes(user.role);
+
+  const allNavLinks = [
+    { name: "Overview", href: "/admin", icon: LayoutDashboard, minRole: "STAFF" },
+    { name: "Products", href: "/admin/products", icon: Package, minRole: "STAFF" },
+    { name: "Inventory", href: "/admin/inventory", icon: Boxes, minRole: "STAFF" },
+    { name: "Orders", href: "/admin/orders", icon: ShoppingCart, minRole: "STAFF" },
+    { name: "Customers", href: "/admin/customers", icon: Users, minRole: "MANAGER" },
+    { name: "Coupons", href: "/admin/coupons", icon: TicketPercent, minRole: "MANAGER" },
+    { name: "Homepage CMS", href: "/admin/cms", icon: Sliders, minRole: "MANAGER" },
+    { name: "Analytics", href: "/admin/analytics", icon: BarChart3, minRole: "MANAGER" },
+    { name: "Media Library", href: "/admin/media", icon: ImageIcon, minRole: "MANAGER" },
+    { name: "Store Settings", href: "/admin/settings", icon: Settings, minRole: "SUPER_ADMIN" },
   ];
 
+  const visibleNavLinks = allNavLinks.filter((item) => {
+    if (item.minRole === "STAFF") return true;
+    if (item.minRole === "MANAGER") return isManagerOrAbove;
+    if (item.minRole === "SUPER_ADMIN") return isSuperAdmin;
+    return false;
+  });
+
+  // Breadcrumbs generator
+  const pathParts = pathname.split("/").filter(Boolean);
+  const breadcrumbItems = pathParts.map((part, index) => {
+    const url = "/" + pathParts.slice(0, index + 1).join("/");
+    const label = part === "admin" ? "Console" : part.replace(/-/g, " ").toUpperCase();
+    return { label, url, isLast: index === pathParts.length - 1 };
+  });
+
   return (
-    <div className={`min-h-screen flex flex-col md:flex-row transition-colors duration-200 ${isLight ? "bg-[#F4F5F7] text-slate-900" : "bg-[#080808] text-white"}`}>
+    <div
+      className={`min-h-screen flex flex-col md:flex-row transition-colors duration-200 ${
+        isLight ? "bg-[#F4F5F7] text-slate-900" : "bg-[#080808] text-white"
+      }`}
+    >
+      <meta name="robots" content="noindex, nofollow" />
+
       {/* Mobile Top Header */}
-      <div className={`md:hidden flex items-center justify-between p-4 border-b ${isLight ? "bg-white border-slate-200 text-slate-900" : "bg-[#101010] border-[#222] text-white"}`}>
+      <div
+        className={`md:hidden flex items-center justify-between p-4 border-b ${
+          isLight ? "bg-white border-slate-200 text-slate-900" : "bg-[#101010] border-[#222] text-white"
+        }`}
+      >
         <div className="flex items-center gap-2.5">
           <div className="relative w-7 h-7 rounded-full overflow-hidden border border-neutral-700 flex-shrink-0">
             <Image src="/images/logo-transparent.png" alt="District19 Logo" fill className="object-contain" sizes="30px" />
           </div>
-          <span className="font-black tracking-tight uppercase text-sm">
-            DISTRICT19 ADMIN
-          </span>
+          <span className="font-black tracking-tight uppercase text-sm">DISTRICT19 ADMIN</span>
         </div>
 
         <div className="flex items-center gap-2">
           {/* Mobile Theme Toggle */}
           <button
             onClick={toggleTheme}
-            className={`p-2 rounded border transition-colors ${isLight ? "bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200" : "bg-[#181818] border-[#333] text-amber-400 hover:bg-[#222]"}`}
+            className={`p-2 rounded border transition-colors ${
+              isLight
+                ? "bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200"
+                : "bg-[#181818] border-[#333] text-amber-400 hover:bg-[#222]"
+            }`}
             title={isLight ? "Switch to Dark Mode" : "Switch to Light Mode"}
             aria-label="Toggle Theme"
           >
@@ -107,7 +151,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
           isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0B0B0B] border-[#1F1F1F]"
         } ${isSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
       >
-        <div className="space-y-5">
+        <div className="space-y-5 overflow-y-auto pr-1">
           {/* Logo & Role Badge */}
           <div className={`space-y-3 pb-4 border-b ${isLight ? "border-slate-200" : "border-[#1F1F1F]"}`}>
             <Link href="/admin" className="flex items-center gap-3 group">
@@ -115,7 +159,11 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
                 <Image src="/images/logo-transparent.png" alt="District19 Logo" fill className="object-contain" sizes="40px" />
               </div>
               <div className="flex flex-col">
-                <span className={`text-lg font-black uppercase tracking-tighter leading-none ${isLight ? "text-slate-900" : "text-white"}`}>
+                <span
+                  className={`text-lg font-black uppercase tracking-tighter leading-none ${
+                    isLight ? "text-slate-900" : "text-white"
+                  }`}
+                >
                   DISTRICT<span className="text-amber-500">19</span>
                 </span>
                 <span className={`text-[8px] font-mono tracking-widest uppercase ${isLight ? "text-slate-500" : "text-neutral-400"}`}>
@@ -125,8 +173,9 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
             </Link>
 
             <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="px-2 py-0.5 bg-amber-500/10 border border-amber-500/30 text-amber-500 text-[10px] font-mono font-bold uppercase">
-                {user.role} ACCESS
+              <span className="px-2 py-0.5 bg-amber-500/10 border border-amber-500/30 text-amber-500 text-[10px] font-mono font-bold uppercase flex items-center gap-1">
+                <ShieldCheck className="w-3 h-3" />
+                {user.role}
               </span>
 
               {/* Theme Switcher Toggle Pill */}
@@ -156,7 +205,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
 
           {/* Navigation Links */}
           <nav className="space-y-1">
-            {navLinks.map((item) => {
+            {visibleNavLinks.map((item) => {
               const isActive = pathname === item.href;
               const Icon = item.icon;
               return (
@@ -184,18 +233,25 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
 
         {/* Bottom Actions: View Storefront & Logout */}
         <div className={`pt-4 border-t space-y-2 ${isLight ? "border-slate-200" : "border-[#1F1F1F]"}`}>
+          <div className="px-3.5 py-1">
+            <span className="text-[10px] font-mono text-neutral-500 block truncate">
+              Signed in as:
+            </span>
+            <span className="text-xs font-mono font-bold text-neutral-300 block truncate">
+              {user.email}
+            </span>
+          </div>
+
           <Link
             href={process.env.NEXT_PUBLIC_APP_URL || "/"}
             target="_blank"
-            className={`flex items-center justify-between px-3.5 py-2.5 text-xs font-mono font-bold uppercase transition-colors rounded-sm border ${
+            className={`flex items-center justify-between px-3.5 py-2 text-xs font-mono font-bold uppercase transition-colors rounded-sm border ${
               isLight
                 ? "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700 hover:text-slate-900"
                 : "bg-[#141414] hover:bg-[#1c1c1c] border-[#262626] text-neutral-300 hover:text-white"
             }`}
           >
-            <span className="flex items-center gap-2">
-              <span>View Storefront</span>
-            </span>
+            <span>View Storefront</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
 
@@ -211,6 +267,29 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
 
       {/* Main Admin Content Body */}
       <main className="flex-1 min-w-0 p-4 sm:p-8 lg:p-10 max-w-7xl">
+        {/* Top Header Breadcrumbs Bar */}
+        <div className="flex items-center justify-between pb-6 mb-6 border-b border-neutral-800">
+          <nav className="flex items-center gap-1.5 text-xs font-mono text-neutral-400">
+            {breadcrumbItems.map((item, index) => (
+              <React.Fragment key={item.url}>
+                {index > 0 && <ChevronRight className="w-3 h-3 text-neutral-600" />}
+                {item.isLast ? (
+                  <span className="text-white font-bold">{item.label}</span>
+                ) : (
+                  <Link href={item.url} className="hover:text-amber-400 transition-colors">
+                    {item.label}
+                  </Link>
+                )}
+              </React.Fragment>
+            ))}
+          </nav>
+
+          <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-neutral-500">
+            <span>Session: 8h Inactivity Timeout</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse" />
+          </div>
+        </div>
+
         {children}
       </main>
     </div>
@@ -224,4 +303,3 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     </AdminThemeProvider>
   );
 }
-

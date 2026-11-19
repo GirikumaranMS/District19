@@ -37,4 +37,15 @@ test.describe("District19 Smoke Suite", () => {
     expect(response?.status()).toBe(200);
     expect(page.url()).toBe("http://localhost:3000/");
   });
+
+  test("/admin requires authentication and renders noindex robots meta", async ({ page }) => {
+    await page.goto("/admin", { waitUntil: "domcontentloaded" });
+    // Unauthenticated user is redirected to /admin/login
+    await page.waitForURL("**/admin/login");
+    expect(page.url()).toContain("/admin/login");
+
+    // Check noindex meta tag exists
+    const noindexMeta = await page.$('meta[name="robots"][content="noindex, nofollow"]');
+    expect(noindexMeta).not.toBeNull();
+  });
 });

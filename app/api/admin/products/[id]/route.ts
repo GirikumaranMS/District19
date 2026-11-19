@@ -1,12 +1,17 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { slugify } from "@/lib/utils";
+import { requireStaff, requireManager } from "@/lib/auth/guards";
+import { createAuditLog } from "@/lib/audit/logger";
+import { validateCsrf } from "@/lib/security/csrf";
 
 export async function GET(
   req: Request,
   { params }: { params: { id: string } }
 ) {
   try {
+    const auth = await requireStaff(req);
+    if (auth.errorResponse) return auth.errorResponse;
+
     const { id } = params;
     const product = await prisma.product.findUnique({
       where: { id },
@@ -34,11 +39,21 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
+    const csrf = validateCsrf(req);
+    if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
+
+    const auth = await requireManager(req);
+    if (auth.errorResponse) return auth.errorResponse;
+
     const { id } = params;
     const body = await req.json();
 
+    const existingProduct = await prisma.product.findUnique({ where: { id } });
+    if (!existingProduct) {
+      return NextResponse.json({ message: "Product not found" }, { status: 404 });
+    }
+
     const result = await prisma.$transaction(async (tx) => {
-      // 1. Update core product fields
       const updateData: any = {};
       if (body.name !== undefined) updateData.name = body.name;
       if (body.sku !== undefined) updateData.sku = body.sku;
@@ -68,7 +83,7 @@ export async function PUT(
         data: updateData,
       });
 
-      // 2. Handle images if provided in request
+      // Images update
       if (Array.isArray(body.images) && body.images.length > 0) {
         await tx.productImage.deleteMany({ where: { productId: id } });
         for (let i = 0; i < body.images.length; i++) {
@@ -88,7 +103,7 @@ export async function PUT(
         }
       }
 
-      // 3. Handle variants if provided
+      // Variants update
       if (Array.isArray(body.variants)) {
         for (const variant of body.variants) {
           if (variant.id) {
@@ -111,7 +126,19 @@ export async function PUT(
       return updated;
     });
 
-    // Fetch refreshed product with all relations
+    // Record in AuditLog
+    await createAuditLog({
+      actorId: auth.user.userId,
+      actorEmail: auth.user.email,
+      actorRole: auth.user.role,
+      action: "UPDATE",
+      entity: "Product",
+      entityId: id,
+      beforeState: { name: existingProduct.name, price: existingProduct.price },
+      afterState: body,
+      userAgent: req.headers.get("user-agent") || undefined,
+    });
+
     const refreshed = await prisma.product.findUnique({
       where: { id },
       include: {
@@ -134,8 +161,28 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    const csrf = validateCsrf(req);
+    if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
+
+    const auth = await requireManager(req);
+    if (auth.errorResponse) return auth.errorResponse;
+
     const { id } = params;
+    const existing = await prisma.product.findUnique({ where: { id } });
+
     await prisma.product.delete({ where: { id } });
+
+    await createAuditLog({
+      actorId: auth.user.userId,
+      actorEmail: auth.user.email,
+      actorRole: auth.user.role,
+      action: "DELETE",
+      entity: "Product",
+      entityId: id,
+      beforeState: existing ? { name: existing.name, sku: existing.sku } : null,
+      userAgent: req.headers.get("user-agent") || undefined,
+    });
+
     return NextResponse.json({ success: true, message: "Product deleted" });
   } catch (error: any) {
     return NextResponse.json({ message: error.message || "Failed to delete product" }, { status: 500 });

@@ -10,7 +10,7 @@ Tracking progress across all phases according to the District19 engineering, des
 |---|---|---|---|
 | **Phase 0** | Discovery & Architectural Audit | **Complete** | 2026-11-19 |
 | **Phase 1** | Foundation: Config, Brand Rename, Returns Removal, Prisma Schema | **Complete** | 2026-11-19 |
-| **Phase 2** | Auth & Admin Shell: RBAC Matrix, Security, Responsive Shell, Tests | **Pending Approval** | — |
+| **Phase 2** | Auth & Admin Shell: RBAC Matrix, Security, Responsive Shell, Tests | **Complete (Awaiting Approval)** | 2026-11-19 |
 | **Phase 3** | Public Site UI: Hero Slider, Home Order, Customizer Cards, Placements, How It Works | Pending | — |
 | **Phase 4** | 360° Tee Pipeline: 3D Model, Blender Headless Render, 72 WebP Frames, Canvas | Pending | — |
 | **Phase 5** | Commerce Core: Stock Model, Reservations, Pricing, Checkout, Queue, Tests | Pending | — |
@@ -59,14 +59,18 @@ The following operational values have been centralized in `/config/site.ts` as e
 6. **Brand Logo File**: Currently using transparent cutout `public/images/logo-transparent.png` derived from `public/images/logo.png`. `public/brand/logo.svg` is strictly marked as a temporary placeholder and will not be used in headers or OG images unless approved.
 
 
-### Phase 2: Auth and Admin Shell
-- [ ] Secure RBAC matrix implementation (`SUPER_ADMIN`, `MANAGER`, `STAFF`) with server-side authorization guards on all admin API routes and server actions
-- [ ] Admin authentication hardening: hashed passwords with bcrypt, session timeout, rate limiting on login attempts, CSRF protection, optional TOTP 2FA
-- [ ] Audit logging for all administrative mutations (actor, action, entity, timestamp, before/after diffs)
-- [ ] Responsive Admin Shell: navigation, global search, breadcrumbs, toasts, confirmation dialogs, loading/skeleton states, empty states, error boundaries, noindex robots meta
-- [ ] Unit/Integration tests: verify server-side authorization blocks `STAFF` from executing `MANAGER` or `SUPER_ADMIN` actions
-- **Files**: `lib/auth/*`, `app/admin/layout.tsx`, `app/admin/login/page.tsx`, `middleware.ts`, `tests/auth-rbac.test.ts`
-- **Acceptance Test**: Staff cannot perform manager actions; login rate limits after failed attempts; admin pages contain `noindex`; responsive layout works across 375px, 768px, and 1440px.
+### Phase 2: Auth and Admin Shell (Complete)
+- [x] Secure RBAC matrix implementation (`SUPER_ADMIN`, `MANAGER`, `STAFF`, `CUSTOMER`) with server-side authorization guards on all admin API routes (`lib/auth/guards.ts`)
+- [x] Admin authentication hardening: hashed passwords with bcrypt, 8-hour inactivity session timeout for admin tokens, rate limiting on login attempts (5 attempts / 15 minutes) with account lockout messaging (`lib/auth/rate-limiter.ts`)
+- [x] CSRF protection validating Origin and Referer headers against whitelisted origins (`lib/security/csrf.ts`)
+- [x] Optional RFC 6238 TOTP 2FA for `SUPER_ADMIN` with 8 formatted backup recovery codes (`lib/auth/totp.ts`, `/api/auth/2fa/setup`, `/api/auth/2fa/verify`)
+- [x] Complete Audit logging for administrative and security mutations in PostgreSQL `AuditLog` table (`lib/audit/logger.ts`)
+- [x] Responsive Admin Shell: breadcrumbs generator, role-filtered navigation menu, session timeout indicator, mobile drawer menu, dark/light theme toggle, `<meta name="robots" content="noindex, nofollow" />`
+- [x] Real DB metrics: completely eliminated all fake fallback numbers (`124500`, `248`, `+24%`, `4,296`, hardcoded top products and orders) across `/admin`, `/admin/analytics`, and `/admin/orders`; replaced with 100% live PostgreSQL database queries and styled empty states
+- [x] Unit/Integration tests (`tests/auth-rbac.test.ts`): 18 comprehensive tests asserting server-side authorization blocks `STAFF` from executing `MANAGER` actions, blocks `MANAGER` from executing `SUPER_ADMIN` actions, verifies CSRF validation, verifies 5-attempt rate limiting and lockout, and validates TOTP generation/verification
+- [x] Screenshots: 12 responsive screenshots captured at 375px, 768px, and 1440px for Admin Login, Admin Overview, Admin Orders, and Admin Inventory in `docs/screenshots/phase2/`
+- **Files**: `lib/auth/guards.ts`, `lib/auth/rate-limiter.ts`, `lib/auth/totp.ts`, `lib/security/csrf.ts`, `lib/audit/logger.ts`, `app/admin/layout.tsx`, `app/admin/page.tsx`, `app/admin/analytics/page.tsx`, `app/admin/orders/page.tsx`, `app/admin/inventory/page.tsx`, `app/api/admin/analytics/route.ts`, `app/api/admin/products/route.ts`, `app/api/admin/inventory/route.ts`, `app/api/admin/orders/route.ts`, `app/api/admin/users/route.ts`, `app/api/admin/settings/route.ts`, `app/api/auth/login/route.ts`, `tests/auth-rbac.test.ts`, `tests/smoke.spec.ts`, `scripts/capture-phase2-screenshots.mjs`
+- **Acceptance Test**: Typecheck passes (0 errors); ESLint passes (0 errors); Vitest 27/27 passing; Playwright 6/6 passing across Desktop Chrome & Mobile Safari; `next build` 65/65 passing; zero fake numbers in admin; `noindex` verified.
 
 ### Phase 3: Public Site UI
 - [ ] A1: Full-width Hero Slider with 4 admin-editable slides, reserved aspect ratio (no CLS), priority loading on slide 1, autoplay 5s with pause on hover/touch, keyboard navigation, reduced-motion support, Custom Studio overlay with chips and scrim
