@@ -39,6 +39,7 @@ export interface SiteConfig {
   };
   shipping: {
     freeShippingThreshold: number;
+    flatShippingFee: number;
     minDays: number;
     maxDays: number;
     defaultCarrier: string;
@@ -51,6 +52,8 @@ export interface SiteConfig {
   };
   policies: {
     hasReturnsPolicy: false; // Strictly false: District19 does not accept returns/exchanges for custom made-to-order goods
+    defectNoticeWindowHours: number;
+    noReturnsNotice: string;
     cancellationAndDefectsNotice: string;
   };
   seo: {
@@ -97,21 +100,30 @@ export const siteConfig: SiteConfig = {
     ogImage: "/images/og-image.jpg",
   },
   shipping: {
-    freeShippingThreshold: 999,
-    minDays: 3,
-    maxDays: 7,
+    // [NEEDS OWNER CONFIRMATION]: Default assumptions until confirmed by store owner
+    freeShippingThreshold: 999, // Threshold for free express shipping (in ₹)
+    flatShippingFee: 99, // Flat shipping fee applied below threshold (in ₹)
+    minDays: 3, // Minimum estimated shipping days
+    maxDays: 7, // Maximum estimated shipping days
     defaultCarrier: "Bluedart Express",
     shippingInfoDefault: "Dispatched within 24–48 hours. Delivered across India in 3–7 business days.",
   },
   pricing: {
     currencySymbol: "₹",
     currencyCode: "INR",
+    // [NEEDS OWNER CONFIRMATION]: Fallback lowest custom print starting price in ₹
     defaultMinCustomPrice: 499,
   },
   policies: {
     hasReturnsPolicy: false,
+    // [NEEDS OWNER CONFIRMATION]: Defect reporting window in hours
+    defectNoticeWindowHours: 48,
+    // [NEEDS OWNER CONFIRMATION]: Terms policy wording for made-to-order no returns
+    noReturnsNotice:
+      "All District19 custom and made-to-order garments are individually printed, heat-pressed, and tailored according to specific customer specifications (garment color, sizing, GSM, and print placements). Consequently, orders cannot be cancelled once production has commenced, and general returns or size-preference exchanges are not accepted. Customers are advised to consult the detailed Size Guide and placement specifications prior to placing an order.",
+    // [NEEDS OWNER CONFIRMATION]: Cancellation and defects replacement protocol
     cancellationAndDefectsNotice:
-      "Because all District19 custom and made-to-order pieces are tailored specifically to your chosen artwork, garment color, GSM, and sizing, orders cannot be cancelled once printing has commenced, and general returns or exchanges are not accepted. However, if your order arrives with a manufacturing defect, fabric damage, or a printing error on our part, please contact us via WhatsApp (+91 90033 60328) or email (district19@gmail.com) within 48 hours of delivery with photographic evidence, and our team will immediately arrange a priority replacement at no cost.",
+      "Because all District19 custom and made-to-order pieces are tailored specifically to your chosen artwork, garment color, GSM, and sizing, orders cannot be cancelled once printing has commenced, and general returns or exchanges are not accepted. However, if your order arrives with a manufacturing defect, fabric damage, or a printing error on our part, please contact us via WhatsApp (+91 90033 60328) or email (district19@gmail.com) within 48 hours of delivery with photographic evidence, and our team will arrange a priority replacement at no cost.",
   },
   seo: {
     defaultTitle: "DISTRICT19 | Custom T-Shirt Printing & Original Graphic Streetwear",
@@ -127,7 +139,7 @@ export const siteConfig: SiteConfig = {
       "French Terry tees",
       "graphic tees",
       "district19",
-      "custom drip",
+      "district 19",
     ],
     allowAiCrawlers: true,
   },

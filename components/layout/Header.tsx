@@ -75,12 +75,12 @@ export function Header() {
             <Link href="/" className="flex items-center gap-2 sm:gap-3 group flex-shrink-0">
               <div className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-neutral-700 bg-neutral-900 group-hover:border-white transition-colors flex-shrink-0">
                 <Image
-                  src="/images/logo.png"
+                  src="/images/logo-transparent.png"
                   alt="District19 Logo"
                   fill
                   priority
                   unoptimized
-                  className="object-cover"
+                  className="object-contain p-0.5"
                 />
               </div>
               <div className="flex flex-col">

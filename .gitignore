@@ -6,6 +6,8 @@
 
 # testing
 /coverage
+/test-results/
+/playwright-report/
 
 # next.js
 /.next/
@@ -24,8 +26,9 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
-.env*.local
 .env
+.env.*
+.env*.local
 
 # vercel
 .vercel
@@ -35,7 +38,15 @@ yarn-error.log*
 next-env.d.ts
 
 # database
+*.db
+*.db-journal
+*.db.backup
 dev.db
 dev.db-journal
+dev.db.backup
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db.backup
 prisma/dev.db
 prisma/dev.db-journal
+prisma/dev.db.backup

@@ -41,14 +41,14 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-bold uppercase text-white tracking-wide">4. Custom Printing, Made-to-Order & No-Return Policy</h2>
+          <h2 className="text-base font-bold uppercase text-white tracking-wide">4. Custom Printing & Made-to-Order Production</h2>
           <p>
-            All District19 custom and made-to-order garments are individually printed, heat-pressed, and tailored according to your specific specifications (garment color, sizing, GSM, and print placements). Consequently, <strong>we do not accept cancellations once production/printing has commenced, and general returns or size-preference exchanges are strictly not offered</strong>. Customers are strongly encouraged to inspect the detailed Size Guide and placement specifications prior to placing an order.
+            {siteConfig.policies.noReturnsNotice}
           </p>
         </section>
 
         <section className="space-y-2 border-l-2 border-amber-400 pl-4 py-1">
-          <h2 className="text-base font-bold uppercase text-white tracking-wide">5. Cancellation & Defects (Consumer Protection Notice)</h2>
+          <h2 className="text-base font-bold uppercase text-white tracking-wide">5. Cancellation & Defects Protocol</h2>
           <p>
             {siteConfig.policies.cancellationAndDefectsNotice}
           </p>

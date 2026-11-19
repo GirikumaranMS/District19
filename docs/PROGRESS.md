@@ -30,18 +30,34 @@ Tracking progress across all phases according to the District19 engineering, des
 - [x] Formulate specific brand, geo, pricing, and infrastructure questions for the client
 - [x] Output Phase 0 Discovery Report and request explicit user approval
 
-### Phase 1: Foundation (Complete)
-- [x] Create `/config/site.ts` as the single source of truth for brand, contact, pricing, and policies
-- [x] Brand rename audit: scrub all leftover "Custom Drip" / Chennai-specific hardcoded text
-- [x] Complete Return Policy removal: delete `/returns` if present, scrub return/refund text across store, footer, product info, and add 301 redirect from `/returns` to `/`
-- [x] Update Terms page with editable "Cancellation & defects" paragraph complying with consumer protection
-- [x] Update Prisma schema: User roles (`SUPER_ADMIN`, `MANAGER`, `STAFF`, `CUSTOMER`), blank stock, ready stock, `StockMovement`, `OrderEvent`, `CustomDesignRequest`, `AuditLog`, `ContentBlock` / revisions, `NotificationTemplate`, `BulkEnquiry`, `ContactMessage`
-- [x] Generate Prisma client, migrations / db push, and update `prisma/seed.ts`
-- [x] Set up ESLint (`.eslintrc.json`), Vitest (`vitest.config.ts`), Playwright (`playwright.config.ts`), and npm test/typecheck scripts
-- [x] Fix baseline TypeScript errors in `app/api/auth/sso/route.ts` and `lib/storage/storage-provider.ts`
-- [x] Verify production build (`next build`) and test suite all pass cleanly
-- **Files**: `config/site.ts`, `next.config.mjs`, `middleware.ts`, `prisma/schema.prisma`, `prisma/schema.postgresql.prisma`, `prisma/seed.ts`, `app/(store)/(info)/terms/page.tsx`, `components/layout/Footer.tsx`, `lib/auth/jwt.ts`, `tests/foundation.test.ts`
-- **Acceptance Test**: Typecheck passes with 0 errors; ESLint passes with 0 errors; Vitest runs 6/6 tests passing; `next build` passes with 64/64 routes; `/returns` returns 301/308 redirect to `/`; no returns references in footer/terms.
+### Phase 1: Foundation (Complete & Remediated)
+- [x] Database: Exclusively PostgreSQL configured in `prisma/schema.prisma` with Docker Compose container (`district19-postgres` on port 5433 to prevent conflict with local Windows PostgreSQL). All SQLite databases removed from dev; `dev.db.backup` untracked from git and ignored.
+- [x] Single schema: Removed duplicate `prisma/schema.postgresql.prisma`. Schema pushed and seeded cleanly against PostgreSQL.
+- [x] Brand rename audit: Scrubbed all leftover "Custom Drip" and Chennai-specific hardcoded text from components, footer, contact, and config.
+- [x] Complete Return Policy removal: No return policy in footer, menu, terms, shipping, or product pages; permanent 301 redirects for `/returns`, `/return`, `/refunds`, `/refund`, `/exchange` to `/`.
+- [x] Real placeholder route `/track-order`: Implemented at `app/(store)/track-order/page.tsx` with "Coming Soon (Launching Phase 6)" and `robots: { index: false, follow: false }`.
+- [x] Logo assets: Real brand logo `public/images/logo.png` / `logo.jpg` processed to generate high-resolution transparent cutout `public/images/logo-transparent.png`. `public/brand/logo.svg` explicitly commented and documented as "temporary placeholder" and not used in production headers.
+- [x] Unverified business claims moved to config: Free-shipping threshold (₹999), 3–7 day delivery, 48-hour defect notice, no-return policy text, and ₹499 min custom price moved to `config/site.ts` and flagged `NEEDS OWNER CONFIRMATION`.
+- [x] Removed false compliance claims: Removed claims that terms are "compliant with Indian consumer protection requirements"; updated Section 4 to "Custom Printing & Made-to-Order Production" and Section 5 to "Cancellation & Defects Protocol".
+- [x] Security: Confirmed `.env`, `.env.*`, `dev.db.backup` are in `.gitignore` and untracked. `prisma/seed.ts` hardened so that when `NODE_ENV=production`, NO default passwords or sample accounts are seeded, and `SUPER_ADMIN` requires explicit env variables.
+- [x] Comprehensive test suite: Vitest (9/9 passed) covering brand config, 301 redirects, absence of return policy text, full RBAC hierarchy matrix and role combination helpers; Playwright smoke test (4/4 passed across Desktop Chrome & Mobile Safari) asserting 200 OK and zero console errors.
+- [x] Screenshots: 12 responsive screenshots captured at 375px, 768px, and 1440px for Home, Contact, Terms, and Footer in `docs/screenshots/`.
+- **Files**: `config/site.ts`, `prisma/schema.prisma`, `prisma/seed.ts`, `docker-compose.yml`, `.env.example`, `.gitignore`, `app/(store)/track-order/page.tsx`, `app/(store)/(info)/terms/page.tsx`, `components/layout/Header.tsx`, `components/layout/Footer.tsx`, `app/admin/layout.tsx`, `tests/foundation.test.ts`, `tests/smoke.spec.ts`, `scripts/capture-screenshots.mjs`
+- **Acceptance Test**: Typecheck passes (0 errors); ESLint passes (0 errors); Vitest 9/9 passing; Playwright 4/4 passing; `next build` 65/65 passing; `/returns` returns 301 redirect to `/`.
+
+---
+
+## Items Awaiting Owner Confirmation (NEEDS OWNER CONFIRMATION)
+
+The following operational values have been centralized in `/config/site.ts` as editable defaults. They await store owner review and confirmation:
+
+1. **Free Shipping Threshold** (`siteConfig.shipping.freeShippingThreshold`): Currently set to `₹999` (with fallback flat shipping fee of `₹99` below threshold).
+2. **Standard Delivery Window** (`siteConfig.shipping.minDays` / `maxDays`): Currently set to `3–7 business days` pan-India.
+3. **Defect Notification Window** (`siteConfig.policies.defectNoticeWindowHours`): Currently set to `48 hours` from package delivery for photo reporting.
+4. **No-Returns Policy Verbatim Clause** (`siteConfig.policies.noReturnsNotice`): Custom made-to-order terms stating orders cannot be cancelled once production begins and size-preference returns/exchanges are not accepted.
+5. **Lowest Custom Print Starting Price** (`siteConfig.pricing.defaultMinCustomPrice`): Currently defaults to `₹499` in config (will be read dynamically from the DB print pricing matrix in Phase 5).
+6. **Brand Logo File**: Currently using transparent cutout `public/images/logo-transparent.png` derived from `public/images/logo.png`. `public/brand/logo.svg` is strictly marked as a temporary placeholder and will not be used in headers or OG images unless approved.
+
 
 ### Phase 2: Auth and Admin Shell
 - [ ] Secure RBAC matrix implementation (`SUPER_ADMIN`, `MANAGER`, `STAFF`) with server-side authorization guards on all admin API routes and server actions

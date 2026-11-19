@@ -6,77 +6,109 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("Seeding District19 Database...");
 
-  // 1. Roles & Users (SUPER_ADMIN, MANAGER, STAFF, CUSTOMER)
-  const adminPasswordHash = await bcrypt.hash("district19admin", 10);
-  const managerPasswordHash = await bcrypt.hash("district19mgr", 10);
-  const staffPasswordHash = await bcrypt.hash("district19staff", 10);
-  const demoUserPassword = await bcrypt.hash("district19pass", 10);
+  let demoCustomer: any = null;
+  const isProduction = process.env.NODE_ENV === "production";
 
-  const superAdmin = await prisma.user.upsert({
-    where: { email: "admin@district19.in" },
-    update: { passwordHash: adminPasswordHash, role: "SUPER_ADMIN" },
-    create: {
-      name: "District19 Super Admin",
-      email: "admin@district19.in",
-      passwordHash: adminPasswordHash,
-      phone: "+91 90033 60328",
-      role: "SUPER_ADMIN",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80",
-    },
-  });
+  if (isProduction) {
+    const adminEmail = process.env.ADMIN_EMAIL;
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    const adminName = process.env.ADMIN_NAME || "District19 Administrator";
 
-  const managerUser = await prisma.user.upsert({
-    where: { email: "manager@district19.in" },
-    update: { passwordHash: managerPasswordHash, role: "MANAGER" },
-    create: {
-      name: "District19 Floor Manager",
-      email: "manager@district19.in",
-      passwordHash: managerPasswordHash,
-      phone: "+91 90033 60329",
-      role: "MANAGER",
-    },
-  });
+    if (!adminEmail || !adminPassword) {
+      throw new Error(
+        "SECURITY ERROR: In production (NODE_ENV=production), ADMIN_EMAIL and ADMIN_PASSWORD must be provided via environment variables. Refusing to seed default accounts or passwords."
+      );
+    }
 
-  const staffUser = await prisma.user.upsert({
-    where: { email: "staff@district19.in" },
-    update: { passwordHash: staffPasswordHash, role: "STAFF" },
-    create: {
-      name: "District19 Print Operator",
-      email: "staff@district19.in",
-      passwordHash: staffPasswordHash,
-      phone: "+91 90033 60330",
-      role: "STAFF",
-    },
-  });
+    const adminPasswordHash = await bcrypt.hash(adminPassword, 12);
+    const superAdmin = await prisma.user.upsert({
+      where: { email: adminEmail.toLowerCase().trim() },
+      update: { passwordHash: adminPasswordHash, role: "SUPER_ADMIN", name: adminName },
+      create: {
+        name: adminName,
+        email: adminEmail.toLowerCase().trim(),
+        passwordHash: adminPasswordHash,
+        role: "SUPER_ADMIN",
+      },
+    });
+    console.log(`[Production Seed] Initialized SUPER_ADMIN: ${superAdmin.email}`);
+  } else {
+    // Development / Local Test Seed
+    const adminEmail = process.env.ADMIN_EMAIL || "admin@district19.in";
+    const adminPassword = process.env.ADMIN_PASSWORD || "district19admin";
+    const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
+    const managerPasswordHash = await bcrypt.hash("district19mgr", 10);
+    const staffPasswordHash = await bcrypt.hash("district19staff", 10);
+    const demoUserPassword = await bcrypt.hash("district19pass", 10);
 
-  const demoCustomer = await prisma.user.upsert({
-    where: { email: "girims2001@gmail.com" },
-    update: { role: "CUSTOMER" },
-    create: {
-      name: "Girikumaran MS",
-      email: "girims2001@gmail.com",
-      passwordHash: demoUserPassword,
-      phone: "+91 98765 43211",
-      role: "CUSTOMER",
-      avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&auto=format&fit=crop&q=80",
-      addresses: {
-        create: {
-          fullName: "Girikumaran MS",
-          phone: "+91 98765 43211",
-          addressLine1: "19 District Avenue, Cyber City",
-          addressLine2: "Apt 4B, Tower 2",
-          city: "Bengaluru",
-          state: "Karnataka",
-          postalCode: "560100",
-          country: "India",
-          isDefault: true,
-          type: "Home",
+    const superAdmin = await prisma.user.upsert({
+      where: { email: adminEmail },
+      update: { passwordHash: adminPasswordHash, role: "SUPER_ADMIN" },
+      create: {
+        name: "District19 Super Admin",
+        email: adminEmail,
+        passwordHash: adminPasswordHash,
+        phone: "+91 90033 60328",
+        role: "SUPER_ADMIN",
+        avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80",
+      },
+    });
+
+    const managerUser = await prisma.user.upsert({
+      where: { email: "manager@district19.in" },
+      update: { passwordHash: managerPasswordHash, role: "MANAGER" },
+      create: {
+        name: "District19 Floor Manager",
+        email: "manager@district19.in",
+        passwordHash: managerPasswordHash,
+        phone: "+91 90033 60329",
+        role: "MANAGER",
+      },
+    });
+
+    const staffUser = await prisma.user.upsert({
+      where: { email: "staff@district19.in" },
+      update: { passwordHash: staffPasswordHash, role: "STAFF" },
+      create: {
+        name: "District19 Print Operator",
+        email: "staff@district19.in",
+        passwordHash: staffPasswordHash,
+        phone: "+91 90033 60330",
+        role: "STAFF",
+      },
+    });
+
+    demoCustomer = await prisma.user.upsert({
+      where: { email: "girims2001@gmail.com" },
+      update: { role: "CUSTOMER" },
+      create: {
+        name: "Girikumaran MS",
+        email: "girims2001@gmail.com",
+        passwordHash: demoUserPassword,
+        phone: "+91 98765 43211",
+        role: "CUSTOMER",
+        avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&auto=format&fit=crop&q=80",
+        addresses: {
+          create: {
+            fullName: "Girikumaran MS",
+            phone: "+91 98765 43211",
+            addressLine1: "19 District Avenue, Cyber City",
+            addressLine2: "Apt 4B, Tower 2",
+            city: "Bengaluru",
+            state: "Karnataka",
+            postalCode: "560100",
+            country: "India",
+            isDefault: true,
+            type: "Home",
+          },
         },
       },
-    },
-  });
+    });
 
-  console.log(`Users seeded: ${superAdmin.email} (SUPER_ADMIN), ${managerUser.email} (MANAGER), ${staffUser.email} (STAFF), ${demoCustomer.email} (CUSTOMER)`);
+    console.log(
+      `Users seeded: ${superAdmin.email} (SUPER_ADMIN), ${managerUser.email} (MANAGER), ${staffUser.email} (STAFF), ${demoCustomer.email} (CUSTOMER)`
+    );
+  }
 
   // 2. Categories
   const categoriesData = [
@@ -453,7 +485,7 @@ async function main() {
   // 9. Sample Order with OrderEvents (Demonstrating D19-2026-XXXXXX format and event history)
   const sampleOrderNumber = "D19-2026-981042";
   const p1 = await prisma.product.findFirst({ include: { variants: true, images: true } });
-  if (p1 && p1.variants.length > 0) {
+  if (!isProduction && demoCustomer && p1 && p1.variants.length > 0) {
     const v1 = p1.variants[0];
     const order = await prisma.order.upsert({
       where: { orderNumber: sampleOrderNumber },

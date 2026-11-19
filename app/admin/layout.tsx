@@ -74,7 +74,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
       <div className={`md:hidden flex items-center justify-between p-4 border-b ${isLight ? "bg-white border-slate-200 text-slate-900" : "bg-[#101010] border-[#222] text-white"}`}>
         <div className="flex items-center gap-2.5">
           <div className="relative w-7 h-7 rounded-full overflow-hidden border border-neutral-700 flex-shrink-0">
-            <Image src="/images/logo.png" alt="District19 Logo" fill className="object-cover" sizes="30px" />
+            <Image src="/images/logo-transparent.png" alt="District19 Logo" fill className="object-contain" sizes="30px" />
           </div>
           <span className="font-black tracking-tight uppercase text-sm">
             DISTRICT19 ADMIN
@@ -112,7 +112,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
           <div className={`space-y-3 pb-4 border-b ${isLight ? "border-slate-200" : "border-[#1F1F1F]"}`}>
             <Link href="/admin" className="flex items-center gap-3 group">
               <div className="relative w-9 h-9 rounded-full overflow-hidden border border-neutral-700 group-hover:border-white transition-colors flex-shrink-0">
-                <Image src="/images/logo.png" alt="District19 Logo" fill className="object-cover" sizes="40px" />
+                <Image src="/images/logo-transparent.png" alt="District19 Logo" fill className="object-contain" sizes="40px" />
               </div>
               <div className="flex flex-col">
                 <span className={`text-lg font-black uppercase tracking-tighter leading-none ${isLight ? "text-slate-900" : "text-white"}`}>

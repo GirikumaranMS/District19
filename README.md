@@ -1,6 +1,6 @@
 # DISTRICT19 — Modern Streetwear & Lifestyle T-Shirt E-Commerce
 
-District19 is a production-ready, ultra-premium streetwear T-shirt e-commerce platform built with Next.js (App Router), TypeScript, Tailwind CSS, Prisma ORM, and PostgreSQL / SQLite.
+District19 is a production-ready, ultra-premium streetwear T-shirt e-commerce platform built with Next.js (App Router), TypeScript, Tailwind CSS, Prisma ORM, and PostgreSQL.
 
 ![District19 Hero Banner](https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=1600&auto=format&fit=crop&q=85)
 
@@ -35,7 +35,7 @@ District19 is a production-ready, ultra-premium streetwear T-shirt e-commerce pl
 - **Framework**: Next.js 14 (App Router)
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS, Lucide Icons, CSS Animations
-- **Database & ORM**: Prisma ORM with SQLite (for local zero-friction development) and PostgreSQL (for production containerization)
+- **Database & ORM**: Prisma ORM with PostgreSQL (local container via `docker-compose.yml`, managed Postgres in production)
 - **Authentication**: JWT token cookies with Bcrypt password hashing
 - **Deployment**: Docker, Docker Compose, Multi-stage Dockerfile
 
