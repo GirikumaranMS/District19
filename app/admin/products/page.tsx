@@ -1168,7 +1168,7 @@ export default function AdminProductsPage() {
             />
             <Input
               label="Sizes (comma-separated)"
-              placeholder="XS, S, M, L, XL, XXL"
+              placeholder="XXS, XS, S, M, L, XL, XXL, 3XL, 4XL, 5XL"
               value={addFormData.sizes}
               onChange={(e) => setAddFormData({ ...addFormData, sizes: e.target.value })}
             />

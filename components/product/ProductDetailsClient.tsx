@@ -30,6 +30,7 @@ import { ProductGrid } from "./ProductGrid";
 import { useCart } from "@/lib/store/cart-context";
 import { useWishlist } from "@/lib/store/wishlist-context";
 import { getWeightTierLabel } from "@/config/garments";
+import { PRODUCT_SIZES } from "@/config/sizes";
 
 interface ProductDetailsClientProps {
   product: any;
@@ -154,7 +155,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
     }
   };
 
-  const allSizes = ["XS", "S", "M", "L", "XL", "XXL"];
+  const allSizes = PRODUCT_SIZES;
 
   return (
     <div className="d19-container py-8 space-y-16">

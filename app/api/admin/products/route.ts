@@ -5,6 +5,7 @@ import { slugify } from "@/lib/utils";
 import { requireStaff, requireManager } from "@/lib/auth/guards";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
+import { PRODUCT_SIZES } from "@/config/sizes";
 
 const createProductSchema = z.object({
   name: z.string().trim().min(2, "Product name is required").max(160),
@@ -27,7 +28,7 @@ const createProductSchema = z.object({
   initialStock: z.coerce.number().int().min(0).max(100000).optional().default(50),
   images: z.array(z.object({ url: z.string().min(1), viewType: z.string().optional() })).optional().default([]),
   colors: z.array(z.string().min(1)).min(1).optional().default(["Obsidian Black"]),
-  sizes: z.array(z.string().min(1)).min(1).optional().default(["S", "M", "L", "XL"]),
+  sizes: z.array(z.enum(PRODUCT_SIZES)).min(1).optional().default(["S", "M", "L", "XL"]),
 });
 
 export async function GET(req: Request) {

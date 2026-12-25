@@ -1,9 +1,10 @@
 import { PrismaClient } from "@prisma/client";
 import { GARMENT_LIST } from "../config/garments";
 import { PRESET_COLORS } from "../lib/customizer/colors";
+import { EXISTING_CATALOG_SEED_SIZES } from "../config/sizes";
 
 const prisma = new PrismaClient();
-const SIZES = ["S", "M", "L", "XL", "XXL"] as const;
+const SIZES = EXISTING_CATALOG_SEED_SIZES;
 const UNIT_COST_BY_GARMENT: Record<string, number> = {
   "oversized-tee": 200,
   "oversized-hoodie": 380,

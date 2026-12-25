@@ -290,15 +290,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ name, email, password, phone }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.user) {
         setUser(data.user);
         return { success: true, user: data.user };
       }
-      return { success: false, message: data.message || "Registration failed" };
-    } catch (err: any) {
-      return { success: false, message: err.message || "Registration failed" };
+      if (data.code === "CSRF_ORIGIN_INVALID" || data.code === "CSRF_REFERER_INVALID" || data.code === "CSRF_HEADER_MISSING") {
+        return { success: false, message: "We couldn't verify this request. Refresh the page and try again." };
+      }
+      return {
+        success: false,
+        message: data.message || "We couldn't create your account right now. Please try again.",
+      };
+    } catch {
+      return { success: false, message: "Network issue: check your connection and try creating your account again." };
     }
   };
 

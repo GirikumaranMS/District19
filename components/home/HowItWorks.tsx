@@ -4,10 +4,10 @@ import {
   Layers,
   UploadCloud,
   Truck,
-  Instagram,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { siteConfig, getWhatsAppLink } from "@/config/site";
+import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { staggerDelay } from "@/lib/motion";
@@ -38,7 +38,7 @@ export function HowItWorks() {
   ];
 
   const whatsappHref = getWhatsAppLink(
-    "Hi District19 team! I'm interested in custom printing / bulk streetwear orders."
+    "Hi District19, I'd like help with a bulk or custom order."
   );
 
   return (
@@ -120,26 +120,41 @@ export function HowItWorks() {
                 </p>
               </div>
 
-              <div className="space-y-2.5 pt-2">
+              <div className="space-y-3 pt-2">
                 <a
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Chat with District19 on WhatsApp, opens in a new tab"
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366] text-[#4ADE80] font-bold text-xs uppercase font-mono rounded-[4px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+                  className="group w-full min-h-16 flex items-center gap-3 px-3.5 bg-[#0F7A43] hover:bg-[#13894D] text-white font-sans rounded-[8px] transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111111]"
                 >
-                  <WhatsAppIcon variant="outline" size={16} />
-                  <span>CHAT ON WHATSAPP</span>
+                  <span className="w-10 h-10 shrink-0 rounded-[6px] bg-white/10 flex items-center justify-center">
+                    <WhatsAppIcon variant="solid" size={22} />
+                  </span>
+                  <span className="min-w-0 flex-1 text-left">
+                    <span className="block text-sm font-semibold leading-5">Chat on WhatsApp</span>
+                    <span className="block text-xs text-white/80 leading-4">Bulk orders and quotes</span>
+                  </span>
+                  <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-[3px] motion-reduce:transition-none" aria-hidden="true" />
                 </a>
 
                 <a
                   href={siteConfig.social.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 bg-[#161616] hover:bg-[#1E1E1E] border border-white/15 hover:border-[#FBBF24] text-[#F5F5F5] font-mono font-semibold text-xs uppercase rounded-[4px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+                  aria-label={`${siteConfig.social.instagramHandle} on Instagram, opens in a new tab`}
+                  className="group w-full min-h-16 flex items-center gap-3 px-3.5 bg-[#151515] hover:bg-[#1d1d1d] border border-[#454545] text-[#F5F5F5] font-sans rounded-[8px] transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111111]"
                 >
-                  <Instagram className="w-4 h-4 text-[#D4D4D4]" strokeWidth={1.75} aria-hidden="true" />
-                  <span>DM ON INSTAGRAM</span>
+                  <span className="w-10 h-10 shrink-0 rounded-[6px] bg-gradient-to-br from-[#F9CE34] via-[#EE2A7B] to-[#6228D7] p-px flex items-center justify-center">
+                    <span className="w-full h-full rounded-[5px] bg-[#151515] flex items-center justify-center">
+                      <InstagramGlyph className="w-5 h-5 text-white" />
+                    </span>
+                  </span>
+                  <span className="min-w-0 flex-1 text-left">
+                    <span className="block text-sm font-semibold leading-5">Message on Instagram</span>
+                    <span className="block text-xs text-neutral-400 leading-4">See our latest work</span>
+                  </span>
+                  <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-[3px] motion-reduce:transition-none" aria-hidden="true" />
                 </a>
               </div>
             </article>

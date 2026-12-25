@@ -3,6 +3,7 @@ import prisma from "@/lib/db/prisma";
 import { requireStaff, requireManager, requireSuperAdmin } from "@/lib/auth/guards";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
+import { isProductSize } from "@/config/sizes";
 
 export async function GET(
   req: Request,
@@ -47,6 +48,12 @@ export async function PUT(
 
     const { id } = params;
     const body = await req.json();
+    if (
+      Array.isArray(body.variants) &&
+      body.variants.some((variant: { size?: unknown }) => typeof variant.size !== "string" || !isProductSize(variant.size.trim()))
+    ) {
+      return NextResponse.json({ message: "Choose a supported product size." }, { status: 400 });
+    }
 
     const existingProduct = await prisma.product.findUnique({ where: { id } });
     if (!existingProduct) {

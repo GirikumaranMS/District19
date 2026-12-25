@@ -15,6 +15,7 @@
  * 360° mode delegates to the unified <GarmentViewer360 /> component.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import type { GarmentKind, PrintSide } from "@/lib/customizer/config";
 import { hexToRgbTuple, isValidHexColor } from "@/lib/customizer/colors";
@@ -26,6 +27,8 @@ import {
 } from "@/lib/customizer/mockups";
 import GarmentViewer360 from "@/components/3d/GarmentViewer360";
 import type { ViewMode } from "./types";
+
+const GarmentModelViewer = dynamic(() => import("@/components/3d/GarmentModelViewer"), { ssr: false });
 
 export interface GarmentMockupHandle {
   /** Composites the garment + print straight-on for one side and returns a PNG data URL. */
@@ -728,7 +731,36 @@ export default function GarmentMockup({
 
   return (
     <div ref={containerRef} className={`relative w-full h-full select-none ${className ?? ""}`}>
-      {mode === "360" ? (
+      {model360Url ? (
+        <>
+          <GarmentModelViewer
+            modelUrl={model360Url}
+            colorHex={colorHex}
+            angle={mode === "back" ? 180 : mode === "side" ? (sideSleeve === "right" ? 270 : 90) : mode === "360" ? controlled360Angle : 0}
+            autoRotate={mode === "360" && controlled360Angle === undefined}
+            designVersion={designVersion}
+            surface={surface}
+            art={{
+              front: hasFront ? frontCanvas : null,
+              back: hasBack ? backCanvas : null,
+              leftSleeve: hasLeftSleeve ? leftSleeveCanvas : null,
+              rightSleeve: hasRightSleeve ? rightSleeveCanvas : null,
+              frontBounds: getMockupViewConfig(kind, "front").garmentBounds,
+              backBounds: getMockupViewConfig(kind, "back").garmentBounds,
+              sideBounds: getMockupViewConfig(kind, "side").garmentBounds,
+            }}
+          />
+          {imageOverlay && size.w > 10 && size.h > 10 && (
+            <div
+              className="absolute pointer-events-none"
+              style={{ left: `${squareLeft}px`, top: `${squareTop}px`, width: `${fittedW}px`, height: `${fittedH}px` }}
+            >
+              {imageOverlay}
+            </div>
+          )}
+          {children}
+        </>
+      ) : mode === "360" ? (
         isError ? (
           <div className="absolute inset-4 rounded-2xl border border-neutral-300 bg-white/95 flex flex-col items-center justify-center p-6 text-center gap-3 z-20">
             <AlertCircle className="w-7 h-7 text-red-500" />

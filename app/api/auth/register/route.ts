@@ -8,6 +8,18 @@ import { getClientIp, checkEndpointRateLimit } from "@/lib/auth/rate-limiter";
 import { claimGuestOrdersForUser } from "@/lib/auth/claim-guest-orders";
 import { sendTransactionalEmail } from "@/lib/email/mailer";
 import { getEmailVerificationHtml, getWelcomeEmailHtml } from "@/lib/email/templates";
+import { z } from "zod";
+
+const registerSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name.").max(120),
+  email: z.string().trim().email("Enter a valid email address.").max(254),
+  password: z
+    .string()
+    .min(8, "Use at least 8 characters with letters and numbers.")
+    .regex(/[A-Za-z]/, "Use at least 8 characters with letters and numbers.")
+    .regex(/[0-9]/, "Use at least 8 characters with letters and numbers."),
+  phone: z.string().trim().max(40).optional(),
+});
 
 export async function POST(req: Request) {
   try {
@@ -15,24 +27,18 @@ export async function POST(req: Request) {
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
     const clientIp = getClientIp(req);
-    const body = await req.json();
-    const { name, email, password, phone } = body;
-
-    if (!name || !email || !password) {
+    const parsed = registerSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
       return NextResponse.json(
-        { message: "Name, email, and password are required" },
+        { code: "INVALID_REGISTRATION", message: issue?.message || "Check your details and try again." },
         { status: 400 }
       );
     }
 
-    if (password.length < 8) {
-      return NextResponse.json(
-        { message: "Password must be at least 8 characters" },
-        { status: 400 }
-      );
-    }
+    const { name, email, password, phone } = parsed.data;
 
-    const cleanEmail = email.toLowerCase().trim();
+    const cleanEmail = email.toLowerCase();
 
     // Check and increment rate limit on registration attempts from IP
     const rateLimit = await checkEndpointRateLimit(`register:${clientIp}`, 10, 15);
@@ -49,7 +55,7 @@ export async function POST(req: Request) {
 
     if (existingUser) {
       return NextResponse.json(
-        { message: "An account with this email already exists" },
+        { code: "EMAIL_ALREADY_REGISTERED", message: "An account with this email already exists. Sign in instead." },
         { status: 409 }
       );
     }
@@ -138,9 +144,16 @@ export async function POST(req: Request) {
     // 24 hour session cookie for customer
     return attachSessionCookie(response, token, maxAgeSeconds);
   } catch (error) {
-    console.error("Registration error:", error);
+    const errorCode = (error as { code?: string })?.code;
+    if (errorCode === "P2002") {
+      return NextResponse.json(
+        { code: "EMAIL_ALREADY_REGISTERED", message: "An account with this email already exists. Sign in instead." },
+        { status: 409 }
+      );
+    }
+    console.error("Registration request failed:", error instanceof Error ? error.name : "unknown error");
     return NextResponse.json(
-      { message: "An error occurred during registration" },
+      { code: "REGISTRATION_UNAVAILABLE", message: "We couldn't create your account right now. Please try again." },
       { status: 500 }
     );
   }

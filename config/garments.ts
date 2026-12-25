@@ -130,7 +130,7 @@ export const GARMENTS_REGISTRY: Record<GarmentSlug, GarmentRegistryEntry> = {
       front: rawMockupsConfig.garments.tee.views.front,
       back: rawMockupsConfig.garments.tee.views.back,
       side: rawMockupsConfig.garments.tee.views.side,
-      model360: null,
+      model360: "/models/district19-oversized-tee-cc0.glb",
     },
     exclusions: ["ribbed collar", "sleeve hems", "bottom hem"],
     defaultWeightGsm: 240,

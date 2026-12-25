@@ -16,6 +16,7 @@ import {
 } from "@/lib/pricing-history";
 import { Badge } from "@/components/ui/Badge";
 import { QuickAddSizeSheet, SizeOption } from "./QuickAddSizeSheet";
+import { PRODUCT_SIZES } from "@/config/sizes";
 
 export interface ProductVariant {
   id: string;
@@ -62,7 +63,7 @@ export interface ProductCardProps {
   onNavigate?: () => void;
 }
 
-const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL"];
+const SIZE_ORDER = PRODUCT_SIZES;
 
 function extractFabricMicroLabel(material?: string | null, fit?: string | null): string | null {
   const parts: string[] = [];
@@ -395,7 +396,7 @@ function ProductCardInner({
   // Build size list with aggregated stock per size across active variants (or fallback sizes if variants empty)
   const sizeOptions: SizeOption[] = useMemo(() => {
     if (!product.variants || product.variants.length === 0) {
-      return ["S", "M", "L", "XL"].map((sz) => ({ size: sz, stock: 10 }));
+      return [];
     }
     const bySize = new Map<string, SizeOption>();
     for (const v of product.variants) {
@@ -415,8 +416,8 @@ function ProductCardInner({
       }
     }
     return Array.from(bySize.values()).sort((a, b) => {
-      const ia = SIZE_ORDER.indexOf(a.size.toUpperCase());
-      const ib = SIZE_ORDER.indexOf(b.size.toUpperCase());
+      const ia = SIZE_ORDER.indexOf(a.size.toUpperCase() as (typeof SIZE_ORDER)[number]);
+      const ib = SIZE_ORDER.indexOf(b.size.toUpperCase() as (typeof SIZE_ORDER)[number]);
       if (ia === -1 && ib === -1) return a.size.localeCompare(b.size);
       if (ia === -1) return 1;
       if (ib === -1) return -1;
@@ -425,7 +426,7 @@ function ProductCardInner({
   }, [product.variants]);
 
   const totalStock = useMemo(() => {
-    if (!product.variants || product.variants.length === 0) return 20;
+    if (!product.variants || product.variants.length === 0) return 0;
     return product.variants.reduce((sum, v) => sum + Math.max(0, v.stock), 0);
   }, [product.variants]);
 

@@ -33,6 +33,7 @@ import { useAdminTheme } from "@/lib/store/admin-theme-context";
 import { useAuth } from "@/lib/store/auth-context";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { getWeightTierLabel, type FabricWeightOption } from "@/config/garments";
+import siteConfig from "@/config/site";
 
 type SettingsTab =
   | "whatsapp"
@@ -145,8 +146,8 @@ export default function AdminSettingsPage() {
     enableWebPushNotifications: false,
 
     // Social Media & Pixels
-    instagramHandle: "@district19_official",
-    instagramUrl: "https://instagram.com/district19_official",
+    instagramHandle: siteConfig.social.instagramHandle,
+    instagramUrl: siteConfig.social.instagram,
     instagramAccessToken: "IGQVJXQ1dF...",
     enableInstagramFeed: true,
     facebookUrl: "",
@@ -1106,13 +1107,13 @@ export default function AdminSettingsPage() {
                   label="Instagram Official Handle"
                   value={settings.instagramHandle}
                   onChange={(e) => handleChange("instagramHandle", e.target.value)}
-                  placeholder="@district19_official"
+                  placeholder={siteConfig.social.instagramHandle}
                 />
                 <Input
                   label="Instagram Profile URL"
                   value={settings.instagramUrl}
                   onChange={(e) => handleChange("instagramUrl", e.target.value)}
-                  placeholder="https://instagram.com/district19_official"
+                  placeholder={siteConfig.social.instagram}
                 />
               </div>
 

@@ -7,6 +7,7 @@ import {
   getGarmentWeights,
   type FabricWeightOption,
 } from "@/config/garments";
+import { PRODUCT_SIZES } from "@/config/sizes";
 import { PRESET_COLORS } from "@/lib/customizer/colors";
 import {
   DEFAULT_PRINT_PRICING,
@@ -119,7 +120,14 @@ export async function GET() {
             const bi = COLOR_ORDER.indexOf(b.name);
             return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
           }),
-          sizes: Array.from(g.sizes.values()),
+          sizes: Array.from(g.sizes.values()).sort((a, b) => {
+            const ai = PRODUCT_SIZES.indexOf(a.size as (typeof PRODUCT_SIZES)[number]);
+            const bi = PRODUCT_SIZES.indexOf(b.size as (typeof PRODUCT_SIZES)[number]);
+            if (ai === -1 && bi === -1) return a.size.localeCompare(b.size);
+            if (ai === -1) return 1;
+            if (bi === -1) return -1;
+            return ai - bi;
+          }),
           gsms:
             fabricWeights.length > 0
               ? fabricWeights.filter((w) => w.enabled).map((w) => w.gsm)

@@ -4,18 +4,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Ruler, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { formatSizeMeasurement, SIZE_GUIDE_MEASUREMENTS } from "@/config/sizes";
 
 export default function SizeGuidePage() {
   const [unit, setUnit] = useState<"inches" | "cm">("inches");
-
-  const sizeChart = [
-    { size: "XS", chestIn: '38"', lengthIn: '26"', shoulderIn: '17"', chestCm: "96 cm", lengthCm: "66 cm", shoulderCm: "43 cm" },
-    { size: "S", chestIn: '40"', lengthIn: '27"', shoulderIn: '18"', chestCm: "101 cm", lengthCm: "68 cm", shoulderCm: "45 cm" },
-    { size: "M", chestIn: '42"', lengthIn: '28"', shoulderIn: '19"', chestCm: "106 cm", lengthCm: "71 cm", shoulderCm: "48 cm" },
-    { size: "L", chestIn: '44"', lengthIn: '29"', shoulderIn: '20"', chestCm: "111 cm", lengthCm: "73 cm", shoulderCm: "50 cm" },
-    { size: "XL", chestIn: '46"', lengthIn: '30"', shoulderIn: '21"', chestCm: "116 cm", lengthCm: "76 cm", shoulderCm: "53 cm" },
-    { size: "XXL", chestIn: '48"', lengthIn: '31"', shoulderIn: '22"', chestCm: "121 cm", lengthCm: "78 cm", shoulderCm: "55 cm" },
-  ];
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
@@ -56,18 +48,18 @@ export default function SizeGuidePage() {
           <thead className="bg-[#181818] text-white border-b border-[#262626]">
             <tr>
               <th className="p-4">SIZE</th>
-              <th className="p-4">CHEST WIDTH</th>
-              <th className="p-4">BODY LENGTH</th>
-              <th className="p-4">SHOULDER WIDTH</th>
+              <th className="p-4">CHEST</th>
+              <th className="p-4">FRONT LENGTH</th>
+              <th className="p-4">ACROSS SHOULDER</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#222]">
-            {sizeChart.map((row) => (
+            {SIZE_GUIDE_MEASUREMENTS.map((row) => (
               <tr key={row.size} className="hover:bg-[#161616] transition-colors">
                 <td className="p-4 font-bold text-white text-base">{row.size}</td>
-                <td className="p-4 text-neutral-300">{unit === "inches" ? row.chestIn : row.chestCm}</td>
-                <td className="p-4 text-neutral-300">{unit === "inches" ? row.lengthIn : row.lengthCm}</td>
-                <td className="p-4 text-neutral-300">{unit === "inches" ? row.shoulderIn : row.shoulderCm}</td>
+                <td className="p-4 text-neutral-300">{formatSizeMeasurement(row.chestIn, unit)}</td>
+                <td className="p-4 text-neutral-300">{formatSizeMeasurement(row.frontLengthIn, unit)}</td>
+                <td className="p-4 text-neutral-300">{formatSizeMeasurement(row.acrossShoulderIn, unit)}</td>
               </tr>
             ))}
           </tbody>

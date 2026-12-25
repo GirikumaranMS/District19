@@ -1,5 +1,6 @@
 import prisma from "@/lib/db/prisma";
 import { getPrimaryWeightBadgeText } from "@/config/garments";
+import siteConfig from "@/config/site";
 import { encryptSecret, decryptSecret } from "@/lib/security/encryption";
 
 export interface StoreSettingsData {
@@ -136,8 +137,8 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
   enableLowStockBanners: true,
   enableWebPushNotifications: false,
 
-  instagramHandle: "@district19_official",
-  instagramUrl: "https://instagram.com/district19_official",
+  instagramHandle: siteConfig.social.instagramHandle,
+  instagramUrl: siteConfig.social.instagram,
   instagramAccessToken: "",
   enableInstagramFeed: true,
   facebookUrl: "",
@@ -204,6 +205,8 @@ export async function getStoreSettings(): Promise<StoreSettingsData> {
     return decryptSecretsInSettings({
       ...DEFAULT_STORE_SETTINGS,
       ...parsed,
+      instagramHandle: siteConfig.social.instagramHandle,
+      instagramUrl: siteConfig.social.instagram,
     });
   } catch (error) {
     console.error("Database getStoreSettings error, returning defaults:", error);
@@ -222,6 +225,8 @@ export async function saveStoreSettings(
     const merged: StoreSettingsData = {
       ...current,
       ...partial,
+      instagramHandle: siteConfig.social.instagramHandle,
+      instagramUrl: siteConfig.social.instagram,
     };
 
     for (const key of SECRET_FIELDS) {
@@ -290,8 +295,8 @@ export async function getPublicStoreSettings() {
     enableLowStockBanners: full.enableLowStockBanners,
 
     // Social Media Links
-    instagramHandle: full.instagramHandle,
-    instagramUrl: full.instagramUrl,
+    instagramHandle: siteConfig.social.instagramHandle,
+    instagramUrl: siteConfig.social.instagram,
     enableInstagramFeed: full.enableInstagramFeed,
     facebookUrl: full.facebookUrl,
     youtubeUrl: full.youtubeUrl,

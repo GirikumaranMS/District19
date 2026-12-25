@@ -48,7 +48,8 @@ describe("Phase 1: Foundation & Site Configuration", () => {
     expect(siteConfig.contact.whatsappNumber).toBe("+91 90033 60328");
     expect(siteConfig.contact.whatsappClean).toBe("919003360328");
     expect(siteConfig.contact.email).toBe("hello@district19.in");
-    expect(siteConfig.social.instagram).toBe("https://www.instagram.com/district19_official");
+    expect(siteConfig.social.instagram).toBe("https://www.instagram.com/district19_official_2");
+    expect(siteConfig.social.instagramHandle).toBe("@district19_official_2");
 
     expect(siteConfig.shipping.minDays).toBe(7);
     expect(siteConfig.shipping.maxDays).toBe(10);

@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { GARMENT_LIST } from "../config/garments";
+import { EXISTING_CATALOG_SEED_SIZES } from "../config/sizes";
 import { cleanupLeakedTestArtifacts, seedRealtimeDemoData } from "../lib/demo/realtime-mock";
 
 const prisma = new PrismaClient();
@@ -181,7 +182,7 @@ async function main() {
         { name: "Raw Off-White", hex: "#F7F7F5" },
         { name: "Washed Charcoal", hex: "#222222" },
       ],
-      sizes: ["S", "M", "L", "XL", "XXL"],
+      sizes: [...EXISTING_CATALOG_SEED_SIZES],
       images: [
         { url: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
         { url: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=1000&auto=format&fit=crop&q=80", viewType: "back", isPrimary: false },
@@ -213,7 +214,7 @@ async function main() {
         { name: "Obsidian Black", hex: "#0A0A0A" },
         { name: "Military Olive", hex: "#3B443B" },
       ],
-      sizes: ["S", "M", "L", "XL", "XXL"],
+      sizes: [...EXISTING_CATALOG_SEED_SIZES],
       images: [
         { url: "https://images.unsplash.com/photo-1618354691792-d1d42acfd860?w=1000&auto=format&fit=crop&q=80", viewType: "front", isPrimary: true },
       ],
@@ -244,7 +245,7 @@ async function main() {
         { name: "Obsidian Black", hex: "#0A0A0A" },
         { name: "Raw Off-White", hex: "#F7F7F5" },
       ],
-      sizes: ["S", "M", "L", "XL", "XXL"],
+      sizes: [...EXISTING_CATALOG_SEED_SIZES],
       images: [
         { url: "/images/products/card-surya.jpg", viewType: "front", isPrimary: true },
       ],
@@ -275,7 +276,7 @@ async function main() {
         { name: "Obsidian Black", hex: "#0A0A0A" },
         { name: "Raw Off-White", hex: "#F7F7F5" },
       ],
-      sizes: ["S", "M", "L", "XL", "XXL"],
+      sizes: [...EXISTING_CATALOG_SEED_SIZES],
       images: [
         { url: "/images/products/card-thalapathy.jpg", viewType: "front", isPrimary: true },
       ],
@@ -305,7 +306,7 @@ async function main() {
       colors: [
         { name: "Raw Off-White", hex: "#F7F7F5" },
       ],
-      sizes: ["S", "M", "L", "XL", "XXL"],
+      sizes: [...EXISTING_CATALOG_SEED_SIZES],
       images: [
         { url: "/images/products/card-rajini.jpg", viewType: "front", isPrimary: true },
       ],
@@ -335,7 +336,7 @@ async function main() {
       colors: [
         { name: "Raw Off-White", hex: "#F7F7F5" },
       ],
-      sizes: ["S", "M", "L", "XL", "XXL"],
+      sizes: [...EXISTING_CATALOG_SEED_SIZES],
       images: [
         { url: "/images/products/card-vinayak.jpg", viewType: "front", isPrimary: true },
       ],
@@ -426,7 +427,7 @@ async function main() {
     { name: "Maroon", hex: "#800000" },
   ];
 
-  const blankSizes = ["S", "M", "L", "XL", "XXL"];
+  const blankSizes = EXISTING_CATALOG_SEED_SIZES;
 
   for (const g of GARMENT_LIST) {
     const cost = garmentCostMap[g.slug] ?? 260.0;

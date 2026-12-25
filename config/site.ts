@@ -109,8 +109,8 @@ export const siteConfig: SiteConfig = {
     businessHours: "Mon-Sat 10:00 AM - 7:00 PM IST",
   },
   social: {
-    instagram: "https://www.instagram.com/district19_official",
-    instagramHandle: "@district19_official",
+    instagram: "https://www.instagram.com/district19_official_2",
+    instagramHandle: "@district19_official_2",
     facebook: process.env.NEXT_PUBLIC_FACEBOOK_URL || undefined,
     facebookHandle: process.env.NEXT_PUBLIC_FACEBOOK_HANDLE || "District19",
     youtube: process.env.NEXT_PUBLIC_YOUTUBE_URL || undefined,

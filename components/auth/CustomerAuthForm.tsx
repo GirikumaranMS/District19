@@ -47,6 +47,7 @@ export interface CustomerAuthFormProps {
   isResetSuccess?: boolean;
   firstInputRef?: React.RefObject<HTMLInputElement>;
   onAuthenticated?: (user: UserProfile) => void;
+  onTabChange?: (tab: "login" | "register") => void;
   onErrorChange?: (msg: string) => void;
   onSuccessChange?: (msg: string) => void;
 }
@@ -59,6 +60,7 @@ export function CustomerAuthForm({
   isResetSuccess = false,
   firstInputRef,
   onAuthenticated,
+  onTabChange,
   onErrorChange,
   onSuccessChange,
 }: CustomerAuthFormProps) {
@@ -83,10 +85,11 @@ export function CustomerAuthForm({
 
   useEffect(() => {
     setTab(initialTab);
+    onTabChange?.(initialTab);
     setFieldErrors({});
     setNeeds2FA(false);
     setTwoFactorCode("");
-  }, [initialTab]);
+  }, [initialTab, onTabChange]);
 
   useEffect(() => {
     setNeedsEmailCompletion(oauthPendingEmailRequired);
@@ -156,7 +159,9 @@ export function CustomerAuthForm({
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       errs.email = "Enter a valid email address.";
     }
-    if (password.length < 8) errs.password = "Use at least 8 characters.";
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+      errs.password = "Use at least 8 characters with letters and numbers.";
+    }
     if (confirmPassword !== password) errs.confirmPassword = "Passwords do not match.";
     if (!acceptedTerms) errs.terms = "You must agree to the Terms & Conditions and Privacy Policy.";
     setFieldErrors(errs);
@@ -164,13 +169,17 @@ export function CustomerAuthForm({
 
     setSubmitting(true);
     setError("");
-    const res = await register(name.trim(), email.trim(), password);
-    setSubmitting(false);
-
-    if (res.success && res.user) {
-      onAuthenticated?.(res.user);
-    } else {
-      setError(res.message || "Could not create account.");
+    try {
+      const res = await register(name.trim(), email.trim(), password);
+      if (res.success && res.user) {
+        onAuthenticated?.(res.user);
+      } else {
+        setError(res.message || "We couldn't create your account right now. Please try again.");
+      }
+    } catch {
+      setError("Network issue: check your connection and try creating your account again.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -268,6 +277,7 @@ export function CustomerAuthForm({
           type="button"
           onClick={() => {
             setTab("login");
+            onTabChange?.("login");
             setError("");
             setFieldErrors({});
             setNeeds2FA(false);
@@ -282,6 +292,7 @@ export function CustomerAuthForm({
           type="button"
           onClick={() => {
             setTab("register");
+            onTabChange?.("register");
             setError("");
             setFieldErrors({});
             setNeeds2FA(false);

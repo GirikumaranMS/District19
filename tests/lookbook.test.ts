@@ -29,7 +29,7 @@ describe("Lookbook", () => {
     expect(html).toContain("/customize?color=olive");
     expect(html).toContain("/customize?color=rust");
     expect(html).toContain('href="/customize"');
-    expect(html).toContain("https://www.instagram.com/district19_official");
+    expect(html).toContain("https://www.instagram.com/district19_official_2");
     expect(html).toContain('rel="noopener noreferrer"');
     // no nested interactive buttons inside cards
     expect(html).not.toContain("<button");

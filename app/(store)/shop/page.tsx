@@ -7,6 +7,7 @@ import { ProductGrid } from "@/components/product/ProductGrid";
 import { ProductCardSkeleton } from "@/components/ui/Skeleton";
 import { FilterChip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
+import { SHOP_SIZE_FILTER_OPTIONS } from "@/config/sizes";
 
 const PRICE_RANGES = [
   { label: "All Prices", value: "all" },
@@ -62,7 +63,7 @@ function ShopContent() {
     { label: "Regular Fit", value: "regular-fit" },
   ];
 
-  const sizes = ["all", "XS", "S", "M", "L", "XL", "XXL"];
+  const sizes = SHOP_SIZE_FILTER_OPTIONS;
   const colors = [
     { name: "all", label: "All Colors" },
     { name: "Black", label: "Obsidian Black", hex: "#0A0A0A" },
@@ -341,7 +342,17 @@ function ShopContent() {
               ))}
             </div>
           ) : (
-            <ProductGrid products={products} columns={3} />
+            products.length === 0 && hasActiveFilters ? (
+              <div className="border border-[#222] bg-[#0E0E0E] px-6 py-12 text-center rounded-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-white">No products match these filters</h2>
+                <p className="mt-2 text-xs text-neutral-400">Try another size or clear the filters to see all products.</p>
+                <button onClick={resetFilters} className="mt-5 text-xs font-bold uppercase tracking-wider text-amber-400 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-sm px-2 py-1">
+                  Clear filters
+                </button>
+              </div>
+            ) : (
+              <ProductGrid products={products} columns={3} />
+            )
           )}
         </div>
       </div>

@@ -181,7 +181,7 @@ model ProductVariant {
   sku            String      @unique
   colorName      String
   colorHex       String
-  size           String      // XS, S, M, L, XL, XXL
+  size           String      // XXS, XS, S, M, L, XL, XXL, 3XL, 4XL, 5XL (availability is stored per variant)
   gsm            Int?        @default(240)
   price          Float
   compareAtPrice Float?
@@ -216,7 +216,7 @@ model BlankStock {
   garmentSlug        String   // e.g. "mens-oversized"
   colorName          String   // e.g. "Obsidian Black"
   colorHex           String   // e.g. "#111111"
-  size               String   // S, M, L, XL, XXL
+  size               String   // XXS, XS, S, M, L, XL, XXL, 3XL, 4XL, 5XL (availability is stored per stock row)
   gsm                Int      @default(240) // 240, 250
   onHand             Int      @default(0)
   reserved           Int      @default(0)

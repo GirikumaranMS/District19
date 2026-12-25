@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { withPriorPrices } from "@/lib/pricing-history";
+import { isProductSize } from "@/config/sizes";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,9 @@ export async function GET(req: Request) {
     const minPrice = rawMin !== undefined && Number.isFinite(rawMin) ? rawMin : undefined;
     const maxPrice = rawMax !== undefined && Number.isFinite(rawMax) ? rawMax : undefined;
     const size = searchParams.get("size");
+    if (size && !isProductSize(size)) {
+      return NextResponse.json({ message: "Unsupported product size." }, { status: 400 });
+    }
     const color = searchParams.get("color");
     const parsedLimit = searchParams.get("limit") ? parseInt(searchParams.get("limit")!, 10) : 24;
     const limit = Number.isFinite(parsedLimit) ? Math.min(100, Math.max(1, parsedLimit)) : 24;

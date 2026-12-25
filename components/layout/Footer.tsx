@@ -30,7 +30,6 @@ const PAYMENT_ASSET_META: Record<
 
 export function Footer() {
   const [liveConfig, setLiveConfig] = useState({
-    instagramUrl: siteConfig.social.instagram,
     freeShippingThreshold: siteConfig.shipping.freeShippingThreshold,
   });
 
@@ -41,7 +40,6 @@ export function Footer() {
         if (data.settings) {
           setLiveConfig((prev) => ({
             ...prev,
-            instagramUrl: data.settings.instagramUrl || prev.instagramUrl,
             freeShippingThreshold:
               typeof data.settings.freeShippingThreshold === "number"
                 ? data.settings.freeShippingThreshold
@@ -216,7 +214,7 @@ export function Footer() {
               <ul className="flex flex-col">
                 <li>
                   <a
-                    href={liveConfig.instagramUrl}
+                    href={siteConfig.social.instagram}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${siteConfig.name} on Instagram, opens in a new tab`}

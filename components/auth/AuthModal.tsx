@@ -45,12 +45,14 @@ export function AuthModal({
   onClose,
 }: AuthModalProps) {
   const [error, setError] = useState("");
+  const [activeMode, setActiveMode] = useState(initialMode);
   const panelRef = useRef<HTMLDivElement>(null);
   const firstInputRef = useRef<HTMLInputElement>(null);
   const touchStartYRef = useRef<number | null>(null);
 
   useEffect(() => {
     setError("");
+    setActiveMode(initialMode);
   }, [initialMode, isOpen]);
 
   // Autofocus first input, body scroll lock, Escape close, and Tab focus trap
@@ -104,7 +106,9 @@ export function AuthModal({
 
   if (!isOpen) return null;
 
-  const contextHeadline = TRIGGER_CONTEXT_MAP[triggerAction] || TRIGGER_CONTEXT_MAP.account;
+  const contextHeadline = activeMode === "register"
+    ? "Create your District19 account"
+    : TRIGGER_CONTEXT_MAP[triggerAction] || TRIGGER_CONTEXT_MAP.account;
   const currentReturnUrl =
     typeof window !== "undefined"
       ? `${window.location.pathname}${window.location.search}`
@@ -183,6 +187,7 @@ export function AuthModal({
           initialTab={initialMode}
           returnUrl={currentReturnUrl}
           firstInputRef={firstInputRef}
+          onTabChange={setActiveMode}
           onErrorChange={setError}
           onAuthenticated={() => onClose(true)}
         />
