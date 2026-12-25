@@ -11,7 +11,8 @@ model User {
   id                  String               @id @default(cuid())
   name                String
   email               String               @unique
-  passwordHash        String
+  emailVerified       Boolean              @default(false)
+  passwordHash        String?
   phone               String?
   role                String               @default("CUSTOMER") // SUPER_ADMIN, MANAGER, STAFF, CUSTOMER
   avatar              String?
@@ -24,6 +25,8 @@ model User {
   recoveryCodes       String?
   failedLoginAttempts Int                  @default(0)
   lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  lastLoginMethod     String?              // "password", "password_2fa", "google", "facebook"
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   addresses           Address[]
@@ -31,9 +34,46 @@ model User {
   reviews             Review[]
   cart                Cart?
   wishlist            Wishlist?
+  studioDrafts        StudioDraft[]
+  oauthAccounts       OAuthAccount[]
   notifications       Notification[]
   couponUsages        CouponUsage[]
   auditLogs           AuditLog[]
+  sessions            Session[]
+  stockMovements      StockMovement[]
+}
+
+model Session {
+  id           String    @id @default(cuid())
+  userId       String    @map("user_id")
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jti          String    @unique
+  userAgent    String?   @map("user_agent")
+  ipAddress    String?   @map("ip_address")
+  loginMethod  String    @default("password") @map("login_method")
+  lastActiveAt DateTime  @default(now()) @map("last_active_at")
+  expiresAt    DateTime  @map("expires_at")
+  revokedAt    DateTime? @map("revoked_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model OAuthAccount {
+  id                String   @id @default(cuid())
+  userId            String   @map("user_id")
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider          String   // "google" | "facebook"
+  providerAccountId String   @map("provider_account_id")
+  email             String?
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("oauth_accounts")
 }
 
 model Address {
@@ -52,6 +92,8 @@ model Address {
   type         String   @default("Home") // Home, Work, Other
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@index([userId])
 }
 
 model Category {
@@ -91,7 +133,7 @@ model Product {
   material         String?          @default("100% Heavyweight Premium Cotton (240 GSM)")
   fit              String?          @default("Oversized / Relaxed Streetwear Fit")
   careInstructions String?          @default("Machine wash cold with like colors. Tumble dry low. Do not iron directly on graphics.")
-  shippingInfo     String?          @default("Ships within 24–48 hours. Delivered across India in 3–7 business days.")
+  shippingInfo     String?          @default("Delivered across India in 7–10 business days.")
   price            Float
   compareAtPrice   Float?
   costPrice        Float?
@@ -113,6 +155,23 @@ model Product {
   reviews          Review[]
   cartItems        CartItem[]
   wishlistItems    WishlistItem[]
+  orderItems       OrderItem[]
+  priceHistory     PriceHistory[]
+
+  @@index([categoryId])
+  @@index([collectionId])
+  @@index([isPublished, createdAt])
+}
+
+model PriceHistory {
+  id            String   @id @default(cuid())
+  productId     String   @map("product_id")
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  price         Float
+  effectiveFrom DateTime @default(now()) @map("effective_from")
+
+  @@index([productId, effectiveFrom])
+  @@map("price_history")
 }
 
 model ProductVariant {
@@ -134,6 +193,9 @@ model ProductVariant {
   updatedAt      DateTime    @updatedAt
   cartItems      CartItem[]
   orderItems     OrderItem[]
+
+  @@index([productId, isActive])
+  @@index([stock])
 }
 
 model ProductImage {
@@ -181,18 +243,41 @@ model StockMovement {
   newStock      Int
   reason        String?
   userId        String?  // actor who triggered movement
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   createdAt     DateTime @default(now())
+
+  @@index([itemId, createdAt])
 }
 
 model PrintPricing {
   id             String   @id @default(cuid())
   placementKey   String   @unique // front_custom, chest, brand_logo, back_a4, back_a3, sleeve, collar
-  placementName  String   // "Front Custom (Included)", "Brand Logo", "Back A4", etc.
-  printTechnique String   @default("dtf") // dtf, puff_3d, screenprint, embroidery
+  placementName  String   // "Front Custom", "Chest Pocket", "Full Back", etc.
+  printTechnique String?  // optional specific method, e.g. "standard", "embroidery"
   isIncluded     Boolean  @default(false)
   price          Float    @default(0)
   isActive       Boolean  @default(true)
   updatedAt      DateTime @updatedAt
+}
+
+model BulkDiscountTier {
+  id              String   @id @default(cuid())
+  minQuantity     Int      @unique // e.g. 5, 20
+  discountPercent Float    // e.g. 10.0, 25.0
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model WebhookEvent {
+  id         String   @id @default(cuid())
+  eventId    String   @unique // Razorpay event ID or payment entity ID
+  source     String   @default("razorpay")
+  eventType  String?
+  payload    String?
+  processed  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 model Cart {
@@ -200,6 +285,7 @@ model Cart {
   userId    String?    @unique
   user      User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
   guestId   String?    @unique
+  mergedAt  DateTime?
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   items     CartItem[]
@@ -209,17 +295,31 @@ model CartItem {
   id               String          @id @default(cuid())
   cartId           String
   cart             Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  productId        String
-  product          Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId        String?
+  product          Product?        @relation(fields: [productId], references: [id], onDelete: Cascade)
   variantId        String?
   variant          ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productName      String?
+  slug             String?
+  color            String?
+  size             String?
+  gsm              Int?
+  imageUrl         String?
   quantity         Int             @default(1)
   price            Float
+  compareAtPrice   Float?
+  isCustom         Boolean         @default(false)
+  customDesignId   String?
+  customDesignJson String?
   customArtworkUrl String?
   customPlacements String?         // JSON stringified placements configuration
   customNotes      String?
+  priceSnapshotJson String?        @map("price_snapshot_json")
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
+
+  @@index([cartId])
+  @@index([productId])
 }
 
 model Wishlist {
@@ -227,6 +327,7 @@ model Wishlist {
   userId    String?        @unique
   user      User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
   guestId   String?        @unique
+  mergedAt  DateTime?
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
   items     WishlistItem[]
@@ -239,6 +340,8 @@ model WishlistItem {
   productId  String
   product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   createdAt  DateTime @default(now())
+
+  @@unique([wishlistId, productId])
 }
 
 model Order {
@@ -249,6 +352,7 @@ model Order {
   guestEmail           String?
   guestName            String?
   guestPhone           String?
+  loginMethod          String?                // "password", "password_2fa", "guest_otp", "guest"
   status               String                 @default("CONFIRMED") // PENDING, CONFIRMED, DESIGN_REVIEW, PRINTING, QUALITY_CHECK, PACKED, SHIPPED, OUT_FOR_DELIVERY, DELIVERED, CANCELLED, ON_HOLD
   subtotal             Float
   discount             Float                  @default(0)
@@ -273,6 +377,11 @@ model Order {
   couponUsages         CouponUsage[]
   events               OrderEvent[]
   customDesignRequests CustomDesignRequest[]
+
+  @@index([userId, createdAt])
+  @@index([guestEmail])
+  @@index([guestPhone])
+  @@index([status, createdAt])
 }
 
 model OrderItem {
@@ -280,20 +389,29 @@ model OrderItem {
   orderId          String
   order            Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId        String?
+  product          Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
   variantId        String?
   variant          ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
   productName      String
+  garmentSlug      String?         @map("garment_slug")
   color            String
   size             String
   gsm              Int?            @default(240)
+  weightLabel      String?         @map("weight_label")
+  weightDelta      Int?            @map("weight_delta")
   sku              String
   price            Float
   quantity         Int
   total            Float
   imageUrl         String?
-  customArtworkUrl String?
-  customPlacements String?         // JSON stringified placements
-  customNotes      String?
+  customArtworkUrl       String?
+  customPlacements       String? // JSON stringified placements
+  customNotes            String?
+  placementBreakdownJson String? @map("placement_breakdown_json")
+  priceSnapshotJson      String? @map("price_snapshot_json")
+
+  @@index([orderId])
+  @@index([productId])
 }
 
 model OrderEvent {
@@ -383,6 +501,9 @@ model CouponUsage {
   orderId  String
   order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   usedAt   DateTime @default(now())
+
+  @@index([couponId, userId])
+  @@index([orderId])
 }
 
 model Review {
@@ -403,6 +524,8 @@ model Review {
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
   images             ReviewImage[]
+
+  @@index([productId, isApproved])
 }
 
 model ReviewImage {
@@ -423,6 +546,8 @@ model Notification {
   isRead    Boolean  @default(false)
   link      String?
   createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
 }
 
 model NewsletterSubscriber {
@@ -552,6 +677,9 @@ model AuditLog {
   userAgent   String?
   createdAt   DateTime @default(now())
   user        User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([actorId, createdAt])
 }
 
 model RateLimitAttempt {
@@ -562,6 +690,9 @@ model RateLimitAttempt {
   firstAttemptAt DateTime  @default(now())
   lockedUntil    DateTime?
   updatedAt      DateTime  @updatedAt
+
+  @@index([lockedUntil])
+  @@index([firstAttemptAt])
 }
 
 model Announcement {
@@ -580,4 +711,41 @@ model StoreSetting {
   value       String
   description String?
   updatedAt   DateTime @updatedAt
+}
+
+model StudioDraft {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  draftKey    String   @default("active")
+  garmentSlug String
+  colorName   String
+  colorHex    String
+  size        String
+  designJson  String
+  previewUrl  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, draftKey])
+}
+
+model AuthPromptEvent {
+  id        String   @id @default(cuid())
+  trigger   String   // "add_to_cart", "wishlist", "checkout", "open_cart", "custom_studio_save"
+  outcome   String   // "prompted", "completed", "abandoned"
+  createdAt DateTime @default(now())
+}
+
+model OtpChallenge {
+  id         String    @id @default(cuid())
+  phoneHash  String
+  codeHash   String
+  purpose    String    @default("guest_checkout")
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phoneHash, purpose])
 }

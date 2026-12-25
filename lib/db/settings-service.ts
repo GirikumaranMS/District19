@@ -1,4 +1,6 @@
 import prisma from "@/lib/db/prisma";
+import { getPrimaryWeightBadgeText } from "@/config/garments";
+import { encryptSecret, decryptSecret } from "@/lib/security/encryption";
 
 export interface StoreSettingsData {
   // General Store Info
@@ -78,22 +80,22 @@ export interface StoreSettingsData {
 
 export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
   storeName: "DISTRICT19 STREETWEAR",
-  storeTagline: "Heavyweight 240-250 GSM Luxury Streetwear",
-  supportEmail: "support@district19.in",
-  supportPhone: "+91 99444 15849",
+  storeTagline: "Custom & Ready Streetwear",
+  supportEmail: "district19@gmail.com",
+  supportPhone: "+91 90033 60328",
   currencySymbol: "₹",
   currencyCode: "INR",
-  freeShippingThreshold: 999,
-  standardShippingFee: 99,
+  freeShippingThreshold: 500,
+  standardShippingFee: 200,
   codAvailable: true,
   codFee: 0,
   paymentGateway: "razorpay",
 
-  whatsappNumber: "+91 99444 15849",
-  whatsappBusinessId: "WABA_98240184712",
-  whatsappApiKey: "EAAQZBP29k...",
-  whatsappWebhookUrl: "https://district19.in/api/webhooks/whatsapp",
-  whatsappVerifyToken: "d19_secret_token_2026",
+  whatsappNumber: "+91 90033 60328",
+  whatsappBusinessId: "",
+  whatsappApiKey: "",
+  whatsappWebhookUrl: "",
+  whatsappVerifyToken: "",
   enableWhatsAppWidget: true,
   enableWhatsAppOrderAlerts: true,
   enableWhatsAppAbandonedCart: true,
@@ -103,30 +105,30 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
     "Hi {{customer_name}}, your District19 order #{{order_number}} is confirmed and being hand-packed!",
 
   mailProvider: "smtp",
-  smtpHost: "smtp.sendgrid.net",
-  smtpPort: 587,
-  smtpUser: "apikey",
-  smtpPassword: "SG.d19_production_key",
-  smtpSecure: true,
+  smtpHost: process.env.SMTP_HOST || "",
+  smtpPort: Number(process.env.SMTP_PORT || 587),
+  smtpUser: process.env.SMTP_USER || "",
+  smtpPassword: process.env.SMTP_PASS || "",
+  smtpSecure: Number(process.env.SMTP_PORT || 587) === 465,
   mailFromName: "DISTRICT19 STREETWEAR",
-  mailFromAddress: "orders@district19.in",
-  mailReplyTo: "support@district19.in",
+  mailFromAddress: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@district19.in",
+  mailReplyTo: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@district19.in",
   enableOrderConfirmationEmail: true,
   enableShippingEmail: true,
   enableWelcomeEmail: true,
 
   smsProvider: "fast2sms",
-  smsApiKey: "f2s_live_auth_token_98471",
+  smsApiKey: "",
   smsSenderId: "DIST19",
-  smsDltEntityId: "1701159827461928",
-  smsOtpTemplateId: "1707161829471829",
-  smsOrderTemplateId: "1707161829471900",
+  smsDltEntityId: "",
+  smsOtpTemplateId: "",
+  smsOrderTemplateId: "",
   enableSmsOtp: true,
   enableSmsOrderUpdates: true,
 
   enableAnnouncementMarquee: true,
   marqueeText:
-    "⚡ DROP 04: HEAVYWEIGHT 240 GSM LIVE · USE CODE 'D19CLUB' FOR FLAT ₹150 OFF · FREE SHIPPING ACROSS INDIA ON ORDERS OVER ₹999",
+    `⚡ DISTRICT19 OVERSIZED FIT · ${getPrimaryWeightBadgeText()} · FREE SHIPPING ACROSS INDIA ON ORDERS OVER ₹500`,
   marqueeSpeed: 130,
   enableExitIntentPopup: true,
   exitIntentDiscountCode: "WELCOME10",
@@ -136,20 +138,54 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
 
   instagramHandle: "@district19_official",
   instagramUrl: "https://instagram.com/district19_official",
-  instagramAccessToken: "IGQVJXQ1dF...",
+  instagramAccessToken: "",
   enableInstagramFeed: true,
   facebookUrl: "",
   youtubeUrl: "https://youtube.com/@district19streetwear",
   tiktokUrl: "https://tiktok.com/@district19",
   discordUrl: "",
   twitterUrl: "https://x.com/district19in",
-  metaPixelId: "984729182348123",
-  googleAnalyticsId: "G-D19STREET26",
-  googleTagManagerId: "GTM-D19PROD",
-  tiktokPixelId: "TT-D19COMMERCE",
+  metaPixelId: "",
+  googleAnalyticsId: "",
+  googleTagManagerId: "",
+  tiktokPixelId: "",
 };
 
 const SETTINGS_MASTER_KEY = "district19_store_settings_master";
+const SECRET_MASK = "••••••••";
+const SECRET_FIELDS: Array<keyof StoreSettingsData> = [
+  "whatsappApiKey",
+  "whatsappVerifyToken",
+  "smtpPassword",
+  "smsApiKey",
+  "instagramAccessToken",
+];
+
+function decryptSecretsInSettings(data: StoreSettingsData): StoreSettingsData {
+  const out = { ...data };
+  for (const key of SECRET_FIELDS) {
+    const val = out[key];
+    if (typeof val === "string" && val.length > 0) {
+      try {
+        (out as any)[key] = decryptSecret(val);
+      } catch {
+        (out as any)[key] = "";
+      }
+    }
+  }
+  return out;
+}
+
+export function maskSecretSettings(data: StoreSettingsData): StoreSettingsData {
+  const out = { ...data };
+  for (const key of SECRET_FIELDS) {
+    const val = out[key];
+    if (typeof val === "string" && val.length > 0) {
+      (out as any)[key] = SECRET_MASK;
+    }
+  }
+  return out;
+}
 
 /**
  * Retrieves all stored settings from database, merging with defaults
@@ -165,10 +201,10 @@ export async function getStoreSettings(): Promise<StoreSettingsData> {
     }
 
     const parsed = JSON.parse(record.value);
-    return {
+    return decryptSecretsInSettings({
       ...DEFAULT_STORE_SETTINGS,
       ...parsed,
-    };
+    });
   } catch (error) {
     console.error("Database getStoreSettings error, returning defaults:", error);
     return DEFAULT_STORE_SETTINGS;
@@ -176,31 +212,46 @@ export async function getStoreSettings(): Promise<StoreSettingsData> {
 }
 
 /**
- * Saves/Updates store settings in database with transactional upsert
+ * Saves/Updates store settings in database with transactional upsert & secret encryption
  */
 export async function saveStoreSettings(
   partial: Partial<StoreSettingsData>
 ): Promise<StoreSettingsData> {
   try {
     const current = await getStoreSettings();
-    const updated = {
+    const merged: StoreSettingsData = {
       ...current,
       ...partial,
     };
+
+    for (const key of SECRET_FIELDS) {
+      const incoming = partial[key];
+      if (incoming === SECRET_MASK) {
+        (merged as any)[key] = current[key] || "";
+      }
+    }
+
+    const toStore = { ...merged };
+    for (const key of SECRET_FIELDS) {
+      const val = toStore[key];
+      if (typeof val === "string" && val.length > 0 && val.split(":").length !== 3) {
+        (toStore as any)[key] = encryptSecret(val);
+      }
+    }
 
     await prisma.storeSetting.upsert({
       where: { key: SETTINGS_MASTER_KEY },
       create: {
         key: SETTINGS_MASTER_KEY,
-        value: JSON.stringify(updated),
+        value: JSON.stringify(toStore),
         description: "District19 Master Store & Integrations Configuration",
       },
       update: {
-        value: JSON.stringify(updated),
+        value: JSON.stringify(toStore),
       },
     });
 
-    return updated;
+    return merged;
   } catch (error) {
     console.error("Database saveStoreSettings error:", error);
     throw error;

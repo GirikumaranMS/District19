@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { requireStaff, requireManager } from "@/lib/auth/guards";
+import { requireStaff, requireManager, requireSuperAdmin } from "@/lib/auth/guards";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
 
@@ -83,6 +83,20 @@ export async function PUT(
         data: updateData,
       });
 
+      if (
+        body.price !== undefined &&
+        Number.isFinite(updated.price) &&
+        updated.price > 0 &&
+        Math.abs(updated.price - existingProduct.price) >= 0.005
+      ) {
+        await tx.priceHistory.create({
+          data: {
+            productId: id,
+            price: updated.price,
+          },
+        });
+      }
+
       // Images update
       if (Array.isArray(body.images) && body.images.length > 0) {
         await tx.productImage.deleteMany({ where: { productId: id } });
@@ -103,20 +117,37 @@ export async function PUT(
         }
       }
 
-      // Variants update
+      // Variants update or create
       if (Array.isArray(body.variants)) {
         for (const variant of body.variants) {
           if (variant.id) {
             await tx.productVariant.update({
               where: { id: variant.id },
               data: {
-                stock: variant.stock !== undefined ? parseInt(variant.stock, 10) : undefined,
+                stock: variant.stock !== undefined ? Math.max(0, parseInt(variant.stock, 10) || 0) : undefined,
                 price: variant.price !== undefined ? parseFloat(variant.price) : undefined,
                 compareAtPrice: variant.compareAtPrice !== undefined ? (variant.compareAtPrice ? parseFloat(variant.compareAtPrice) : null) : undefined,
                 size: variant.size || undefined,
                 colorName: variant.colorName || undefined,
                 colorHex: variant.colorHex || undefined,
                 isActive: variant.isActive !== undefined ? Boolean(variant.isActive) : undefined,
+              },
+            });
+          } else if (variant.size && variant.colorName) {
+            const newVarSku =
+              variant.sku ||
+              `${updated.sku}-${String(variant.colorName).substring(0, 3).toUpperCase()}-${variant.size}-${Math.floor(10 + Math.random() * 89)}`;
+            await tx.productVariant.create({
+              data: {
+                productId: id,
+                sku: newVarSku,
+                colorName: String(variant.colorName).trim(),
+                colorHex: String(variant.colorHex || "#0A0A0A").trim(),
+                size: String(variant.size).trim(),
+                price: variant.price !== undefined ? parseFloat(variant.price) : updated.price,
+                compareAtPrice: variant.compareAtPrice ? parseFloat(variant.compareAtPrice) : null,
+                stock: Math.max(0, parseInt(variant.stock ?? 20, 10) || 0),
+                isActive: variant.isActive !== undefined ? Boolean(variant.isActive) : true,
               },
             });
           }
@@ -135,7 +166,12 @@ export async function PUT(
       entity: "Product",
       entityId: id,
       beforeState: { name: existingProduct.name, price: existingProduct.price },
-      afterState: body,
+      afterState: {
+        name: result.name,
+        price: result.price,
+        isPublished: result.isPublished,
+        variantCount: Array.isArray(body.variants) ? body.variants.length : undefined,
+      },
       userAgent: req.headers.get("user-agent") || undefined,
     });
 
@@ -164,11 +200,15 @@ export async function DELETE(
     const csrf = validateCsrf(req);
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-    const auth = await requireManager(req);
+    // Permanent product deletion strictly requires SUPER_ADMIN
+    const auth = await requireSuperAdmin(req);
     if (auth.errorResponse) return auth.errorResponse;
 
     const { id } = params;
     const existing = await prisma.product.findUnique({ where: { id } });
+    if (!existing) {
+      return NextResponse.json({ message: "Product not found" }, { status: 404 });
+    }
 
     await prisma.product.delete({ where: { id } });
 

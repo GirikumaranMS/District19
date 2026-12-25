@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   compress: true,
   poweredByHeader: false,
   images: {
@@ -49,6 +50,11 @@ const nextConfig = {
         source: "/exchange",
         destination: "/",
         permanent: true,
+      },
+      {
+        source: "/custom-studio",
+        destination: "/customize",
+        permanent: false,
       },
     ];
   },

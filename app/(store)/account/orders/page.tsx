@@ -5,12 +5,16 @@ import Link from "next/link";
 import Image from "next/image";
 import { Package, Truck, CheckCircle2, ArrowRight, ExternalLink } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import siteConfig, { getWhatsAppLink } from "@/config/site";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 
 export default function AccountOrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
 
-  useEffect(() => {
+  const loadOrders = () => {
     fetch("/api/orders")
       .then((res) => res.json())
       .then((data) => {
@@ -18,7 +22,34 @@ export default function AccountOrdersPage() {
       })
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadOrders();
   }, []);
+
+  const handleCancelOrder = async (orderId: string, orderNumber: string) => {
+    if (!window.confirm(`Cancel Order #${orderNumber}?`)) return;
+    setCancellingId(orderId);
+    setActionError("");
+    try {
+      const res = await fetch(`/api/orders/${orderId}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-district19-client": "web" },
+        body: JSON.stringify({ reason: "Cancelled by customer from My Orders" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setActionError(data.message || "Could not cancel order.");
+      } else {
+        loadOrders();
+      }
+    } catch {
+      setActionError("Network error while cancelling order.");
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -30,6 +61,12 @@ export default function AccountOrdersPage() {
           Track fulfillment status, courier dispatch codes and invoices.
         </p>
       </div>
+
+      {actionError && (
+        <div className="p-3 bg-red-950/60 border border-red-800 text-red-400 text-xs font-mono">
+          {actionError}
+        </div>
+      )}
 
       {loading ? (
         <div className="py-12 text-center text-xs font-mono text-neutral-400">
@@ -81,27 +118,54 @@ export default function AccountOrdersPage() {
                     {formatCurrency(order.total)}
                   </span>
                   <a
-                    href={`https://api.whatsapp.com/send?phone=919876543210&text=${encodeURIComponent(
+                    href={getWhatsAppLink(
                       `Hi District19 Support! Please check the live status of my Order #${order.orderNumber} (Tracking: ${order.trackingNumber || "BD982710IN"}).`
-                    )}`}
+                    )}
                     target="_blank"
-                    rel="noreferrer"
-                    className="px-3 py-1.5 bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#25D366] text-[11px] font-mono font-bold uppercase tracking-wider transition-colors border border-[#25D366]/40 flex items-center gap-1.5 rounded"
+                    rel="noopener noreferrer"
+                    aria-label="Chat with District19 on WhatsApp, opens in a new tab"
+                    className="min-h-[44px] px-3 py-1.5 bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#25D366] text-[11px] font-mono font-bold uppercase tracking-wider transition-colors border border-[#25D366]/40 inline-flex items-center gap-1.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   >
-                    <span>📱 Track on WhatsApp</span>
+                    <WhatsAppIcon variant="solid" size={14} />
+                    <span>Track on WhatsApp</span>
                   </a>
+                  <Link
+                    href={`/track-order?order=${encodeURIComponent(order.orderNumber)}`}
+                    className="px-3 py-1.5 bg-[#1e1e1e] hover:bg-white hover:text-black text-white text-[11px] font-bold uppercase tracking-wider transition-colors border border-[#333] rounded"
+                  >
+                    Track Live
+                  </Link>
                   <Link
                     href={`/order-confirmation/${order.orderNumber}`}
                     className="px-3 py-1.5 bg-[#1e1e1e] hover:bg-white hover:text-black text-white text-[11px] font-bold uppercase tracking-wider transition-colors border border-[#333] rounded"
                   >
                     View Receipt
                   </Link>
+                  {["PENDING", "PROCESSING", "CONFIRMED"].includes(order.status) && (
+                    <button
+                      type="button"
+                      disabled={cancellingId === order.id}
+                      onClick={() => handleCancelOrder(order.id, order.orderNumber)}
+                      className="px-3 py-1.5 bg-red-950/40 hover:bg-red-900/60 text-red-300 text-[11px] font-bold uppercase tracking-wider transition-colors border border-red-800/70 rounded disabled:opacity-50"
+                    >
+                      {cancellingId === order.id ? "Cancelling..." : "Cancel Order"}
+                    </button>
+                  )}
                 </div>
               </div>
 
               {/* Items in Order */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                {order.items?.map((item: any) => (
+                {order.items?.map((item: any) => {
+                  let snap: any = null;
+                  if (item.priceSnapshotJson) {
+                    try {
+                      snap = JSON.parse(item.priceSnapshotJson);
+                    } catch {
+                      snap = null;
+                    }
+                  }
+                  return (
                   <div key={item.id} className="flex gap-3 p-2.5 bg-[#161616] border border-[#262626]">
                     <div className="relative w-14 aspect-[4/5] bg-neutral-900 overflow-hidden flex-shrink-0">
                       {item.imageUrl && (
@@ -119,14 +183,29 @@ export default function AccountOrdersPage() {
                         {item.productName}
                       </h5>
                       <p className="text-[10px] font-mono text-neutral-400">
-                        Size: {item.size} • Color: {item.color} • Qty: {item.quantity}
+                        Size: {item.size} • {item.gsm || snap?.gsm || 240} GSM{(item.weightLabel || snap?.weightLabel) ? ` (${item.weightLabel || snap?.weightLabel})` : ""} • Color: {item.color} • Qty: {item.quantity}
                       </p>
+                      {snap?.placements && (
+                        <p className="text-[10px] font-mono text-neutral-400 truncate mt-0.5">
+                          Base ₹{snap.basePrice}
+                          {(() => {
+                            const wd = Number(item.weightDelta ?? snap?.weightDelta ?? snap?.weightSurcharge ?? 0);
+                            if (wd === 0) return "";
+                            return wd < 0 ? ` · GSM -₹${Math.abs(wd)}` : ` · GSM +₹${wd}`;
+                          })()}
+                          {snap.placements
+                            .filter((pl: any) => pl.price > 0)
+                            .map((pl: any) => ` · ${pl.label} +₹${pl.price}`)
+                            .join("")}
+                        </p>
+                      )}
                       <span className="text-xs font-mono font-bold text-white block mt-1">
                         {formatCurrency(item.price * item.quantity)}
                       </span>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Shipment Tracking Strip */}

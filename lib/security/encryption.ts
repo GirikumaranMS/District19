@@ -1,8 +1,24 @@
 import crypto from "crypto";
 
-const rawKey = process.env.ENCRYPTION_KEY || process.env.JWT_SECRET || "district19-aes256-gcm-master-key-2026-safe-dev";
-// Derive a 32-byte (256-bit) key using SHA-256
-const ENCRYPTION_KEY = crypto.createHash("sha256").update(rawKey).digest();
+function getMasterEncryptionKey(): Buffer {
+  const isProduction = process.env.NODE_ENV === "production";
+  const explicitKey = process.env.ENCRYPTION_KEY;
+
+  if (isProduction) {
+    if (!explicitKey || explicitKey.trim().length < 32) {
+      throw new Error(
+        "FATAL SECURITY VIOLATION: ENCRYPTION_KEY environment variable (minimum 32 characters) is mandatory in production. Key derivation from JWT_SECRET or default fallback is strictly forbidden."
+      );
+    }
+    return crypto.createHash("sha256").update(explicitKey.trim()).digest();
+  }
+
+  // Non-production (dev/test): use ENCRYPTION_KEY if present, else distinct non-prod secret (never JWT_SECRET)
+  const devKey = explicitKey || "district19-aes256-gcm-master-key-2026-safe-dev-do-not-use-in-prod";
+  return crypto.createHash("sha256").update(devKey).digest();
+}
+
+const ENCRYPTION_KEY = getMasterEncryptionKey();
 
 /**
  * Encrypt a plaintext secret (such as a Base32 TOTP secret) with AES-256-GCM.

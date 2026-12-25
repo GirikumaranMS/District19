@@ -1,13 +1,41 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/store/auth-context";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Check, Lock, ShieldCheck, Eye, EyeOff, User } from "lucide-react";
+import {
+  Check,
+  Lock,
+  ShieldCheck,
+  Eye,
+  EyeOff,
+  User,
+  Link2,
+  Monitor,
+  MailCheck,
+  AlertCircle,
+} from "lucide-react";
+
+interface LinkedAccount {
+  id: string;
+  provider: "google" | "facebook";
+  email: string | null;
+  createdAt: string;
+}
+
+interface ActiveSessionInfo {
+  id: string;
+  userAgent: string;
+  ipAddress: string;
+  loginMethod: string;
+  lastActiveAt: string;
+  createdAt: string;
+  isCurrent: boolean;
+}
 
 export default function AccountProfilePage() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
 
   // Profile Details State
   const [name, setName] = useState(user?.name || "");
@@ -27,13 +55,112 @@ export default function AccountProfilePage() {
   const [passwordSuccess, setPasswordSuccess] = useState("");
   const [passwordError, setPasswordError] = useState("");
 
+  // Email Verification, Connected OAuth & Active Sessions State
+  const [emailVerified, setEmailVerified] = useState(Boolean(user?.emailVerified));
+  const [hasPassword, setHasPassword] = useState(true);
+  const [linkedAccounts, setLinkedAccounts] = useState<LinkedAccount[]>([]);
+  const [providersConfigured, setProvidersConfigured] = useState({ google: false, facebook: false });
+  const [sessions, setSessions] = useState<ActiveSessionInfo[]>([]);
+  const [securityNotice, setSecurityNotice] = useState("");
+  const [securityError, setSecurityError] = useState("");
+  const [isResendingVerify, setIsResendingVerify] = useState(false);
+
+  const loadSecurityData = useCallback(async () => {
+    try {
+      const [accRes, sessRes] = await Promise.all([
+        fetch("/api/auth/oauth/accounts"),
+        fetch("/api/auth/sessions"),
+      ]);
+      if (accRes.ok) {
+        const accData = await accRes.json();
+        setEmailVerified(Boolean(accData.emailVerified));
+        setHasPassword(Boolean(accData.hasPassword));
+        setLinkedAccounts(Array.isArray(accData.accounts) ? accData.accounts : []);
+        if (accData.providersConfigured) setProvidersConfigured(accData.providersConfigured);
+      }
+      if (sessRes.ok) {
+        const sessData = await sessRes.json();
+        setSessions(Array.isArray(sessData.sessions) ? sessData.sessions : []);
+      }
+    } catch {
+      /* ignore background security fetch errors */
+    }
+  }, []);
+
   useEffect(() => {
     if (user) {
       setName(user.name || "");
       setEmail(user.email || "");
       setPhone(user.phone || "");
+      setEmailVerified(Boolean(user.emailVerified));
+      void loadSecurityData();
     }
-  }, [user]);
+  }, [user, loadSecurityData]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("verified") === "1") {
+      setSecurityNotice("Email address verified successfully.");
+      void refreshUser?.();
+    } else if (params.get("verify_error")) {
+      setSecurityError(params.get("verify_error") || "Verification failed.");
+    }
+  }, [refreshUser]);
+
+  const handleResendVerification = async () => {
+    setIsResendingVerify(true);
+    setSecurityError("");
+    setSecurityNotice("");
+    try {
+      const res = await fetch("/api/auth/verify-email/resend", { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        setSecurityNotice(data.verifyUrl ? `Verification email dispatched. Dev link: ${data.verifyUrl}` : data.message);
+      } else {
+        setSecurityError(data.message || "Could not send verification email.");
+      }
+    } catch {
+      setSecurityError("Network error while resending verification.");
+    } finally {
+      setIsResendingVerify(false);
+    }
+  };
+
+  const handleUnlinkAccount = async (provider: "google" | "facebook") => {
+    setSecurityError("");
+    setSecurityNotice("");
+    try {
+      const res = await fetch(`/api/auth/oauth/accounts?provider=${provider}`, { method: "DELETE" });
+      const data = await res.json();
+      if (res.ok) {
+        setSecurityNotice(`Disconnected ${provider} account.`);
+        await loadSecurityData();
+      } else {
+        setSecurityError(data.message || "Could not disconnect provider.");
+      }
+    } catch {
+      setSecurityError("Network error disconnecting provider.");
+    }
+  };
+
+  const handleRevokeSession = async (idOrOthers: string) => {
+    setSecurityError("");
+    setSecurityNotice("");
+    const query = idOrOthers === "others" ? "scope=others" : `id=${encodeURIComponent(idOrOthers)}`;
+    try {
+      const res = await fetch(`/api/auth/sessions?${query}`, { method: "DELETE" });
+      const data = await res.json();
+      if (res.ok) {
+        setSecurityNotice(data.message || "Session signed out.");
+        await loadSecurityData();
+      } else {
+        setSecurityError(data.message || "Could not revoke session.");
+      }
+    } catch {
+      setSecurityError("Network error revoking session.");
+    }
+  };
 
   // Handle Profile Update
   const handleProfileSubmit = async (e: React.FormEvent) => {
@@ -74,8 +201,8 @@ export default function AccountProfilePage() {
       return;
     }
 
-    if (newPassword.length < 6) {
-      setPasswordError("New password must be at least 6 characters long.");
+    if (newPassword.length < 8) {
+      setPasswordError("New password must be at least 8 characters long.");
       return;
     }
 
@@ -162,7 +289,7 @@ export default function AccountProfilePage() {
             label="Phone Number"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="+91 98765 43210"
+            placeholder="+91 90033 60328"
             helperText="Used for automated courier dispatch and tracking updates via WhatsApp/SMS."
           />
 
@@ -237,7 +364,7 @@ export default function AccountProfilePage() {
           {/* New Password */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300">
-              New Password (min 6 characters)
+              New Password (min 8 characters)
             </label>
             <div className="relative">
               <Input
@@ -285,6 +412,168 @@ export default function AccountProfilePage() {
             </Button>
           </div>
         </form>
+      </div>
+
+      {/* ------------------------------------------------------------- */}
+      {/* SECTION 3: EMAIL VERIFICATION, CONNECTED SSO & ACTIVE DEVICES */}
+      {/* ------------------------------------------------------------- */}
+      <div className="space-y-6 pt-6 border-t border-[#222]">
+        <div className="border-b border-[#222] pb-4">
+          <div className="flex items-center gap-2">
+            <Link2 className="w-5 h-5 text-emerald-400" />
+            <h2 className="text-xl font-black uppercase tracking-tight text-white">
+              CONNECTED ACCOUNTS & SESSIONS
+            </h2>
+          </div>
+          <p className="text-xs text-neutral-400 font-mono mt-1">
+            Verify your email, manage linked Google/Facebook SSO accounts, and sign out active devices.
+          </p>
+        </div>
+
+        {securityNotice && (
+          <div className="p-3 bg-emerald-950/70 border border-emerald-800 text-emerald-300 text-xs font-mono break-all">
+            {securityNotice}
+          </div>
+        )}
+        {securityError && (
+          <div className="p-3 bg-red-950/60 border border-red-800 text-red-400 text-xs font-mono">
+            {securityError}
+          </div>
+        )}
+
+        {/* Email verification status */}
+        <div className="p-4 bg-[#141414] border border-[#242424] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            {emailVerified ? (
+              <MailCheck className="w-5 h-5 text-emerald-400 shrink-0" />
+            ) : (
+              <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
+            )}
+            <div>
+              <div className="text-xs font-bold uppercase text-white">
+                Email Verification: {emailVerified ? "Verified" : "Unverified"}
+              </div>
+              <div className="text-[11px] font-mono text-neutral-400">
+                {emailVerified
+                  ? "Your email ownership is confirmed."
+                  : "Confirm your email to claim any previous guest orders under this email."}
+              </div>
+            </div>
+          </div>
+          {!emailVerified && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleResendVerification}
+              isLoading={isResendingVerify}
+              className="text-[11px]"
+            >
+              RESEND VERIFICATION
+            </Button>
+          )}
+        </div>
+
+        {/* Linked SSO providers */}
+        <div className="space-y-3">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-300">
+            Social Sign-In Providers
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {(["google", "facebook"] as const).map((provider) => {
+              const linked = linkedAccounts.find((a) => a.provider === provider);
+              const configured = providersConfigured[provider];
+              const canUnlink =
+                hasPassword || linkedAccounts.filter((a) => a.provider !== provider).length > 0;
+              return (
+                <div
+                  key={provider}
+                  className="p-3.5 bg-[#141414] border border-[#242424] flex items-center justify-between gap-3"
+                >
+                  <div>
+                    <div className="text-xs font-bold uppercase text-white">{provider}</div>
+                    <div className="text-[11px] font-mono text-neutral-400 truncate max-w-[170px]">
+                      {linked ? linked.email || "Connected" : configured ? "Not connected" : "Not configured"}
+                    </div>
+                  </div>
+                  {linked ? (
+                    <button
+                      type="button"
+                      disabled={!canUnlink}
+                      onClick={() => handleUnlinkAccount(provider)}
+                      title={!canUnlink ? "Set a password before unlinking your last login method" : undefined}
+                      className="px-2.5 py-1 text-[11px] font-bold uppercase border border-red-800/70 text-red-400 hover:bg-red-950/30 disabled:opacity-40"
+                    >
+                      Disconnect
+                    </button>
+                  ) : configured ? (
+                    <a
+                      href={`/api/auth/oauth/${provider}?redirect=/account/profile`}
+                      className="px-2.5 py-1 text-[11px] font-bold uppercase border border-neutral-600 text-white hover:bg-white hover:text-black"
+                    >
+                      Connect
+                    </a>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Active sessions */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-2">
+              <Monitor className="w-4 h-4 text-neutral-400" />
+              <span>Active Sessions ({sessions.length})</span>
+            </h3>
+            {sessions.length > 1 && (
+              <button
+                type="button"
+                onClick={() => handleRevokeSession("others")}
+                className="text-[11px] font-mono underline text-neutral-400 hover:text-white"
+              >
+                Sign out all other devices
+              </button>
+            )}
+          </div>
+          <div className="space-y-2">
+            {sessions.length === 0 ? (
+              <p className="text-xs font-mono text-neutral-500">No tracked device sessions yet.</p>
+            ) : (
+              sessions.map((s) => (
+                <div
+                  key={s.id}
+                  className="p-3 bg-[#141414] border border-[#242424] flex items-center justify-between gap-3 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-bold text-white flex items-center gap-2">
+                      <span className="truncate max-w-[260px]">{s.userAgent}</span>
+                      {s.isCurrent && (
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 bg-emerald-950 text-emerald-300 border border-emerald-800">
+                          THIS DEVICE
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] font-mono text-neutral-400">
+                      IP: {s.ipAddress} · Method: {s.loginMethod} · Active:{" "}
+                      {new Date(s.lastActiveAt).toLocaleString()}
+                    </div>
+                  </div>
+                  {!s.isCurrent && (
+                    <button
+                      type="button"
+                      onClick={() => handleRevokeSession(s.id)}
+                      className="px-2.5 py-1 text-[11px] font-bold uppercase border border-neutral-700 text-neutral-300 hover:text-white hover:border-white shrink-0"
+                    >
+                      Sign Out
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

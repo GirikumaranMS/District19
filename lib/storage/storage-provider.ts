@@ -39,12 +39,23 @@ export class StorageProvider {
   ): Promise<UploadResult> {
     // 1. Sanitize filename & generate unique hash
     const ext = path.extname(originalFilename).toLowerCase() || ".png";
-    const baseName = path
-      .basename(originalFilename, ext)
-      .replace(/[^a-zA-Z0-9_-]/g, "_")
-      .slice(0, 40);
-    const uniqueSuffix = `${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
-    const targetFilename = `${baseName}_${uniqueSuffix}${ext}`;
+    let targetFilename: string;
+    if (/^[0-9a-f-]{36}\.[a-z0-9]+$/i.test(originalFilename)) {
+      targetFilename = originalFilename.toLowerCase();
+    } else {
+      const baseName = path
+        .basename(originalFilename, ext)
+        .replace(/[^a-zA-Z0-9_-]/g, "_")
+        .slice(0, 40);
+      const uniqueSuffix = `${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
+      targetFilename = `${baseName}_${uniqueSuffix}${ext}`;
+    }
+
+    if (this.provider === "s3") {
+      throw new Error(
+        "STORAGE_PROVIDER=s3 requires S3 SDK credentials & bucket adapter. Set STORAGE_PROVIDER=local or cloudinary."
+      );
+    }
 
     // Cloudinary Storage Adapter
     if (this.provider === "cloudinary") {
@@ -91,15 +102,26 @@ export class StorageProvider {
             provider: "cloudinary",
           };
         }
-        console.warn("Cloudinary upload failed, falling back to local:", data);
+        if (process.env.NODE_ENV === "production") {
+          throw new Error(data.error?.message || "Cloudinary upload failed in production");
+        }
+        console.warn("Cloudinary upload failed in dev, falling back to local:", data);
       } catch (err) {
-        console.error("Cloudinary upload error, falling back to local:", err);
+        if (process.env.NODE_ENV === "production") {
+          throw err;
+        }
+        console.error("Cloudinary upload error in dev, falling back to local:", err);
       }
     }
 
     // Default Local Disk Storage Adapter
-    // Saves to public/uploads/<subfolder>/<filename>
-    const uploadsDir = path.join(process.cwd(), "public", "uploads", subfolder);
+    // Saves customer artwork to protected directory (storage/uploads/custom-artwork)
+    // Saves public media to public/uploads/<subfolder>/<filename>
+    const isPrivate = subfolder === "custom-artwork";
+    const uploadsDir = isPrivate
+      ? path.join(process.cwd(), "storage", "uploads", subfolder)
+      : path.join(process.cwd(), "public", "uploads", subfolder);
+
     if (!fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }
@@ -107,7 +129,10 @@ export class StorageProvider {
     const filePath = path.join(uploadsDir, targetFilename);
     fs.writeFileSync(filePath, fileBuffer);
 
-    const publicUrl = `/uploads/${subfolder}/${targetFilename}`;
+    const publicUrl = isPrivate
+      ? `/api/artwork/${targetFilename}`
+      : `/uploads/${subfolder}/${targetFilename}`;
+
     return {
       url: publicUrl,
       filename: targetFilename,

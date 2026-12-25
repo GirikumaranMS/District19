@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
+import { withPriorPrices } from "@/lib/pricing-history";
 
 export const dynamic = "force-dynamic";
 
@@ -10,11 +11,14 @@ export async function GET(req: Request) {
     const categorySlug = searchParams.get("category");
     const collectionSlug = searchParams.get("collection");
     const sort = searchParams.get("sort") || "featured";
-    const minPrice = searchParams.get("minPrice") ? parseFloat(searchParams.get("minPrice")!) : undefined;
-    const maxPrice = searchParams.get("maxPrice") ? parseFloat(searchParams.get("maxPrice")!) : undefined;
+    const rawMin = searchParams.get("minPrice") ? parseFloat(searchParams.get("minPrice")!) : undefined;
+    const rawMax = searchParams.get("maxPrice") ? parseFloat(searchParams.get("maxPrice")!) : undefined;
+    const minPrice = rawMin !== undefined && Number.isFinite(rawMin) ? rawMin : undefined;
+    const maxPrice = rawMax !== undefined && Number.isFinite(rawMax) ? rawMax : undefined;
     const size = searchParams.get("size");
     const color = searchParams.get("color");
-    const limit = searchParams.get("limit") ? parseInt(searchParams.get("limit")!) : 24;
+    const parsedLimit = searchParams.get("limit") ? parseInt(searchParams.get("limit")!, 10) : 24;
+    const limit = Number.isFinite(parsedLimit) ? Math.min(100, Math.max(1, parsedLimit)) : 24;
     const isFeatured = searchParams.get("isFeatured") === "true" ? true : undefined;
     const isNew = searchParams.get("isNew") === "true" ? true : undefined;
     const isBestSeller = searchParams.get("isBestSeller") === "true" ? true : undefined;
@@ -22,14 +26,15 @@ export async function GET(req: Request) {
 
     const where: any = {
       isPublished: true,
+      ...(process.env.NODE_ENV === "production" ? { NOT: { tags: { contains: "demo" } } } : {}),
     };
 
     if (search) {
       where.OR = [
-        { name: { contains: search } },
-        { description: { contains: search } },
-        { tags: { contains: search } },
-        { sku: { contains: search } },
+        { name: { contains: search, mode: "insensitive" } },
+        { description: { contains: search, mode: "insensitive" } },
+        { tags: { contains: search, mode: "insensitive" } },
+        { sku: { contains: search, mode: "insensitive" } },
       ];
     }
 
@@ -56,7 +61,7 @@ export async function GET(req: Request) {
       where.variants = {
         some: {
           ...(size ? { size: { equals: size } } : {}),
-          ...(color ? { colorName: { contains: color } } : {}),
+          ...(color ? { colorName: { contains: color, mode: "insensitive" } } : {}),
           isActive: true,
         },
       };
@@ -92,13 +97,17 @@ export async function GET(req: Request) {
           where: { isApproved: true },
           select: { rating: true },
         },
+        priceHistory: {
+          orderBy: { effectiveFrom: "asc" },
+          select: { price: true, effectiveFrom: true },
+        },
       },
     });
 
     const totalCount = await prisma.product.count({ where });
 
     return NextResponse.json({
-      products,
+      products: withPriorPrices(products),
       totalCount,
       count: products.length,
     });

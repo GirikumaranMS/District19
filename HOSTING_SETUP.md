@@ -145,8 +145,4 @@ To test the application locally:
 - **Admin Dedicated Login**: [http://localhost:3000/admin/login](http://localhost:3000/admin/login) or [http://admin.localhost:3000/login](http://admin.localhost:3000/login)
 - **Admin Subdomain**: [http://admin.localhost:3000](http://admin.localhost:3000)
 - **Admin Direct Path**: [http://localhost:3000/admin](http://localhost:3000/admin)
-- **Default Admin Credentials**:
-  - Email: `admin@district19.in`
-  - Username: `admin`
-  - Password: `district19admin`
-  - Role: `SUPER_ADMIN`
+- **Admin Bootstrap**: Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before running `npm run prisma:seed` (role: `SUPER_ADMIN`).

@@ -1,16 +1,25 @@
 import { NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/db/prisma";
 import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
-
-const JWT_SECRET = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET || "district19-streetwear-super-secret-jwt-key-2026";
+import { verifyToken } from "@/lib/auth/jwt";
+import { checkEndpointRateLimit, getClientIp } from "@/lib/auth/rate-limiter";
+import { revokeAllUserSessions } from "@/lib/auth/session-server";
 
 export async function POST(req: Request) {
   try {
     const csrf = validateCsrf(req);
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
+
+    const clientIp = getClientIp(req);
+    const rate = await checkEndpointRateLimit(`reset_submit:${clientIp}`, 10, 15);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { message: "Too many reset attempts. Please try again shortly." },
+        { status: 429 }
+      );
+    }
 
     const body = await req.json();
     const { token, newPassword } = body;
@@ -29,11 +38,9 @@ export async function POST(req: Request) {
       );
     }
 
-    // Verify token
-    let payload: any;
-    try {
-      payload = jwt.verify(token, JWT_SECRET);
-    } catch (err: any) {
+    // Verify token via shared auth secret
+    const payload = verifyToken(token);
+    if (!payload) {
       return NextResponse.json(
         { message: "Reset link has expired or is invalid. Please request a new link." },
         { status: 400 }
@@ -51,8 +58,8 @@ export async function POST(req: Request) {
       where: { id: payload.userId },
     });
 
-    if (!user) {
-      return NextResponse.json({ message: "User account not found." }, { status: 404 });
+    if (!user || !user.isActive) {
+      return NextResponse.json({ message: "User account not found or deactivated." }, { status: 404 });
     }
 
     // Invalidate if tokenVersion changed since token was minted
@@ -74,6 +81,7 @@ export async function POST(req: Request) {
         tokenVersion: { increment: 1 },
       },
     });
+    await revokeAllUserSessions(user.id);
 
     await createAuditLog({
       actorId: user.id,

@@ -6,29 +6,29 @@ import { ArrowRight } from "lucide-react";
 export function CategoryBanners() {
   const categories = [
     {
-      title: "MEN'S OVERSIZED",
-      tagline: "240–250 GSM French Terry. Heavy boxy drape.",
+      title: "OVERSIZED TEES",
+      tagline: "Relaxed fit and dropped-shoulder drape.",
       buttonText: "SHOP OVERSIZED",
       link: "/category/oversized",
       image: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&auto=format&fit=crop&q=80",
     },
     {
-      title: "DTF GRAPHIC TEES",
-      tagline: "High-Definition multi-color transfer graphics.",
+      title: "GRAPHIC TEES",
+      tagline: "High-definition precision print graphics.",
       buttonText: "SHOP GRAPHICS",
       link: "/category/graphic-tees",
       image: "https://images.unsplash.com/photo-1618354691792-d1d42acfd860?w=800&auto=format&fit=crop&q=80",
     },
     {
-      title: "CUSTOM LAB (NO MOQ)",
-      tagline: "Design your company/brand logo. 1+ pcs.",
+      title: "CUSTOM STUDIO",
+      tagline: "Design your custom tee online.",
       buttonText: "CUSTOMIZE NOW",
       link: "/customize",
       image: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=800&auto=format&fit=crop&q=80",
     },
     {
-      title: "LIMITED MEN'S DROPS",
-      tagline: "Strictly numbered batches. No restocks.",
+      title: "LIMITED DROPS",
+      tagline: "Strictly numbered batches.",
       buttonText: "EXPLORE DROPS",
       link: "/category/limited-drops",
       image: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=800&auto=format&fit=crop&q=80",

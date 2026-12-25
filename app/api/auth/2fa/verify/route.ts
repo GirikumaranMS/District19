@@ -1,70 +1,85 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { requireAuth } from "@/lib/auth/guards";
+import { verifyPassword } from "@/lib/auth/jwt";
 import { verifyTotpCode, formatRecoveryCodesForStorage } from "@/lib/auth/totp";
 import { encryptSecret } from "@/lib/security/encryption";
 import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
-import { verifyToken, signToken, getAuthCookieOptions } from "@/lib/auth/jwt";
+import { getCookieValue, verifyOAuthCookieToken } from "@/lib/auth/oauth";
+
+const TWO_FACTOR_SETUP_COOKIE = "d19_2fa_setup";
 
 export async function POST(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const body = await req.json();
-  const { secret, token, recoveryCodes, setupToken } = body;
+  const auth = await requireAuth(req, "STAFF");
+  if (auth.errorResponse) return auth.errorResponse;
 
-  let targetUserId = "";
-  let targetEmail = "";
-  let targetRole = "";
-  let isMandatorySetupFlow = false;
+  const body = await req.json().catch(() => ({}));
+  const { token, password } = body as {
+    token?: string;
+    password?: string;
+  };
 
-  // 1. Check if verifying via setupToken (from login flow)
-  if (setupToken) {
-    const payload = verifyToken(setupToken);
-    if (payload?.userId && payload.role === "SUPER_ADMIN_PENDING_2FA") {
-      targetUserId = payload.userId;
-      targetEmail = payload.email;
-      targetRole = "SUPER_ADMIN";
-      isMandatorySetupFlow = true;
+  if (!token) {
+    return NextResponse.json(
+      { message: "6-digit verification code is required" },
+      { status: 400 }
+    );
+  }
+
+  const setupCookie = getCookieValue(req, TWO_FACTOR_SETUP_COOKIE);
+  const setupPayload = verifyOAuthCookieToken<{
+    userId: string;
+    secret: string;
+    recoveryCodes: string[];
+  }>(setupCookie);
+
+  if (!setupPayload || setupPayload.userId !== auth.user.userId || !setupPayload.secret) {
+    return NextResponse.json(
+      { message: "Two-factor setup session expired. Please restart 2FA setup." },
+      { status: 400 }
+    );
+  }
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: auth.user.userId },
+    select: { passwordHash: true, twoFactorEnabled: true },
+  });
+
+  if (!dbUser || dbUser.twoFactorEnabled) {
+    return NextResponse.json(
+      { message: "Two-factor authentication is already enabled on this account." },
+      { status: 409 }
+    );
+  }
+
+  if (dbUser.passwordHash && password) {
+    const validPass = await verifyPassword(password, dbUser.passwordHash);
+    if (!validPass) {
+      return NextResponse.json({ message: "Invalid current password." }, { status: 401 });
     }
   }
 
-  // 2. Otherwise require standard authenticated staff/admin session
-  if (!targetUserId) {
-    const auth = await requireAuth(req, "STAFF");
-    if (auth.errorResponse) return auth.errorResponse;
-    targetUserId = auth.user.userId;
-    targetEmail = auth.user.email;
-    targetRole = auth.user.role;
-  }
-
-  if (!secret || !token) {
-    return NextResponse.json(
-      { message: "Secret and 6-digit verification code are required" },
-      { status: 400 }
-    );
-  }
-
-  // Verify TOTP code (step 0 for initial activation)
-  const result = verifyTotpCode(secret, token, 0);
+  const result = verifyTotpCode(setupPayload.secret, token, 0);
   if (!result.isValid) {
     return NextResponse.json(
-      { message: result.reason || "Invalid verification code. Please check your authenticator app and try again." },
+      {
+        message:
+          result.reason ||
+          "Invalid verification code. Please check your authenticator app and try again.",
+      },
       { status: 400 }
     );
   }
 
-  // Encrypt secret with AES-256-GCM before database storage
-  const encryptedSecret = encryptSecret(secret);
-
-  // Hash backup recovery codes before database storage
-  const storedRecoveryJson = recoveryCodes && Array.isArray(recoveryCodes)
-    ? formatRecoveryCodesForStorage(recoveryCodes)
-    : null;
+  const encryptedSecret = encryptSecret(setupPayload.secret);
+  const storedRecoveryJson = formatRecoveryCodesForStorage(setupPayload.recoveryCodes);
 
   await prisma.user.update({
-    where: { id: targetUserId },
+    where: { id: auth.user.userId },
     data: {
       twoFactorEnabled: true,
       twoFactorSecret: encryptedSecret,
@@ -74,12 +89,12 @@ export async function POST(req: Request) {
   });
 
   await createAuditLog({
-    actorId: targetUserId,
-    actorEmail: targetEmail,
-    actorRole: targetRole,
+    actorId: auth.user.userId,
+    actorEmail: auth.user.email,
+    actorRole: auth.user.role,
     action: "UPDATE",
     entity: "User",
-    entityId: targetUserId,
+    entityId: auth.user.userId,
     afterState: { twoFactorEnabled: true, recoveryCodesConfigured: true },
     userAgent: req.headers.get("user-agent") || undefined,
   });
@@ -88,21 +103,6 @@ export async function POST(req: Request) {
     success: true,
     message: "Two-factor authentication enabled successfully.",
   });
-
-  // If in mandatory setup flow for SUPER_ADMIN, issue the active admin session cookie immediately
-  if (isMandatorySetupFlow) {
-    const sessionToken = signToken(
-      {
-        userId: targetUserId,
-        email: targetEmail,
-        name: targetEmail,
-        role: "SUPER_ADMIN",
-      },
-      "8h"
-    );
-    const cookieOptions = getAuthCookieOptions(8 * 60 * 60);
-    response.cookies.set("d19_token", sessionToken, cookieOptions);
-  }
-
+  response.cookies.delete(TWO_FACTOR_SETUP_COOKIE);
   return response;
 }

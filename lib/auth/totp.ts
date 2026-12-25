@@ -116,18 +116,20 @@ export function verifyTotpCode(
   lastUsedStep: number = 0,
   window: number = 1
 ): TotpVerificationResult {
-  if (!secret || !token || token.trim().length !== 6) {
+  const cleanToken = typeof token === "string" ? token.trim() : "";
+  if (!secret || !cleanToken || Buffer.byteLength(cleanToken, "utf8") !== 6 || !/^\d{6}$/.test(cleanToken)) {
     return { isValid: false, reason: "Code must be exactly 6 digits." };
   }
 
-  const cleanToken = token.trim();
   const currentStep = Math.floor(Date.now() / 1000 / 30);
+  const tokenBuf = Buffer.from(cleanToken, "utf8");
 
   for (let offset = -window; offset <= window; offset++) {
     const candidateStep = currentStep + offset;
     const candidate = getHotpCode(secret, candidateStep);
+    const candBuf = Buffer.from(candidate, "utf8");
 
-    if (crypto.timingSafeEqual(Buffer.from(candidate), Buffer.from(cleanToken))) {
+    if (candBuf.length === tokenBuf.length && crypto.timingSafeEqual(candBuf, tokenBuf)) {
       // Anti-Replay check: if the step is <= lastUsedStep, reject
       if (candidateStep <= lastUsedStep) {
         return {

@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/db/prisma";
 import { requireStaff, requireManager } from "@/lib/auth/guards";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
+
+const updateStockSchema = z.object({
+  variantId: z.string().min(1, "Variant ID is required"),
+  stock: z.coerce.number().int().min(0, "Stock cannot be negative").max(1_000_000),
+  reason: z.string().trim().max(200).optional(),
+});
 
 export async function GET(req: Request) {
   try {
@@ -27,24 +34,51 @@ export async function PUT(req: Request) {
     const csrf = validateCsrf(req);
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-    // Stock adjustment requires MANAGER or above
     const auth = await requireManager(req);
     if (auth.errorResponse) return auth.errorResponse;
 
-    const { variantId, stock } = await req.json();
-
-    if (!variantId || stock === undefined) {
-      return NextResponse.json({ message: "Variant ID and stock amount are required" }, { status: 400 });
+    const parsed = updateStockSchema.safeParse(await req.json().catch(() => ({})));
+    if (!parsed.success) {
+      return NextResponse.json(
+        { message: parsed.error.issues[0]?.message || "Invalid inventory update payload" },
+        { status: 400 }
+      );
     }
 
+    const { variantId, stock: newStock, reason } = parsed.data;
     const previousVariant = await prisma.productVariant.findUnique({
       where: { id: variantId },
+      include: { product: { select: { name: true } } },
     });
 
-    const newStock = parseInt(stock, 10);
-    const updated = await prisma.productVariant.update({
-      where: { id: variantId },
-      data: { stock: newStock },
+    if (!previousVariant) {
+      return NextResponse.json({ message: "Variant not found" }, { status: 404 });
+    }
+
+    const delta = newStock - previousVariant.stock;
+    const updated = await prisma.$transaction(async (tx) => {
+      const varRow = await tx.productVariant.update({
+        where: { id: variantId },
+        data: { stock: newStock },
+      });
+
+      if (delta !== 0) {
+        await tx.stockMovement.create({
+          data: {
+            itemType: "READY_PRODUCT",
+            itemId: variantId,
+            itemName: `${previousVariant.product?.name || previousVariant.sku} (${previousVariant.size})`,
+            type: "MANUAL_ADJUSTMENT",
+            quantity: delta,
+            previousStock: previousVariant.stock,
+            newStock,
+            reason: reason || "Manual stock update in Admin",
+            userId: auth.user.userId,
+          },
+        });
+      }
+
+      return varRow;
     });
 
     await createAuditLog({
@@ -54,7 +88,7 @@ export async function PUT(req: Request) {
       action: "UPDATE",
       entity: "Stock",
       entityId: variantId,
-      beforeState: { stock: previousVariant?.stock },
+      beforeState: { stock: previousVariant.stock },
       afterState: { stock: newStock },
       userAgent: req.headers.get("user-agent") || undefined,
     });
@@ -63,4 +97,8 @@ export async function PUT(req: Request) {
   } catch (error: any) {
     return NextResponse.json({ message: error.message || "Failed to update stock" }, { status: 500 });
   }
+}
+
+export async function POST(req: Request) {
+  return PUT(req);
 }

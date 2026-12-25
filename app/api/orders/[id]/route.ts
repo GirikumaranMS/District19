@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { verifyToken, isStaffOrAbove } from "@/lib/auth/jwt";
+import { isStaffOrAbove } from "@/lib/auth/jwt";
+import { getActiveSessionUser } from "@/lib/auth/session-server";
+import { normalizePhoneDigits } from "@/lib/auth/claim-guest-orders";
+import { checkEndpointRateLimit, getClientIp } from "@/lib/auth/rate-limiter";
 
 export async function GET(
   req: Request,
@@ -8,6 +11,14 @@ export async function GET(
 ) {
   try {
     const { id } = params;
+    const ip = getClientIp(req);
+    const rate = await checkEndpointRateLimit(`order-by-id:ip:${ip}`, 30, 10);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { message: "Too many order lookup attempts. Please wait." },
+        { status: 429 }
+      );
+    }
 
     const order = await prisma.order.findFirst({
       where: {
@@ -17,6 +28,7 @@ export async function GET(
         items: true,
         payment: true,
         shipment: true,
+        events: { orderBy: { createdAt: "asc" } },
       },
     });
 
@@ -24,35 +36,42 @@ export async function GET(
       return NextResponse.json({ message: "Order not found" }, { status: 404 });
     }
 
-    // IDOR Protection: Extract session token if present
-    const cookieHeader = req.headers.get("cookie") || "";
-    const cookieMatch = cookieHeader.match(/d19_token=([^;]+)/);
-    const token = cookieMatch ? decodeURIComponent(cookieMatch[1]) : req.headers.get("authorization")?.replace("Bearer ", "");
-    const session = token ? verifyToken(token) : null;
+    const activeUser = await getActiveSessionUser(req);
 
     // 1. Staff and above can view any order
-    if (session && isStaffOrAbove(session.role)) {
+    if (activeUser && isStaffOrAbove(activeUser.role)) {
       return NextResponse.json({ order });
     }
 
     // 2. Authenticated customer can view ONLY their own orders
-    if (session && session.userId) {
-      if (order.userId === session.userId || order.guestEmail?.toLowerCase() === session.email?.toLowerCase()) {
+    if (activeUser) {
+      if (
+        order.userId === activeUser.id ||
+        order.guestEmail?.toLowerCase() === activeUser.email.toLowerCase()
+      ) {
         return NextResponse.json({ order });
       }
       return NextResponse.json(
-        { error: "Forbidden: You do not have permission to view this customer order.", code: "IDOR_FORBIDDEN" },
+        {
+          error: "Forbidden: You do not have permission to view this customer order.",
+          code: "IDOR_FORBIDDEN",
+        },
         { status: 403 }
       );
     }
 
-    // 3. Guest lookup: requires matching email or phone parameter as proof of ownership
+    // 3. Guest lookup: requires exact matching email or exact 10-digit normalized phone
     const url = new URL(req.url);
     const verifyEmail = url.searchParams.get("email")?.toLowerCase().trim();
-    const verifyPhone = url.searchParams.get("phone")?.replace(/[^0-9]/g, "");
+    const verifyPhoneDigits = normalizePhoneDigits(url.searchParams.get("phone"));
+    const orderPhoneDigits = normalizePhoneDigits(order.guestPhone);
 
-    const matchesEmail = verifyEmail && order.guestEmail?.toLowerCase() === verifyEmail;
-    const matchesPhone = verifyPhone && order.guestPhone?.replace(/[^0-9]/g, "").includes(verifyPhone);
+    const matchesEmail = Boolean(verifyEmail && order.guestEmail?.toLowerCase() === verifyEmail);
+    const matchesPhone = Boolean(
+      verifyPhoneDigits.length === 10 &&
+        orderPhoneDigits.length === 10 &&
+        orderPhoneDigits === verifyPhoneDigits
+    );
 
     if (matchesEmail || matchesPhone) {
       return NextResponse.json({ order });
@@ -60,12 +79,13 @@ export async function GET(
 
     return NextResponse.json(
       {
-        error: "Forbidden: Authentication or guest verification parameter required to view this order.",
+        error:
+          "Forbidden: Authentication or guest verification parameter required to view this order.",
         code: "IDOR_FORBIDDEN",
       },
       { status: 403 }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error fetching order:", error);
     return NextResponse.json({ message: "Failed to fetch order" }, { status: 500 });
   }

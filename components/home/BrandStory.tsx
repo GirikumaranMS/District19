@@ -15,10 +15,10 @@ interface BrandStoryProps {
 
 export function BrandStory({ data }: BrandStoryProps) {
   const title = data?.title || "WEAR YOUR IDENTITY.";
-  const subtitle = data?.subtitle || "MEN'S STREETWEAR PHILOSOPHY";
+  const subtitle = data?.subtitle || "STREETWEAR PHILOSOPHY";
   const content =
     data?.content ||
-    "District19 is dedicated exclusively to men's streetwear culture. We engineer heavyweight oversized tees crafted from premium 240–250 GSM French Terry fabric with ultra-dense structure, drop-shoulder drape, and high-definition DTF (Direct-to-Film) graphics. Whether choosing from our numbered limited drops or designing custom tees with zero minimum order quantity (No MOQ), your clothes speak your identity.";
+    "District19 is dedicated to streetwear culture. We produce relaxed oversized pieces available in multiple fabric weights with comfortable structure, dropped-shoulder drape, and precision direct graphics. Whether choosing from our ready drops or configuring your own custom design, your fit speaks your story.";
   const imageUrl =
     data?.imageUrl ||
     "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=1200&auto=format&fit=crop&q=85";
@@ -32,7 +32,7 @@ export function BrandStory({ data }: BrandStoryProps) {
             <div className="relative aspect-[4/5] w-full bg-[#141414] border border-[#262626] overflow-hidden">
               <Image
                 src={imageUrl}
-                alt="District19 Men's Streetwear Identity"
+                alt="District19 Streetwear Identity"
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-cover brightness-90"
@@ -44,7 +44,7 @@ export function BrandStory({ data }: BrandStoryProps) {
                 DISTRICT LAB
               </span>
               <p className="text-xs text-neutral-200 mt-1 font-bold uppercase">
-                240–250 GSM French Terry • DTF Transfers • PAN India Express
+                Multiple Weights • Direct Prints • PAN India Express
               </p>
             </div>
           </div>
@@ -66,19 +66,19 @@ export function BrandStory({ data }: BrandStoryProps) {
             <div className="space-y-3 pt-2 text-xs font-mono text-neutral-400">
               <div className="flex items-center gap-3">
                 <span className="w-2 h-2 bg-white rounded-full" />
-                <span>240–250 GSM French Terry Knit — Dense Structured Drape</span>
+                <span>Multiple Fabric Weights — Structured Drape</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="w-2 h-2 bg-white rounded-full" />
-                <span>High-Definition DTF Printing & Tactile 3D Puff Inks</span>
+                <span>Precision Direct Printing & Clean Finishes</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="w-2 h-2 bg-white rounded-full" />
-                <span>Custom Team & Brand Designs with Zero Minimum (No MOQ)</span>
+                <span>Custom Printing & Ready Streetwear Drops</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="w-2 h-2 bg-white rounded-full" />
-                <span>Fast Express PAN India Delivery Across All PIN Codes</span>
+                <span>Express PAN India Delivery Across PIN Codes</span>
               </div>
             </div>
 

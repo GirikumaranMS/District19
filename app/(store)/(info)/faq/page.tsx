@@ -2,47 +2,47 @@
 
 import React, { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import siteConfig from "@/config/site";
 
 export default function FAQPage() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const faqs = [
     {
-      q: "What makes District19 Men's T-shirts 240–250 GSM French Terry so special?",
-      a: "Our signature oversized tees are crafted from 100% loopback French Terry combed cotton at an ultra-dense 240–250 GSM (grams per square meter). Unlike standard flimsy 140–160 GSM tees, this heavyweight luxury knit delivers structured architectural drape, zero cling, extreme durability, and stays fresh through countless washes.",
+      q: "What makes District19 garments and cotton knits distinctive?",
+      a: "Our custom tees, hoodies, and sweatshirts are available in multiple fabric weights (GSM) so you can choose a lighter breathable feel or a denser, structured drape with dropped shoulders and durable ribbed necklines.",
     },
     {
-      q: "Are all District19 designs strictly for Men?",
-      a: "Yes. District19 is an exclusive Men's Oversized Streetwear label. Our proportions, dropped-shoulder measurements, sleeve lengths, and neck ribs are engineered precisely for men's streetwear aesthetics.",
+      q: "How does the Custom T-Shirt Studio work?",
+      a: "Our Custom Studio allows you to select a garment silhouette, choose your color, pick your print placement, and upload your high-resolution artwork. Each order is custom printed and quality inspected before dispatch.",
     },
     {
-      q: "How does the Custom T-Shirt Studio work and is there an MOQ?",
-      a: "Our Custom Studio operates with absolutely NO MOQ (No Minimum Order Quantity). You can customize a single 1-piece 240–250 GSM French Terry tee with your custom artwork, company logo, text, or graphic presets. Bulk tier discounts automatically apply up to 40% for 50+ pieces.",
+      q: "What printing methods are used?",
+      a: "We utilize precision direct digital printing that transfers high-definition, vibrant graphics into the cotton fibers. The print is flexible, stretchable, and engineered to resist peeling or fading through regular laundering.",
     },
     {
-      q: "What is DTF (Direct-to-Film) printing and why is it superior?",
-      a: "DTF (Direct-to-Film) is a cutting-edge digital printing technology that transfers ultra-high-definition, full-color designs with photographic detail and vibrant tones directly into the cotton fibers. It creates a soft, stretchable, breathable finish that will not crack, peel, or fade even after 50+ wash cycles.",
+      q: "How should I choose my size for a streetwear fit?",
+      a: "All District19 tees feature an intentional dropped-shoulder boxy cut. Order your true standard size for a relaxed streetwear silhouette. If you prefer a closer regular fit, consider ordering one size down.",
     },
     {
-      q: "How should I choose my size for an oversized fit?",
-      a: "All District19 tees feature an intentional dropped-shoulder boxy cut. Order your true standard t-shirt size to achieve the relaxed streetwear drape shown on our models. If you prefer a closer regular fit, order one size down.",
-    },
-    {
-      q: "Do you deliver PAN India and how fast is shipping?",
-      a: "We provide PAN India Shipping across all 19,000+ Indian PIN codes using premium express couriers (Bluedart Express, Delhivery). Orders are dispatched within 24–48 hours. Metro cities arrive in 2–3 days; other regions in 3–5 days.",
+      q: "Do you deliver PAN India and what are the shipping timelines?",
+      a: `We deliver across India with reliable courier partners. ${siteConfig.shipping.dispatchLabel} (${siteConfig.shipping.minDays}–${siteConfig.shipping.maxDays} business days depending on destination PIN code).`,
     },
     {
       q: "Is shipping free?",
-      a: "Yes! Free Express Delivery is automatically applied at checkout for all orders over ₹999. For orders below ₹999, a nominal ₹99 shipping fee applies.",
+      a: `Yes! Free delivery is automatically applied at checkout for all orders of ₹${siteConfig.shipping.freeShippingThreshold} or more. For orders below ₹${siteConfig.shipping.freeShippingThreshold}, a delivery fee of ₹${siteConfig.shipping.flatShippingFee} applies.`,
     },
     {
       q: "Can I order or chat directly on WhatsApp?",
-      a: "Absolutely! Click our floating WhatsApp widget or the 'INQUIRE / ORDER ON WHATSAPP' button on any product or custom design to instantly chat with our styling and production team.",
+      a: "Absolutely! Click our floating WhatsApp widget or the contact links on any custom design to instantly chat with our team regarding custom requirements or order queries.",
     },
-
     {
-      q: "How do I care for 240–250 GSM French Terry & DTF prints?",
-      a: "Machine wash cold inside out with like colors using mild liquid detergent. Line dry in the shade. Do not iron directly on DTF graphics or puff prints — iron on reverse on low heat.",
+      q: "What is your return and cancellation policy?",
+      a: "Because all District19 items are produced to order, orders cannot be cancelled once in production and returns or size exchanges are not accepted. If your order arrives damaged, defective or with a printing error, contact us on WhatsApp +91 90033 60328 or district19@gmail.com with photos and your order ID, and we will review it.",
+    },
+    {
+      q: "How do I care for my printed tees?",
+      a: "Machine wash cold inside out with like colors using mild detergent. Line dry in the shade. Do not iron directly on printed graphics — iron on reverse on low heat.",
     },
   ];
 

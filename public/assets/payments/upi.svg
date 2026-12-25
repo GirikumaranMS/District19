@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="20" viewBox="0 0 64 20" role="img" aria-label="UPI Unified Payments Interface">
+  <text x="7" y="15" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="900" font-style="italic" fill="#1F2937">UPI</text>
+  <polygon points="40,3.5 49,10 40,16.5" fill="#F97316"/>
+  <polygon points="46,3.5 55,10 46,16.5" fill="#16A34A"/>
+</svg>

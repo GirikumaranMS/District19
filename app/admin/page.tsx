@@ -12,7 +12,6 @@ import {
   TrendingUp,
   ChevronRight,
   Truck,
-  MessageCircle,
   CreditCard,
   CheckCircle2,
   RefreshCw,
@@ -22,36 +21,90 @@ import {
   Activity,
   Layers,
   Inbox,
+  Zap,
+  MessageSquare,
+  ShoppingBag,
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { useAdminTheme } from "@/lib/store/admin-theme-context";
-import siteConfig from "@/config/site";
+import siteConfig, { getWhatsAppLink } from "@/config/site";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+
+type DashboardRange = "today" | "7d" | "30d" | "90d";
+type SimulationKind = "order" | "custom_order" | "abandoned_cart" | "message";
 
 export default function AdminDashboardPage() {
   const { isLight } = useAdminTheme();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [timeRange, setTimeRange] = useState<"today" | "7d" | "30d" | "90d">("7d");
+  const [timeRange, setTimeRange] = useState<DashboardRange>("7d");
+  const [livePolling, setLivePolling] = useState(true);
+  const [simType, setSimType] = useState<SimulationKind>("order");
+  const [isSimulating, setIsSimulating] = useState(false);
+  const [simFeedback, setSimFeedback] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
-  const fetchDashboardData = () => {
-    setIsRefreshing(true);
-    fetch("/api/admin/analytics")
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to load analytics");
-        return res.json();
-      })
-      .then((d) => setData(d))
-      .catch((err) => console.error("Admin dashboard fetch error:", err))
-      .finally(() => {
-        setLoading(false);
-        setIsRefreshing(false);
-      });
-  };
+  const fetchDashboardData = React.useCallback(
+    (range: DashboardRange = timeRange, silent = false) => {
+      if (!silent) setIsRefreshing(true);
+      fetch(`/api/admin/analytics?range=${range}`, { cache: "no-store" })
+        .then((res) => {
+          if (!res.ok) throw new Error("Failed to load analytics");
+          return res.json();
+        })
+        .then((d) => {
+          setData(d);
+          setLastSyncedAt(new Date().toLocaleTimeString("en-IN", { hour12: false }));
+        })
+        .catch((err) => console.error("Admin dashboard fetch error:", err))
+        .finally(() => {
+          setLoading(false);
+          setIsRefreshing(false);
+        });
+    },
+    [timeRange]
+  );
 
   useEffect(() => {
-    fetchDashboardData();
-  }, []);
+    fetchDashboardData(timeRange);
+  }, [timeRange, fetchDashboardData]);
+
+  useEffect(() => {
+    if (!livePolling) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetchDashboardData(timeRange, true);
+      }
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [livePolling, timeRange, fetchDashboardData]);
+
+  const handleSimulateLiveEvent = async () => {
+    setIsSimulating(true);
+    setSimFeedback(null);
+    try {
+      const res = await fetch("/api/admin/demo/simulate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-district19-client": "admin",
+        },
+        body: JSON.stringify({ type: simType }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setSimFeedback(json.message || "Simulation unavailable");
+        return;
+      }
+      setSimFeedback(json.summary || "Live event injected.");
+      fetchDashboardData(timeRange, false);
+    } catch {
+      setSimFeedback("Failed to simulate event.");
+    } finally {
+      setIsSimulating(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -107,6 +160,25 @@ export default function AdminDashboardPage() {
   const paymentBreakdown: Array<{ provider: string; count: number; total: number; pct: number }> =
     data?.paymentBreakdown || [];
 
+  const rangeTitle =
+    timeRange === "today"
+      ? "Today"
+      : timeRange === "7d"
+      ? "7-Day"
+      : timeRange === "30d"
+      ? "30-Day"
+      : "90-Day";
+
+  const liveActivity: Array<{
+    id: string;
+    kind: "ORDER" | "STOCK" | "MESSAGE";
+    title: string;
+    subtitle: string;
+    status: string;
+    timestamp: string;
+    href: string;
+  }> = data?.liveActivity || [];
+
   const recentOrders: Array<any> = data?.recentOrders || [];
 
   return (
@@ -145,11 +217,31 @@ export default function AdminDashboardPage() {
           </p>
         </div>
 
-        {/* Date Filters & Quick Actions */}
+        {/* Date Filters, Live Telemetry & Quick Actions */}
         <div className="flex flex-wrap items-center gap-2.5">
+          {/* Live Telemetry Toggle */}
+          <button
+            type="button"
+            onClick={() => setLivePolling((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 border text-[11px] font-mono font-bold uppercase transition-colors ${
+              livePolling
+                ? isLight
+                  ? "bg-emerald-50 border-emerald-300 text-emerald-700"
+                  : "bg-emerald-950/60 border-emerald-700 text-emerald-400"
+                : isLight
+                ? "bg-white border-slate-300 text-slate-500"
+                : "bg-[#141414] border-[#262626] text-neutral-400"
+            }`}
+            title="Toggle 15-second live telemetry polling"
+          >
+            <Activity className={`w-3.5 h-3.5 ${livePolling ? "animate-pulse" : ""}`} />
+            <span>{livePolling ? "Live 15s" : "Paused"}</span>
+            {lastSyncedAt && <span className="opacity-70">· {lastSyncedAt}</span>}
+          </button>
+
           {/* Refresh Button */}
           <button
-            onClick={fetchDashboardData}
+            onClick={() => fetchDashboardData(timeRange)}
             disabled={isRefreshing}
             className={`p-2 border transition-colors ${
               isLight
@@ -160,6 +252,38 @@ export default function AdminDashboardPage() {
           >
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-amber-500" : ""}`} />
           </button>
+
+          {/* Dev-Only Live Demo Event Simulator */}
+          {data?.canSimulate && (
+            <div
+              className={`flex items-center border ${
+                isLight ? "bg-white border-slate-300" : "bg-[#121212] border-[#262626]"
+              }`}
+            >
+              <select
+                aria-label="Choose live simulation event type"
+                value={simType}
+                onChange={(e) => setSimType(e.target.value as SimulationKind)}
+                className={`px-2 py-1.5 text-[11px] font-mono uppercase focus:outline-none ${
+                  isLight ? "bg-white text-slate-800" : "bg-[#121212] text-neutral-200"
+                }`}
+              >
+                <option value="order">Ready Order</option>
+                <option value="custom_order">Custom Studio</option>
+                <option value="abandoned_cart">Abandoned Cart</option>
+                <option value="message">Support Msg</option>
+              </select>
+              <button
+                type="button"
+                onClick={handleSimulateLiveEvent}
+                disabled={isSimulating}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-[11px] font-mono font-bold uppercase transition-colors"
+              >
+                <Zap className="w-3 h-3" />
+                <span>{isSimulating ? "..." : "Simulate"}</span>
+              </button>
+            </div>
+          )}
 
           {/* Date Range Selector */}
           <div
@@ -523,15 +647,15 @@ export default function AdminDashboardPage() {
                 Revenue Trajectory & Daily Volume
               </h3>
               <p className={`text-[11px] font-mono ${isLight ? "text-slate-500" : "text-neutral-400"}`}>
-                Live PostgreSQL order revenue for the past 7 days
+                Live PostgreSQL order revenue ({rangeTitle} window)
               </p>
             </div>
             <div className="text-right">
               <span className="text-xs font-mono text-emerald-500 font-bold block">
-                7-Day Total: {formatCurrency(total7DayRevenue)}
+                {rangeTitle} Total: {formatCurrency(total7DayRevenue)}
               </span>
               <span className={`text-[10px] font-mono ${isLight ? "text-slate-400" : "text-neutral-500"}`}>
-                Peak Day: {formatCurrency(Math.max(...revenueTimeline.map((r) => r.revenue), 0))}
+                Peak Bucket: {formatCurrency(Math.max(...revenueTimeline.map((r) => r.revenue), 0))}
               </span>
             </div>
           </div>
@@ -982,9 +1106,10 @@ export default function AdminDashboardPage() {
                 {recentOrders.map((ord: any) => {
                   const customerWhatsApp =
                     ord.guestPhone?.replace(/[^0-9]/g, "") || siteConfig.contact.whatsappClean;
-                  const waUrl = `https://wa.me/${customerWhatsApp}?text=Hi%20${encodeURIComponent(
-                    ord.guestName || "Customer"
-                  )},%20regarding%20your%20District19%20Order%20%23${ord.orderNumber}`;
+                  const waUrl = getWhatsAppLink(
+                    `Hi ${ord.guestName || "Customer"}, regarding your District19 Order #${ord.orderNumber}`,
+                    customerWhatsApp
+                  );
 
                   return (
                     <tr
@@ -1032,14 +1157,16 @@ export default function AdminDashboardPage() {
                           <Link
                             href={waUrl}
                             target="_blank"
-                            className={`p-1.5 border rounded-sm transition-colors ${
+                            rel="noopener noreferrer"
+                            aria-label="Contact customer on WhatsApp, opens in a new tab"
+                            className={`p-1.5 border rounded-sm transition-colors inline-flex items-center justify-center ${
                               isLight
                                 ? "bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-700"
                                 : "bg-emerald-950/40 hover:bg-emerald-900 border-emerald-800 text-emerald-400"
                             }`}
                             title="Contact customer on WhatsApp"
                           >
-                            <MessageCircle className="w-3.5 h-3.5" />
+                            <WhatsAppIcon variant="outline" size={14} />
                           </Link>
                           <Link
                             href="/admin/orders"
@@ -1066,6 +1193,118 @@ export default function AdminDashboardPage() {
             <p className="text-[11px] font-mono text-neutral-500">
               When customers place orders on the storefront, live transactions will stream directly into this ledger.
             </p>
+          </div>
+        )}
+      </div>
+
+      {/* Customer Access & Wishlist Insights */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div
+          className={`p-5 border space-y-2 ${
+            isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
+          }`}
+        >
+          <span className={`text-[10px] font-mono uppercase tracking-widest ${isLight ? "text-slate-500" : "text-neutral-400"}`}>
+            Login Gate Telemetry
+          </span>
+          <div className={`text-2xl font-black font-mono ${isLight ? "text-slate-900" : "text-white"}`}>
+            {metrics.abandonedAfterLoginPromptCount ?? 0}
+          </div>
+          <p className="text-[11px] font-mono text-neutral-500">
+            Carts / actions abandoned after opening login prompt
+          </p>
+        </div>
+
+        <div
+          className={`p-5 border space-y-3 ${
+            isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
+          }`}
+        >
+          <span className={`text-[10px] font-mono uppercase tracking-widest block ${isLight ? "text-slate-500" : "text-neutral-400"}`}>
+            Top Wishlisted Products
+          </span>
+          {Array.isArray(data?.topWishlistedProducts) && data.topWishlistedProducts.length > 0 ? (
+            <ul className="space-y-1.5 text-xs font-mono">
+              {data.topWishlistedProducts.map((wp: any) => (
+                <li key={wp.id} className="flex items-center justify-between gap-2">
+                  <span className={`truncate ${isLight ? "text-slate-800" : "text-neutral-200"}`}>
+                    {wp.name}
+                  </span>
+                  <span className="text-amber-400 font-bold flex-shrink-0">
+                    {wp.wishlistCount} saves
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-[11px] font-mono text-neutral-500">No wishlisted products recorded yet.</p>
+          )}
+        </div>
+      </div>
+
+      {/* Live Telemetry Activity Stream */}
+      <div
+        className={`p-6 border space-y-4 transition-colors ${
+          isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3 border-[#222]">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <h3 className={`text-xs font-mono font-bold uppercase tracking-widest ${isLight ? "text-slate-900" : "text-white"}`}>
+              Live Storefront & Warehouse Pulse
+            </h3>
+          </div>
+          {simFeedback && (
+            <span className="text-[11px] font-mono font-bold text-emerald-400">
+              {simFeedback}
+            </span>
+          )}
+        </div>
+
+        {liveActivity.length === 0 ? (
+          <p className="text-xs font-mono text-neutral-500">No recent telemetry events yet.</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {liveActivity.map((ev) => (
+              <Link
+                key={ev.id}
+                href={ev.href}
+                className={`flex items-start justify-between gap-3 p-3 border rounded-sm transition-colors ${
+                  isLight
+                    ? "bg-slate-50 hover:bg-slate-100 border-slate-200"
+                    : "bg-[#141414] hover:bg-[#1a1a1a] border-[#222]"
+                }`}
+              >
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div className="p-1.5 rounded bg-amber-500/10 text-amber-400 shrink-0 mt-0.5">
+                    {ev.kind === "ORDER" ? (
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                    ) : ev.kind === "STOCK" ? (
+                      <Package className="w-3.5 h-3.5" />
+                    ) : (
+                      <MessageSquare className="w-3.5 h-3.5" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className={`text-xs font-mono font-bold truncate ${isLight ? "text-slate-900" : "text-white"}`}>
+                      {ev.title}
+                    </div>
+                    <div className="text-[11px] font-mono text-neutral-400 truncate">
+                      {ev.subtitle}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="block text-[9px] font-mono font-bold uppercase text-amber-400">
+                    {ev.status}
+                  </span>
+                  <span className="text-[10px] font-mono text-neutral-500">
+                    {new Date(ev.timestamp).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                </div>
+              </Link>
+            ))}
           </div>
         )}
       </div>

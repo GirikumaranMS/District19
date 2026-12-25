@@ -15,11 +15,16 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { useCart } from "@/lib/store/cart-context";
+import { useAuth } from "@/lib/store/auth-context";
 import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 
+import { EmptyCart } from "@/components/cart/EmptyCart";
+
 export default function FullCartPage() {
   const router = useRouter();
+  const { user, policy } = useAuth();
+  const isStrictLoggedOut = !user && policy.AUTH_POLICY === "strict";
   const {
     items,
     updateQuantity,
@@ -57,27 +62,10 @@ export default function FullCartPage() {
     }
   };
 
-  if (items.length === 0) {
+  if (items.length === 0 || isStrictLoggedOut) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-6">
-        <div className="w-20 h-20 rounded-full bg-[#141414] border border-[#262626] flex items-center justify-center mx-auto text-neutral-500">
-          <ShoppingBag className="w-10 h-10" />
-        </div>
-        <div className="space-y-2">
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white">
-            YOUR CART IS EMPTY
-          </h1>
-          <p className="text-xs sm:text-sm text-neutral-400 max-w-sm mx-auto">
-            You don&apos;t have any district pieces in your shopping bag. Explore our heavyweight streetwear collection.
-          </p>
-        </div>
-        <div>
-          <Link href="/shop">
-            <Button variant="primary" size="lg" className="text-xs tracking-widest px-8">
-              START SHOPPING
-            </Button>
-          </Link>
-        </div>
+      <div className="max-w-4xl mx-auto px-4 py-16">
+        <EmptyCart />
       </div>
     );
   }
@@ -107,12 +95,12 @@ export default function FullCartPage() {
         <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider">
           {amountNeededForFreeShipping > 0 ? (
             <span>
-              Add <strong className="text-white">{formatCurrency(amountNeededForFreeShipping)}</strong> more to get <strong className="text-amber-400">FREE EXPRESS SHIPPING</strong>
+              Add <strong className="text-white">{formatCurrency(amountNeededForFreeShipping)}</strong> more for <strong className="text-amber-400">FREE SHIPPING</strong>
             </span>
           ) : (
             <span className="text-emerald-400 flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4" />
-              You qualify for FREE EXPRESS SHIPPING!
+              Free shipping unlocked!
             </span>
           )}
           <span className="font-mono text-neutral-400">{progressPercent}%</span>
@@ -151,18 +139,50 @@ export default function FullCartPage() {
 
                   <div className="space-y-1.5">
                     <Link
-                      href={`/product/${item.slug}`}
+                      href={item.isCustom ? "/customize" : `/product/${item.slug}`}
                       className="text-sm font-bold uppercase text-white hover:text-neutral-300 transition-colors line-clamp-1"
                     >
                       {item.name}
                     </Link>
-                    <div className="flex items-center gap-2 text-xs font-mono text-neutral-400">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-neutral-400">
                       <span className="bg-[#1c1c1c] px-2 py-0.5 border border-[#2a2a2a] text-neutral-200">
                         SIZE: {item.size}
                       </span>
+                      {(item.gsm || item.customDesign?.gsm) && (
+                        <span className="bg-[#1c1c1c] px-2 py-0.5 border border-[#2a2a2a] text-neutral-200">
+                          {item.gsm || item.customDesign?.gsm} GSM
+                          {item.priceSnapshot?.weightLabel ? ` · ${item.priceSnapshot.weightLabel}` : ""}
+                        </span>
+                      )}
                       <span>•</span>
-                      <span>COLOR: {item.color}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        {(item.customDesign?.colorHex || item.priceSnapshot?.colorHex) && (
+                          <span
+                            className="w-3 h-3 rounded-full border border-white/25 shrink-0"
+                            style={{ backgroundColor: item.customDesign?.colorHex || item.priceSnapshot?.colorHex }}
+                          />
+                        )}
+                        <span>COLOR: {item.color}</span>
+                      </span>
                     </div>
+                    {item.isCustom && item.priceSnapshot?.placements && (
+                      <div className="text-[11px] font-mono text-neutral-400">
+                        Base ₹{item.priceSnapshot.basePrice}
+                        {(() => {
+                          const wd = Number(
+                            item.priceSnapshot.weightDelta ?? item.priceSnapshot.weightSurcharge ?? 0
+                          );
+                          if (wd === 0) return "";
+                          return wd < 0 ? ` - ₹${Math.abs(wd)} Weight` : ` + ₹${wd} Weight`;
+                        })()}
+                        {Number(item.priceSnapshot.customColorSurcharge) > 0
+                          ? ` + Colour +₹${item.priceSnapshot.customColorSurcharge}`
+                          : ""}
+                        {item.priceSnapshot.placements
+                          .map((pl) => ` · ${pl.label}: ${pl.price > 0 ? `+₹${pl.price}` : "Included"}`)
+                          .join("")}
+                      </div>
+                    )}
                     <div className="text-xs font-mono text-neutral-400">
                       Unit Price: <span className="text-white">{formatCurrency(item.price)}</span>
                     </div>

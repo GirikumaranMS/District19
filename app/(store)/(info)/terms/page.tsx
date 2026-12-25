@@ -1,8 +1,8 @@
 import React from "react";
-import siteConfig from "@/config/site";
+import siteConfig, { getWhatsAppLink } from "@/config/site";
 
 export const metadata = {
-  title: "Terms & Conditions — District19",
+  title: "Terms & Conditions",
   description: "Terms and conditions of service, cancellation policy, and defective goods protocol for District19.",
 };
 
@@ -29,7 +29,7 @@ export default function TermsPage() {
         <section className="space-y-2">
           <h2 className="text-base font-bold uppercase text-white tracking-wide">2. Product Specifications & Pricing</h2>
           <p>
-            All products, silhouettes, French Terry fabrics (240–250 GSM), and print placements are described as accurately as possible. Prices are quoted in Indian Rupees (INR) and are subject to change without prior notice. We reserve the right to limit order quantities on limited numbered capsules and seasonal drops.
+            All products, silhouettes, fabrics, and print placements are described as accurately as possible. Prices are quoted in Indian Rupees (INR) and are subject to change without prior notice. We reserve the right to limit order quantities on limited numbered capsules and seasonal drops.
           </p>
         </section>
 
@@ -53,9 +53,10 @@ export default function TermsPage() {
           <p className="pt-2 text-xs text-neutral-400">
             For defective claims or support, please reach out directly via WhatsApp at{" "}
             <a
-              href={siteConfig.contact.whatsappLink}
+              href={getWhatsAppLink()}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="Chat with District19 on WhatsApp, opens in a new tab"
               className="text-amber-400 hover:underline"
             >
               {siteConfig.contact.phoneFormatted}

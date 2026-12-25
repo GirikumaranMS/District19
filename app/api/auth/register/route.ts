@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { hashPassword, signToken, getAuthCookieOptions } from "@/lib/auth/jwt";
+import { hashPassword, signToken } from "@/lib/auth/jwt";
+import { attachSessionCookie, createAuthenticatedSession } from "@/lib/auth/session-server";
 import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
-import { getClientIp, checkRateLimit } from "@/lib/auth/rate-limiter";
+import { getClientIp, checkEndpointRateLimit } from "@/lib/auth/rate-limiter";
+import { claimGuestOrdersForUser } from "@/lib/auth/claim-guest-orders";
+import { sendTransactionalEmail } from "@/lib/email/mailer";
+import { getEmailVerificationHtml, getWelcomeEmailHtml } from "@/lib/email/templates";
 
 export async function POST(req: Request) {
   try {
@@ -30,9 +34,9 @@ export async function POST(req: Request) {
 
     const cleanEmail = email.toLowerCase().trim();
 
-    // Check rate limit on registration attempts from IP
-    const rateLimit = await checkRateLimit(`register:${cleanEmail}`, clientIp);
-    if (rateLimit.isLocked) {
+    // Check and increment rate limit on registration attempts from IP
+    const rateLimit = await checkEndpointRateLimit(`register:${clientIp}`, 10, 15);
+    if (!rateLimit.allowed) {
       return NextResponse.json(
         { message: "Too many registration attempts. Please try again later." },
         { status: 429 }
@@ -61,16 +65,51 @@ export async function POST(req: Request) {
         phone: phone?.trim() || null,
         role: "CUSTOMER",
         tokenVersion: 1,
+        lastLoginAt: new Date(),
+        lastLoginMethod: "password",
       },
     });
 
-    const token = signToken({
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      role: "CUSTOMER",
-      tokenVersion: 1,
+    await claimGuestOrdersForUser(user.id, user.email, user.phone);
+
+    const { token, maxAgeSeconds } = await createAuthenticatedSession({
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: "CUSTOMER",
+        tokenVersion: 1,
+      },
+      req,
+      loginMethod: "password",
+      maxAgeSeconds: 24 * 60 * 60,
     });
+
+    const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+    const verifyToken = signToken(
+      {
+        userId: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        tokenVersion: user.tokenVersion,
+        type: "email-verify",
+      },
+      "24h"
+    );
+    const verifyUrl = `${baseUrl}/api/auth/verify-email?token=${encodeURIComponent(verifyToken)}`;
+    void Promise.allSettled([
+      sendTransactionalEmail({
+        to: user.email,
+        subject: "Verify your District19 email address",
+        html: getEmailVerificationHtml({ customerName: user.name, verifyUrl }),
+      }),
+      sendTransactionalEmail({
+        to: user.email,
+        subject: "Welcome to District19",
+        html: getWelcomeEmailHtml({ customerName: user.name }),
+      }),
+    ]);
 
     await createAuditLog({
       actorId: user.id,
@@ -89,16 +128,15 @@ export async function POST(req: Request) {
         id: user.id,
         name: user.name,
         email: user.email,
+        emailVerified: false,
         role: user.role,
         phone: user.phone,
+        hasPassword: true,
       },
     });
 
     // 24 hour session cookie for customer
-    const cookieOptions = getAuthCookieOptions(24 * 60 * 60);
-    response.cookies.set("d19_token", token, cookieOptions);
-
-    return response;
+    return attachSessionCookie(response, token, maxAgeSeconds);
   } catch (error) {
     console.error("Registration error:", error);
     return NextResponse.json(

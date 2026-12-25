@@ -1,19 +1,44 @@
 "use client";
 
 import React, { useState } from "react";
-import { Mail, Phone, MapPin, Check, Send, MessageCircle } from "lucide-react";
+import { Mail, Phone, MapPin, Check, Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import siteConfig, { getWhatsAppUrl } from "@/config/site";
+import siteConfig, { getWhatsAppLink } from "@/config/site";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.name && formData.email && formData.message) {
+    if (!formData.name || !formData.email || !formData.message) return;
+    setSubmitting(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-district19-client": "web" },
+        body: JSON.stringify({
+          fullName: formData.name,
+          email: formData.email,
+          subject: formData.subject || "General Support Inquiry",
+          message: formData.message,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.message || "Could not send message. Please try again.");
+        return;
+      }
       setSubmitted(true);
+    } catch {
+      setErrorMsg("Network error submitting your message.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -49,6 +74,11 @@ export default function ContactPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {errorMsg && (
+                <div className="p-3 bg-red-950/60 border border-red-800 text-red-400 text-xs font-mono">
+                  {errorMsg}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
                   label="YOUR NAME"
@@ -93,6 +123,7 @@ export default function ContactPage() {
                 type="submit"
                 variant="primary"
                 size="md"
+                isLoading={submitting}
                 className="w-full flex items-center justify-center gap-2 text-xs tracking-widest"
               >
                 <span>SEND MESSAGE</span>
@@ -120,14 +151,15 @@ export default function ContactPage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <MessageCircle className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
+                <WhatsAppIcon variant="outline" size={16} className="text-emerald-400 mt-0.5 flex-shrink-0" />
                 <div>
                   <span className="text-neutral-500 block">WhatsApp Care:</span>
                   <a
-                    href={getWhatsAppUrl()}
+                    href={getWhatsAppLink()}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-emerald-400 hover:underline font-bold"
+                    aria-label="Chat with District19 on WhatsApp, opens in a new tab"
+                    className="min-h-[44px] inline-flex items-center text-emerald-400 hover:underline font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
                   >
                     {siteConfig.contact.phoneFormatted}
                   </a>
@@ -159,12 +191,13 @@ export default function ContactPage() {
             </p>
             <div className="pt-2">
               <a
-                href={getWhatsAppUrl("Hi District19 team! I'm looking for assistance with custom printing / bulk t-shirts.")}
+                href={getWhatsAppLink("Hi District19 team! I'm looking for assistance with custom printing / bulk t-shirts.")}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-xs font-bold text-black bg-emerald-400 hover:bg-emerald-300 px-3.5 py-2 uppercase tracking-wider transition-colors"
+                aria-label="Chat with District19 on WhatsApp, opens in a new tab"
+                className="min-h-[44px] inline-flex items-center gap-2 text-xs font-bold text-black bg-emerald-400 hover:bg-emerald-300 px-3.5 py-2 uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               >
-                <MessageCircle className="w-4 h-4" />
+                <WhatsAppIcon variant="solid" size={16} />
                 <span>Chat on WhatsApp</span>
               </a>
             </div>

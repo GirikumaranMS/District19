@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import prisma from "@/lib/db/prisma";
 
 const MAX_IP_ATTEMPTS = 5;
@@ -19,6 +20,27 @@ export function getClientIp(req: Request): string {
   return "127.0.0.1";
 }
 
+/**
+ * Resolve client session identifier for mobile CGNAT / shared-IP resilience.
+ * Checks cookie `d19_session`, `d19_token`, header `x-session-id`, or device hash.
+ */
+export function getClientSessionId(req: Request): string {
+  const cookieHeader = req.headers.get("cookie") || "";
+  const sessionMatch = cookieHeader.match(/d19_session=([^;]+)/);
+  if (sessionMatch) return decodeURIComponent(sessionMatch[1]).trim();
+
+  const tokenMatch = cookieHeader.match(/d19_token=([^;]+)/);
+  if (tokenMatch) return decodeURIComponent(tokenMatch[1]).slice(0, 32);
+
+  const headerSession = req.headers.get("x-session-id");
+  if (headerSession && headerSession.trim()) return headerSession.trim();
+
+  // Deterministic fallback based on IP + User-Agent
+  const ip = getClientIp(req);
+  const ua = req.headers.get("user-agent") || "unknown-agent";
+  return crypto.createHash("sha256").update(`${ip}:${ua}`).digest("hex").slice(0, 24);
+}
+
 export interface RateLimitStatus {
   isLocked: boolean;
   remainingAttempts: number;
@@ -32,12 +54,17 @@ export interface RateLimitStatus {
  * Prevents email lockout DoS against the admin by applying IP-level hard lockouts
  * and email-level progressive throttling.
  */
+function resolveIpKey(email: string, ip: string): string {
+  const prefix = email.toLowerCase().trim().startsWith("admin:") ? "admin_ip:" : "ip:";
+  return `${prefix}${ip.trim()}`;
+}
+
 export async function checkRateLimit(
   email: string,
   ip: string
 ): Promise<RateLimitStatus> {
   const now = new Date();
-  const ipKey = `ip:${ip.trim()}`;
+  const ipKey = resolveIpKey(email, ip);
   const emailKey = `email:${email.toLowerCase().trim()}`;
 
   try {
@@ -92,7 +119,7 @@ export async function recordFailedAttempt(
 ): Promise<RateLimitStatus> {
   const now = new Date();
   const windowStart = new Date(now.getTime() - WINDOW_MS);
-  const ipKey = `ip:${ip.trim()}`;
+  const ipKey = resolveIpKey(email, ip);
   const emailKey = `email:${email.toLowerCase().trim()}`;
 
   try {
@@ -183,7 +210,7 @@ export async function resetFailedAttempts(email: string, ip?: string): Promise<v
     });
 
     if (ip) {
-      const ipKey = `ip:${ip.trim()}`;
+      const ipKey = resolveIpKey(email, ip);
       await prisma.rateLimitAttempt.deleteMany({
         where: { key: ipKey },
       });
@@ -196,5 +223,64 @@ export async function resetFailedAttempts(email: string, ip?: string): Promise<v
     });
   } catch (err) {
     console.error("Postgres resetFailedAttempts error:", err);
+  }
+}
+
+/**
+ * Generic database-backed rate limit check for public API endpoints
+ */
+export async function checkEndpointRateLimit(
+  key: string,
+  maxAttempts: number = 5,
+  windowMinutes: number = 10
+): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  const now = new Date();
+  const windowMs = windowMinutes * 60 * 1000;
+  const windowStart = new Date(now.getTime() - windowMs);
+
+  try {
+    const record = await prisma.rateLimitAttempt.findUnique({ where: { key } });
+
+    if (record?.lockedUntil && record.lockedUntil > now) {
+      const retryAfterSeconds = Math.ceil((record.lockedUntil.getTime() - now.getTime()) / 1000);
+      return { allowed: false, retryAfterSeconds };
+    }
+
+    let attempts = 1;
+    if (record) {
+      if (record.firstAttemptAt < windowStart) {
+        attempts = 1;
+      } else {
+        attempts = record.attempts + 1;
+      }
+    }
+
+    const isLocked = attempts > maxAttempts;
+    const lockedUntil = isLocked ? new Date(now.getTime() + windowMs) : null;
+
+    await prisma.rateLimitAttempt.upsert({
+      where: { key },
+      update: {
+        attempts,
+        firstAttemptAt: record && record.firstAttemptAt >= windowStart ? record.firstAttemptAt : now,
+        lockedUntil,
+      },
+      create: {
+        key,
+        type: key.startsWith("ip:") ? "IP" : "ENDPOINT",
+        attempts: 1,
+        firstAttemptAt: now,
+        lockedUntil: null,
+      },
+    });
+
+    if (isLocked) {
+      return { allowed: false, retryAfterSeconds: Math.ceil(windowMs / 1000) };
+    }
+
+    return { allowed: true, retryAfterSeconds: 0 };
+  } catch (err) {
+    console.error("Endpoint rate limit error:", err);
+    return { allowed: true, retryAfterSeconds: 0 };
   }
 }

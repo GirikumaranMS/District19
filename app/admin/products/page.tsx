@@ -636,7 +636,7 @@ export default function AdminProductsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
                   label="Product Title"
-                  placeholder="e.g. Acid-Washed Heavyweight Tee"
+                  placeholder="e.g. Signature Oversized Tee"
                   value={editFormData.name}
                   onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
                   required

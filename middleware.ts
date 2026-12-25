@@ -1,7 +1,71 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-export function middleware(request: NextRequest) {
+const ADMIN_ROLES = new Set(["SUPER_ADMIN", "MANAGER", "STAFF"]);
+
+function decodeBase64UrlToUint8Array(input: string): Uint8Array {
+  const padded = input.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((input.length + 3) % 4);
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function getEdgeSecret(): string | null {
+  const raw = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === "production" && (!raw || raw.length < 32)) {
+    return null;
+  }
+  return raw || "district19-streetwear-super-secret-jwt-key-2026-fallback-dev";
+}
+
+async function verifyAdminJwtEdge(token: string | undefined): Promise<boolean> {
+  if (!token) return false;
+  const secret = getEdgeSecret();
+  if (!secret) return false;
+
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  const [headerB64, payloadB64, sigB64] = parts;
+
+  try {
+    const subtle = globalThis.crypto?.subtle;
+    if (!subtle) return false;
+    const key = await subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+    const sigBytes = decodeBase64UrlToUint8Array(sigB64);
+    const sigCopy = new Uint8Array(sigBytes.length);
+    sigCopy.set(sigBytes);
+    const valid = await subtle.verify(
+      "HMAC",
+      key,
+      sigCopy,
+      new TextEncoder().encode(`${headerB64}.${payloadB64}`)
+    );
+    if (!valid) return false;
+
+    const payloadJson = new TextDecoder().decode(decodeBase64UrlToUint8Array(payloadB64));
+    const payload = JSON.parse(payloadJson) as {
+      role?: string;
+      exp?: number;
+      type?: string;
+      userId?: string;
+    };
+    if (!payload.userId || payload.type) return false;
+    if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) return false;
+    if (!payload.role || !ADMIN_ROLES.has(payload.role)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function middleware(request: NextRequest) {
   const url = request.nextUrl.clone();
   const rawHost =
     request.headers.get("x-forwarded-host") ||
@@ -33,6 +97,10 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(url, { status: 301 });
   }
 
+  // Forward normalized pathname header for Server Component layout guards
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", pathname);
+
   // Detect admin subdomain (e.g. admin.district19.in, admin.localhost)
   const isAdminSubdomain = host.startsWith("admin.");
 
@@ -48,6 +116,18 @@ export function middleware(request: NextRequest) {
     host === "127.0.0.1" ||
     host.endsWith(".localhost");
 
+  // Helper to verify Edge JWT signature + admin role on protected /admin pages before SSR/rendering
+  const requireAdminCookieOrRedirect = async (loginPath: string) => {
+    const token = request.cookies.get("d19_token")?.value;
+    const ok = await verifyAdminJwtEdge(token);
+    if (!ok) {
+      url.pathname = loginPath;
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+    return null;
+  };
+
   // -------------------------------------------------------------
   // Scenario 1: User is on the Admin Subdomain (admin.district19.in / admin.localhost)
   // -------------------------------------------------------------
@@ -55,27 +135,33 @@ export function middleware(request: NextRequest) {
     // Keep authentication routes accessible (route /login on admin subdomain to /admin/login)
     if (pathname === "/login") {
       url.pathname = "/admin/login";
-      return NextResponse.rewrite(url);
+      requestHeaders.set("x-pathname", "/admin/login");
+      return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
     }
     if (pathname === "/admin/login" || pathname.startsWith("/admin/login")) {
-      return NextResponse.next();
+      return NextResponse.next({ request: { headers: requestHeaders } });
     }
+
+    const blocked = await requireAdminCookieOrRedirect("/login");
+    if (blocked) return blocked;
 
     // Visiting "/" on admin subdomain directly renders the admin dashboard
     if (pathname === "/" || pathname === "") {
       url.pathname = "/admin";
-      return NextResponse.rewrite(url);
+      requestHeaders.set("x-pathname", "/admin");
+      return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
     }
 
     // If path already starts with /admin or /admin/...
     if (pathname === "/admin" || pathname.startsWith("/admin/")) {
-      return NextResponse.next();
+      return NextResponse.next({ request: { headers: requestHeaders } });
     }
 
     // Any other admin path (e.g. /products, /orders, /customers, /settings, /inventory)
     // rewrites to /admin/products, /admin/orders, etc.
     url.pathname = `/admin${pathname}`;
-    return NextResponse.rewrite(url);
+    requestHeaders.set("x-pathname", url.pathname);
+    return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
   }
 
   // -------------------------------------------------------------
@@ -95,10 +181,20 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(adminRedirectUrl, { status: 308 });
   }
 
+  // Enforce fast server-side admin cookie guard on localhost / dev /admin routes
+  if (
+    (pathname === "/admin" || pathname.startsWith("/admin/")) &&
+    pathname !== "/admin/login" &&
+    !pathname.startsWith("/admin/login/")
+  ) {
+    const blocked = await requireAdminCookieOrRedirect("/admin/login");
+    if (blocked) return blocked;
+  }
+
   // -------------------------------------------------------------
   // Scenario 3: Storefront (localhost:3000, district19.in, dev.district19.in)
   // -------------------------------------------------------------
-  return NextResponse.next();
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
 export const config = {

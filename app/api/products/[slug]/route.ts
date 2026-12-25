@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
+import { withPriorPrice, withPriorPrices } from "@/lib/pricing-history";
 
 export async function GET(
   req: Request,
@@ -22,6 +23,10 @@ export async function GET(
           where: { isApproved: true },
           include: { images: true },
           orderBy: { createdAt: "desc" },
+        },
+        priceHistory: {
+          orderBy: { effectiveFrom: "asc" },
+          select: { price: true, effectiveFrom: true },
         },
       },
     });
@@ -52,10 +57,17 @@ export async function GET(
           where: { isApproved: true },
           select: { rating: true },
         },
+        priceHistory: {
+          orderBy: { effectiveFrom: "asc" },
+          select: { price: true, effectiveFrom: true },
+        },
       },
     });
 
-    return NextResponse.json({ product, relatedProducts });
+    return NextResponse.json({
+      product: withPriorPrice(product),
+      relatedProducts: withPriorPrices(relatedProducts),
+    });
   } catch (error: any) {
     console.error("Error fetching product detail:", error);
     return NextResponse.json({ message: "Failed to fetch product" }, { status: 500 });

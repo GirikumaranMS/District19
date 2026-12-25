@@ -5,7 +5,22 @@ export interface LogAuditParams {
   actorEmail?: string;
   actorRole?: string;
   action: "CREATE" | "UPDATE" | "DELETE" | "STATUS_CHANGE" | "LOGIN" | "LOGOUT" | "SECURITY_LOCKOUT" | "PASSWORD_CHANGE";
-  entity: "Order" | "Product" | "Stock" | "Coupon" | "ContentBlock" | "User" | "StoreSetting" | "Auth" | "Payment";
+  entity:
+    | "Order"
+    | "Product"
+    | "Stock"
+    | "Coupon"
+    | "ContentBlock"
+    | "User"
+    | "StoreSetting"
+    | "Auth"
+    | "Payment"
+    | "Upload"
+    | "Newsletter"
+    | "Notification"
+    | "PrintPricing"
+    | "OAuthAccount"
+    | "Session";
   entityId?: string;
   beforeState?: Record<string, any> | string | null;
   afterState?: Record<string, any> | string | null;
@@ -80,11 +95,25 @@ export async function createAuditLog(params: LogAuditParams) {
         ? JSON.stringify(cleanAfter)
         : cleanAfter || null;
 
+    // Only link actorId if it corresponds to an existing user in the User table
+    let actorIdValue: string | null = null;
+    if (params.actorId && !params.actorId.startsWith("system") && params.actorId !== "guest") {
+      try {
+        const userExists = await prisma.user.findUnique({
+          where: { id: params.actorId },
+          select: { id: true },
+        });
+        if (userExists) {
+          actorIdValue = userExists.id;
+        }
+      } catch {}
+    }
+
     const log = await prisma.auditLog.create({
       data: {
-        actorId: params.actorId || null,
-        actorEmail: params.actorEmail || null,
-        actorRole: params.actorRole || null,
+        actorId: actorIdValue,
+        actorEmail: params.actorEmail || (params.actorId?.startsWith("system") ? params.actorId : null),
+        actorRole: params.actorRole || (params.actorId?.startsWith("system") ? "SYSTEM" : null),
         action: params.action,
         entity: params.entity,
         entityId: params.entityId || null,

@@ -4,7 +4,16 @@ import React, { useState, useEffect, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { SlidersHorizontal, X, ChevronDown, Check } from "lucide-react";
 import { ProductGrid } from "@/components/product/ProductGrid";
+import { ProductCardSkeleton } from "@/components/ui/Skeleton";
+import { FilterChip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
+
+const PRICE_RANGES = [
+  { label: "All Prices", value: "all" },
+  { label: "Under ₹1,000", value: "under-1000", min: 0, max: 1000 },
+  { label: "₹1,000 – ₹1,500", value: "1000-1500", min: 1000, max: 1500 },
+  { label: "Above ₹1,500", value: "above-1500", min: 1500, max: 99999 },
+];
 
 function ShopContent() {
   const searchParams = useSearchParams();
@@ -18,6 +27,9 @@ function ShopContent() {
   const [selectedCategory, setSelectedCategory] = useState<string>(
     searchParams.get("category") || "all"
   );
+  const [selectedTag, setSelectedTag] = useState<string>(
+    searchParams.get("tag") || "all"
+  );
   const [selectedSize, setSelectedSize] = useState<string>(
     searchParams.get("size") || "all"
   );
@@ -30,6 +42,16 @@ function ShopContent() {
   const [sortOption, setSortOption] = useState<string>(
     searchParams.get("sort") || "featured"
   );
+
+  // Sync filter state when navigating between /shop query links (e.g. from header dropdown)
+  useEffect(() => {
+    setSelectedCategory(searchParams.get("category") || "all");
+    setSelectedTag(searchParams.get("tag") || "all");
+    setSelectedSize(searchParams.get("size") || "all");
+    setSelectedColor(searchParams.get("color") || "all");
+    setSelectedPriceRange(searchParams.get("price") || "all");
+    setSortOption(searchParams.get("sort") || "featured");
+  }, [searchParams]);
 
   const categories = [
     { label: "All Silhouettes", value: "all" },
@@ -50,12 +72,7 @@ function ShopContent() {
     { name: "Olive", label: "Sage Olive", hex: "#4A5340" },
   ];
 
-  const priceRanges = [
-    { label: "All Prices", value: "all" },
-    { label: "Under ₹1,000", value: "under-1000", min: 0, max: 1000 },
-    { label: "₹1,000 – ₹1,500", value: "1000-1500", min: 1000, max: 1500 },
-    { label: "Above ₹1,500", value: "above-1500", min: 1500, max: 99999 },
-  ];
+  const priceRanges = PRICE_RANGES;
 
   // Fetch products based on filters
   useEffect(() => {
@@ -64,10 +81,12 @@ function ShopContent() {
       try {
         let url = `/api/products?sort=${sortOption}&limit=40`;
         if (selectedCategory !== "all") url += `&category=${selectedCategory}`;
+        if (selectedTag === "best-sellers") url += `&isBestSeller=true`;
+        else if (selectedTag === "limited-drops") url += `&isLimitedDrop=true`;
         if (selectedSize !== "all") url += `&size=${selectedSize}`;
         if (selectedColor !== "all") url += `&color=${selectedColor}`;
 
-        const priceObj = priceRanges.find((p) => p.value === selectedPriceRange);
+        const priceObj = PRICE_RANGES.find((p) => p.value === selectedPriceRange);
         if (priceObj && priceObj.value !== "all") {
           if (priceObj.min !== undefined) url += `&minPrice=${priceObj.min}`;
           if (priceObj.max !== undefined) url += `&maxPrice=${priceObj.max}`;
@@ -86,10 +105,11 @@ function ShopContent() {
     }
 
     fetchCatalog();
-  }, [selectedCategory, selectedSize, selectedColor, selectedPriceRange, sortOption]);
+  }, [selectedCategory, selectedTag, selectedSize, selectedColor, selectedPriceRange, sortOption]);
 
   const resetFilters = () => {
     setSelectedCategory("all");
+    setSelectedTag("all");
     setSelectedSize("all");
     setSelectedColor("all");
     setSelectedPriceRange("all");
@@ -98,12 +118,13 @@ function ShopContent() {
 
   const hasActiveFilters =
     selectedCategory !== "all" ||
+    selectedTag !== "all" ||
     selectedSize !== "all" ||
     selectedColor !== "all" ||
     selectedPriceRange !== "all";
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="d19-container py-10 space-y-8">
       {/* Page Header */}
       <div className="border-b border-[#222222] pb-6 space-y-2">
         <span className="text-xs font-mono font-bold tracking-widest uppercase text-neutral-400">
@@ -113,7 +134,7 @@ function ShopContent() {
           SHOP ALL
         </h1>
         <p className="text-xs sm:text-sm text-neutral-400">
-          Find your everyday uniform. Built with 240+ GSM heavyweight combed cotton.
+          Find your everyday uniform. Available in multiple fabric weights and relaxed streetwear cuts.
         </p>
       </div>
 
@@ -138,14 +159,19 @@ function ShopContent() {
 
         {/* Sort Select */}
         <div className="flex items-center gap-2">
-          <label className="text-xs font-mono uppercase text-neutral-400 hidden sm:inline">
+          <label
+            htmlFor="shop-sort-select"
+            className="text-xs font-mono uppercase text-neutral-400 hidden sm:inline"
+          >
             Sort by:
           </label>
           <div className="relative">
             <select
+              id="shop-sort-select"
+              aria-label="Sort products"
               value={sortOption}
               onChange={(e) => setSortOption(e.target.value)}
-              className="appearance-none bg-[#141414] border border-[#2a2a2a] text-white text-xs uppercase font-bold tracking-wider px-4 py-2.5 pr-8 focus:outline-none focus:border-white cursor-pointer"
+              className="appearance-none bg-[#141414] border border-[#2a2a2a] rounded-[4px] text-white text-xs uppercase font-bold tracking-wider px-4 py-2.5 pr-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer"
             >
               <option value="featured">Featured</option>
               <option value="newest">Newest Drops</option>
@@ -168,6 +194,12 @@ function ShopContent() {
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
               <span>Category: {selectedCategory}</span>
               <button onClick={() => setSelectedCategory("all")}><X className="w-3 h-3 text-neutral-400 hover:text-white" /></button>
+            </span>
+          )}
+          {selectedTag !== "all" && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
+              <span>Tag: {selectedTag}</span>
+              <button onClick={() => setSelectedTag("all")}><X className="w-3 h-3 text-neutral-400 hover:text-white" /></button>
             </span>
           )}
           {selectedSize !== "all" && (
@@ -232,17 +264,14 @@ function ShopContent() {
             </h4>
             <div className="grid grid-cols-4 gap-1.5">
               {sizes.map((sz) => (
-                <button
+                <FilterChip
                   key={sz}
+                  selected={selectedSize === sz}
                   onClick={() => setSelectedSize(sz)}
-                  className={`py-2 text-[11px] font-mono font-bold uppercase border transition-colors ${
-                    selectedSize === sz
-                      ? "bg-white text-black border-white"
-                      : "bg-[#141414] hover:bg-[#202020] text-neutral-300 border-[#2a2a2a]"
-                  }`}
+                  className="px-1 font-mono uppercase"
                 >
                   {sz === "all" ? "ALL" : sz}
-                </button>
+                </FilterChip>
               ))}
             </div>
           </div>
@@ -306,13 +335,9 @@ function ShopContent() {
         {/* Products Grid (9 cols) */}
         <div className="lg:col-span-9">
           {loading ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-6 animate-pulse">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 lg:gap-5">
               {[1, 2, 3, 4, 5, 6].map((i) => (
-                <div key={i} className="space-y-4">
-                  <div className="w-full aspect-[4/5] bg-neutral-900" />
-                  <div className="h-4 bg-neutral-900 w-3/4" />
-                  <div className="h-4 bg-neutral-900 w-1/3" />
-                </div>
+                <ProductCardSkeleton key={i} />
               ))}
             </div>
           ) : (

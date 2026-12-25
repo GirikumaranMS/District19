@@ -1,7 +1,7 @@
 import React from "react";
 
 export const metadata = {
-  title: "Privacy Policy — District19",
+  title: "Privacy Policy",
   description: "How District19 protects and handles customer data.",
 };
 

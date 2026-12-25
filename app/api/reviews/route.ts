@@ -1,39 +1,107 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken } from "@/lib/auth/jwt";
+import { z } from "zod";
 import prisma from "@/lib/db/prisma";
+import { requireAuth } from "@/lib/auth/guards";
 import { validateCsrf } from "@/lib/security/csrf";
+import { checkEndpointRateLimit, getClientIp } from "@/lib/auth/rate-limiter";
+
+const createReviewSchema = z.object({
+  productId: z.string().min(1, "Product is required"),
+  rating: z.coerce.number().int().min(1).max(5),
+  title: z.string().trim().max(120).optional().nullable(),
+  comment: z.string().trim().min(3, "Comment is too short").max(2000),
+  userName: z.string().trim().min(2).max(80).optional(),
+});
+
+export async function GET(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const productId = searchParams.get("productId");
+    if (!productId) {
+      return NextResponse.json({ message: "productId query param is required" }, { status: 400 });
+    }
+
+    const reviews = await prisma.review.findMany({
+      where: { productId, isApproved: true },
+      orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+      take: 50,
+      include: { images: { select: { id: true, url: true } } },
+    });
+
+    return NextResponse.json({ success: true, reviews });
+  } catch (error) {
+    console.error("Failed to fetch reviews:", error);
+    return NextResponse.json({ message: "Failed to fetch reviews" }, { status: 500 });
+  }
+}
 
 export async function POST(req: Request) {
   try {
     const csrf = validateCsrf(req);
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
-    const { productId, rating, title, comment, userName } = await req.json();
 
-    if (!productId || !rating || !comment || !userName) {
-      return NextResponse.json({ message: "Product, rating, name, and comment are required" }, { status: 400 });
+    const auth = await requireAuth(req, "CUSTOMER");
+    if (auth.errorResponse) return auth.errorResponse;
+
+    const ip = getClientIp(req);
+    const rate = await checkEndpointRateLimit(`review:${auth.user.userId}:${ip}`, 5, 15);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { message: "Too many review submissions. Please wait before submitting another." },
+        { status: 429 }
+      );
     }
 
-    const cookieStore = cookies();
-    const token = cookieStore.get("d19_token")?.value;
-    const payload = token ? verifyToken(token) : null;
+    const parsed = createReviewSchema.safeParse(await req.json().catch(() => ({})));
+    if (!parsed.success) {
+      return NextResponse.json(
+        { message: parsed.error.issues[0]?.message || "Invalid review payload" },
+        { status: 400 }
+      );
+    }
+
+    const { productId, rating, title, comment, userName } = parsed.data;
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      select: { id: true, isPublished: true },
+    });
+    if (!product || !product.isPublished) {
+      return NextResponse.json({ message: "Product not found" }, { status: 404 });
+    }
+
+    // Verify genuine purchase history against non-cancelled orders
+    const verifiedOrderItem = await prisma.orderItem.findFirst({
+      where: {
+        productId,
+        order: {
+          userId: auth.user.userId,
+          status: { not: "CANCELLED" },
+        },
+      },
+      select: { id: true },
+    });
+    const isVerifiedPurchase = Boolean(verifiedOrderItem);
 
     const review = await prisma.review.create({
       data: {
         productId,
-        userId: payload?.userId || null,
-        userName: userName.trim(),
-        userEmail: payload?.email || null,
-        rating: Math.min(5, Math.max(1, parseInt(rating))),
-        title: title?.trim() || null,
-        comment: comment.trim(),
-        isVerifiedPurchase: true,
-        isApproved: true, // Auto-approve for demo
+        userId: auth.user.userId,
+        userName: userName || auth.user.name,
+        userEmail: auth.user.email,
+        rating,
+        title: title || null,
+        comment,
+        isVerifiedPurchase,
+        isApproved: isVerifiedPurchase,
       },
     });
 
-    return NextResponse.json({ success: true, review });
-  } catch (error: any) {
+    return NextResponse.json({
+      success: true,
+      review,
+      pendingModeration: !isVerifiedPurchase,
+    });
+  } catch (error) {
     console.error("Failed to post review:", error);
     return NextResponse.json({ message: "Failed to submit review" }, { status: 500 });
   }

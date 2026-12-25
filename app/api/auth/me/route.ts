@@ -11,18 +11,36 @@ export async function GET(req: Request) {
       return NextResponse.json({ user: null }, { status: 200 });
     }
 
-    const user = await prisma.user.findUnique({
+    const userRow = await prisma.user.findUnique({
       where: { id: auth.user.userId },
       select: {
         id: true,
         name: true,
         email: true,
+        emailVerified: true,
         role: true,
         phone: true,
         avatar: true,
         twoFactorEnabled: true,
+        passwordHash: true,
+        lastLoginMethod: true,
       },
     });
+
+    const user = userRow
+      ? {
+          id: userRow.id,
+          name: userRow.name,
+          email: userRow.email,
+          emailVerified: userRow.emailVerified,
+          role: userRow.role,
+          phone: userRow.phone,
+          avatar: userRow.avatar,
+          twoFactorEnabled: userRow.twoFactorEnabled,
+          hasPassword: Boolean(userRow.passwordHash),
+          lastLoginMethod: userRow.lastLoginMethod,
+        }
+      : null;
 
     return NextResponse.json({ user });
   } catch (error) {

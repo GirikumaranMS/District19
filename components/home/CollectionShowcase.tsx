@@ -1,7 +1,8 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { formatCurrency } from "@/lib/utils";
 
 export function CollectionShowcase() {
   const collectionItems = [
@@ -36,56 +37,42 @@ export function CollectionShowcase() {
   ];
 
   return (
-    <section className="py-20 sm:py-28 bg-[#0C0C0C] border-t border-[#1C1C1C]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-10 gap-4">
-          <div>
-            <span className="text-xs font-mono font-bold tracking-widest text-amber-400 uppercase">
-              DISTRICT / 01 DROP
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-white mt-1">
-              THE ESSENTIALS CAPSULE
-            </h2>
-            <p className="text-xs sm:text-sm text-neutral-400 mt-1">
-              4 foundational silhouettes engineered for effortless rotation.
-            </p>
-          </div>
-
-          <Link
-            href="/collections/the-essentials"
-            className="px-6 py-3 bg-white text-black font-bold text-xs uppercase tracking-widest hover:bg-neutral-200 transition-colors flex items-center gap-2"
-          >
-            <span>EXPLORE DROP</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
+    <section className="py-16 sm:py-20 bg-[#0A0A0A] border-t border-white/10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <SectionHeader
+          eyebrow="District / 01 drop"
+          title="THE ESSENTIALS CAPSULE"
+          subtitle="Four foundational silhouettes engineered for everyday rotation."
+          viewAllHref="/collections/the-essentials"
+          viewAllLabel="View all"
+        />
 
         {/* 4 Items Showcase Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 lg:gap-5">
           {collectionItems.map((item) => (
             <Link
               key={item.slug}
               href={`/product/${item.slug}`}
-              className="group flex flex-col bg-[#121212] border border-[#222222] hover:border-neutral-500 transition-colors overflow-hidden"
+              className="group/card flex flex-col rounded-[8px] bg-[#111111] border border-white/10 hover:border-white/25 transition-[border-color,transform] duration-250 ease-out active:scale-[0.99] overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A]"
             >
-              <div className="relative aspect-[4/5] bg-[#181818] overflow-hidden">
+              <div className="relative aspect-[4/5] bg-[#161616] overflow-hidden">
                 <Image
                   src={item.image}
-                  alt={item.title}
+                  alt={`${item.title} - front view`}
                   fill
-                  sizes="(max-width: 640px) 50vw, 25vw"
-                  className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                  sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw"
+                  className="card-image-zoom object-cover transition-transform duration-400 ease-out motion-reduce:transition-none"
                 />
               </div>
-              <div className="p-4 space-y-1">
-                <span className="text-[10px] font-mono uppercase text-neutral-500">
+              <div className="p-3.5 sm:p-4 space-y-1.5">
+                <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3A3A3] block">
                   {item.color}
                 </span>
-                <h4 className="text-xs font-bold uppercase text-white group-hover:text-neutral-300 line-clamp-1">
+                <h4 className="text-[15px] font-medium text-[#F5F5F5] line-clamp-1">
                   {item.title}
                 </h4>
-                <div className="text-xs font-mono font-bold text-white pt-1">
-                  {item.price}
+                <div className="text-sm font-semibold text-[#F5F5F5] tabular-nums pt-1 border-t border-white/10">
+                  {typeof item.price === "number" ? formatCurrency(item.price) : item.price}
                 </div>
               </div>
             </Link>

@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { verifyPassword, signToken, getAuthCookieOptions } from "@/lib/auth/jwt";
+import { verifyPassword, getAuthCookieOptions } from "@/lib/auth/jwt";
+import { attachSessionCookie, createAuthenticatedSession } from "@/lib/auth/session-server";
 import { checkRateLimit, recordFailedAttempt, resetFailedAttempts, getClientIp } from "@/lib/auth/rate-limiter";
 import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
 import { verifyTotpCode, redeemRecoveryCode } from "@/lib/auth/totp";
 import { decryptSecret } from "@/lib/security/encryption";
+import { claimGuestOrdersForUser } from "@/lib/auth/claim-guest-orders";
 
 export async function POST(req: Request) {
   try {
@@ -51,11 +53,9 @@ export async function POST(req: Request) {
       );
     }
 
-    // 3. Find User
-    const user = await prisma.user.findFirst({
-      where: cleanIdentifier === "admin"
-        ? { role: { in: ["SUPER_ADMIN", "ADMIN"] } }
-        : { email: cleanIdentifier },
+    // 3. Find User by email
+    const user = await prisma.user.findUnique({
+      where: { email: cleanIdentifier },
     });
 
     if (!user) {
@@ -74,7 +74,18 @@ export async function POST(req: Request) {
       );
     }
 
-    // 4. Verify Password Hash
+    // 4. Verify Password Hash (OAuth-only accounts have null passwordHash)
+    if (!user.passwordHash) {
+      await recordFailedAttempt(user.email, clientIp);
+      return NextResponse.json(
+        {
+          message:
+            "This account was created via Google or Facebook. Please sign in with your social provider or reset your password.",
+        },
+        { status: 401 }
+      );
+    }
+
     const isValid = await verifyPassword(password, user.passwordHash);
     if (!isValid) {
       const failed = await recordFailedAttempt(user.email, clientIp);
@@ -84,32 +95,13 @@ export async function POST(req: Request) {
       );
     }
 
-    // 5. Mandatory 2FA for SUPER_ADMIN Accounts
-    if (user.role === "SUPER_ADMIN" && (!user.twoFactorEnabled || !user.twoFactorSecret)) {
-      const setupToken = signToken(
-        {
-          userId: user.id,
-          email: user.email,
-          name: user.name,
-          role: "SUPER_ADMIN_PENDING_2FA",
-          tokenVersion: user.tokenVersion,
-        },
-        "15m"
-      );
-
-      return NextResponse.json({
-        requires2FASetup: true,
-        setupToken,
-        message: "Two-factor authentication is strictly mandatory for SUPER_ADMIN. Please complete 2FA setup to access the control panel.",
-      });
-    }
-
-    // 6. 2FA Verification (if enabled on account)
+    // 5. Optional 2FA Verification (only when enabled on the account)
     if (user.twoFactorEnabled && user.twoFactorSecret) {
       // If recovery code provided
       if (recoveryCode) {
         const redemption = redeemRecoveryCode(user.recoveryCodes, recoveryCode);
         if (!redemption.isValid) {
+          await recordFailedAttempt(user.email, clientIp);
           return NextResponse.json(
             { message: "Invalid or already-used backup recovery code." },
             { status: 401 }
@@ -148,6 +140,7 @@ export async function POST(req: Request) {
         const totpCheck = verifyTotpCode(decryptedSecret, twoFactorCode, lastStep);
 
         if (!totpCheck.isValid) {
+          await recordFailedAttempt(user.email, clientIp);
           return NextResponse.json(
             { message: totpCheck.reason || "Invalid two-factor authentication code." },
             { status: 401 }
@@ -167,25 +160,35 @@ export async function POST(req: Request) {
 
     // 8. Session Duration: 8 hours for Admin/Staff sessions, 24 hours for customer
     const isAdminUser = ["SUPER_ADMIN", "MANAGER", "STAFF"].includes(user.role);
-    const sessionExpiry = isAdminUser ? "8h" : "24h";
     const sessionMaxAgeSeconds = isAdminUser ? 8 * 60 * 60 : 24 * 60 * 60;
 
-    const token = signToken(
-      {
-        userId: user.id,
+    const used2FA = Boolean(user.twoFactorEnabled && (twoFactorCode || recoveryCode));
+    const loginMethod = used2FA ? "password_2fa" : "password";
+
+    const { token } = await createAuthenticatedSession({
+      user: {
+        id: user.id,
         email: user.email,
         name: user.name,
         role: user.role,
         tokenVersion: user.tokenVersion,
       },
-      sessionExpiry
-    );
+      req,
+      loginMethod,
+      maxAgeSeconds: sessionMaxAgeSeconds,
+    });
 
-    // Update lastActiveAt in PostgreSQL
+    // Update lastActiveAt, lastLoginAt, lastLoginMethod in PostgreSQL
     await prisma.user.update({
       where: { id: user.id },
-      data: { lastActiveAt: new Date() },
+      data: {
+        lastActiveAt: new Date(),
+        lastLoginAt: new Date(),
+        lastLoginMethod: loginMethod,
+      },
     });
+
+    await claimGuestOrdersForUser(user.id, user.email, user.phone);
 
     // 9. Record Login in AuditLog
     await createAuditLog({
@@ -205,18 +208,17 @@ export async function POST(req: Request) {
         id: user.id,
         name: user.name,
         email: user.email,
+        emailVerified: user.emailVerified,
         role: user.role,
         phone: user.phone,
         avatar: user.avatar,
         twoFactorEnabled: user.twoFactorEnabled,
+        hasPassword: true,
       },
     });
 
     // 10. Set hardened httpOnly cookie
-    const cookieOptions = getAuthCookieOptions(sessionMaxAgeSeconds);
-    response.cookies.set("d19_token", token, cookieOptions);
-
-    return response;
+    return attachSessionCookie(response, token, sessionMaxAgeSeconds);
   } catch (error: any) {
     console.error("Login route error:", error);
     return NextResponse.json(

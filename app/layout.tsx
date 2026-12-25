@@ -1,32 +1,50 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import siteConfig from "@/config/site";
 import { AuthProvider } from "@/lib/store/auth-context";
 import { CartProvider } from "@/lib/store/cart-context";
 import { WishlistProvider } from "@/lib/store/wishlist-context";
 
 export const metadata: Metadata = {
-  title: "District19 — Men's Premium Oversized T-Shirts | 240-250 GSM French Terry | Wear Your Identity",
+  metadataBase: new URL(siteConfig.url),
+  title: {
+    default: siteConfig.name,
+    template: `%s | ${siteConfig.name}`,
+  },
   description:
-    "Exclusive Men's Streetwear Label. Premium 240–250 GSM French Terry heavyweight oversized t-shirts, high-definition DTF graphics, and custom designs with No MOQ. Fast PAN India express shipping.",
+    `Original graphic streetwear and custom T-shirt printing. Built to order with premium cotton and precision direct printing. ${siteConfig.shipping.dispatchLabel} across India.`,
   keywords: [
     "District19",
-    "men oversized t-shirt",
-    "240 GSM French Terry",
-    "250 GSM heavyweight tee",
-    "men streetwear India",
-    "DTF print t-shirts",
-    "custom oversized tee no moq",
-    "Wear Your Identity",
-    "PAN India shipping streetwear",
+    "streetwear india",
+    "custom t-shirt printing",
+    "oversized t-shirts",
+    "graphic tees",
+    "made to order streetwear",
+    "PAN India shipping",
   ],
-  authors: [{ name: "District19" }],
+  authors: [{ name: siteConfig.name }],
+  icons: {
+    icon: [
+      { url: "/favicon.ico?v=3", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
+      { url: "/icon.png?v=3", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico?v=3",
+    apple: [{ url: "/apple-icon.png?v=3", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
-    title: "District19 — Men's Oversized Streetwear | Wear Your Identity",
-    description: "240-250 GSM French Terry heavyweight oversized tees engineered for men. DTF prints & custom designs with No MOQ.",
+    title: siteConfig.name,
+    description:
+      "Original graphic streetwear and custom T-shirt printing. Built to order with premium cotton and precision printing.",
     type: "website",
     locale: "en_IN",
-    url: "https://district19.in",
-    siteName: "District19",
+    url: siteConfig.url,
+    siteName: siteConfig.name,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteConfig.name,
+    description:
+      "Original graphic streetwear and custom T-shirt printing. Built to order with premium cotton and precision printing.",
   },
 };
 

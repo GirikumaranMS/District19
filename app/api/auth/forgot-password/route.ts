@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
 import prisma from "@/lib/db/prisma";
 import { validateCsrf } from "@/lib/security/csrf";
-import { checkRateLimit, getClientIp } from "@/lib/auth/rate-limiter";
+import { checkEndpointRateLimit, getClientIp } from "@/lib/auth/rate-limiter";
 import { createAuditLog } from "@/lib/audit/logger";
+import { signToken } from "@/lib/auth/jwt";
+import { isSmtpConfigured, sendTransactionalEmail } from "@/lib/email/mailer";
+import { getPasswordResetEmailHtml } from "@/lib/email/templates";
 
-const JWT_SECRET = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET || "district19-streetwear-super-secret-jwt-key-2026";
+const GENERIC_RESET_MESSAGE =
+  "If an account exists with this email, a password reset link has been dispatched.";
 
 export async function POST(req: Request) {
   try {
@@ -16,7 +19,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { email } = body;
 
-    if (!email || !email.trim()) {
+    if (!email || typeof email !== "string" || !email.trim()) {
       return NextResponse.json(
         { message: "Please provide a valid account email address." },
         { status: 400 }
@@ -25,9 +28,11 @@ export async function POST(req: Request) {
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // Rate limit password reset requests
-    const rateLimit = await checkRateLimit(`reset:${cleanEmail}`, clientIp);
-    if (rateLimit.isLocked) {
+    const [ipLimit, emailLimit] = await Promise.all([
+      checkEndpointRateLimit(`reset_ip:${clientIp}`, 10, 15),
+      checkEndpointRateLimit(`reset_email:${cleanEmail}`, 5, 15),
+    ]);
+    if (!ipLimit.allowed || !emailLimit.allowed) {
       return NextResponse.json(
         { message: "Too many password reset requests. Please wait a few minutes." },
         { status: 429 }
@@ -38,28 +43,34 @@ export async function POST(req: Request) {
       where: { email: cleanEmail },
     });
 
-    if (!user) {
-      // Ambiguous response to prevent account enumeration
+    if (!user || !user.isActive) {
       return NextResponse.json({
         success: true,
-        message: "If an account exists with this email, a password reset link has been dispatched.",
+        message: GENERIC_RESET_MESSAGE,
       });
     }
 
-    // Generate signed reset token valid for 1 hour
-    const token = jwt.sign(
+    const token = signToken(
       {
         userId: user.id,
         email: user.email,
-        type: "password-reset",
+        name: user.name,
+        role: user.role,
         tokenVersion: user.tokenVersion,
+        type: "password-reset",
       },
-      JWT_SECRET,
-      { expiresIn: "1h" }
+      "1h"
     );
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const resetUrl = `${baseUrl}/forgot-password?token=${token}`;
+    const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+    const resetUrl = `${baseUrl}/forgot-password?token=${encodeURIComponent(token)}`;
+
+    const smtpReady = await isSmtpConfigured();
+    await sendTransactionalEmail({
+      to: user.email,
+      subject: "Reset your District19 password",
+      html: getPasswordResetEmailHtml({ customerName: user.name, resetUrl, expiresMinutes: 60 }),
+    });
 
     await createAuditLog({
       actorId: user.id,
@@ -74,8 +85,8 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: `If an account exists for ${user.email}, a password reset link has been dispatched.`,
-      resetUrl: process.env.NODE_ENV !== "production" ? resetUrl : undefined,
+      message: GENERIC_RESET_MESSAGE,
+      resetUrl: process.env.NODE_ENV !== "production" && !smtpReady ? resetUrl : undefined,
     });
   } catch (err: any) {
     console.error("Forgot password error:", err);

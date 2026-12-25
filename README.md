@@ -73,18 +73,12 @@ This single command will:
 
 ---
 
-## 🔑 Demo Credentials
+## 🔑 Account Setup
 
-### Super Admin
-- **URL**: [http://localhost:3000/admin](http://localhost:3000/admin) (or click the "Admin" badge in header)
-- **Email**: `admin@district19.in`
-- **Password**: `
-`
-
-### Customer Account
-- **URL**: [http://localhost:3000/login](http://localhost:3000/login)
-- **Email**: `girims2001@gmail.com`
-- **Password**: `district19pass`
+### Super Admin & Staff Bootstrap
+- **Admin Login URL**: [http://localhost:3000/admin/login](http://localhost:3000/admin/login)
+- Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in your environment before running `npm run prisma:seed`.
+- Follow [SETUP.md](./SETUP.md) for Google & Facebook customer OAuth setup.
 
 ### Promo Codes
 - `WELCOME10`: 10% off entire order
@@ -126,6 +120,18 @@ Apply migrations safely without schema resets:
 ```bash
 npm run prisma:deploy     # executes: prisma migrate deploy
 ```
+
+---
+
+## 🧼 Development Build Hygiene & Cache Management
+
+To prevent cache corruption between Next.js dev server, production builds, and Playwright tests:
+- **Build Isolation**: Production builds output to an isolated `.next-build` directory (`cross-env NEXT_DIST_DIR=.next-build next build`), keeping the active `.next` development server cache intact and uncorrupted.
+- **Stop dev before building**: For clean standalone production verification, stop the dev server before executing production builds.
+- **Clear cache**: Clear all development and build caches at any time using:
+  ```bash
+  npm run clean
+  ```
 
 ---
 

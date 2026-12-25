@@ -1,9 +1,34 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/db/prisma";
 import { slugify } from "@/lib/utils";
 import { requireStaff, requireManager } from "@/lib/auth/guards";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
+
+const createProductSchema = z.object({
+  name: z.string().trim().min(2, "Product name is required").max(160),
+  sku: z.string().trim().max(80).optional(),
+  description: z.string().trim().max(4000).optional(),
+  shortDescription: z.string().trim().max(400).optional(),
+  material: z.string().trim().max(200).optional(),
+  fit: z.string().trim().max(200).optional(),
+  careInstructions: z.string().trim().max(1000).optional(),
+  price: z.coerce.number().finite().positive("Price must be positive"),
+  compareAtPrice: z.coerce.number().finite().positive().optional().nullable(),
+  costPrice: z.coerce.number().finite().nonnegative().optional().nullable(),
+  categoryId: z.string().optional().nullable(),
+  collectionId: z.string().optional().nullable(),
+  tags: z.string().max(400).optional(),
+  isFeatured: z.boolean().optional().default(false),
+  isNew: z.boolean().optional().default(true),
+  isBestSeller: z.boolean().optional().default(false),
+  isLimitedDrop: z.boolean().optional().default(false),
+  initialStock: z.coerce.number().int().min(0).max(100000).optional().default(50),
+  images: z.array(z.object({ url: z.string().min(1), viewType: z.string().optional() })).optional().default([]),
+  colors: z.array(z.string().min(1)).min(1).optional().default(["Obsidian Black"]),
+  sizes: z.array(z.string().min(1)).min(1).optional().default(["S", "M", "L", "XL"]),
+});
 
 export async function GET(req: Request) {
   try {
@@ -36,7 +61,14 @@ export async function POST(req: Request) {
     const auth = await requireManager(req);
     if (auth.errorResponse) return auth.errorResponse;
 
-    const body = await req.json();
+    const parsed = createProductSchema.safeParse(await req.json().catch(() => ({})));
+    if (!parsed.success) {
+      return NextResponse.json(
+        { message: parsed.error.issues[0]?.message || "Invalid product payload" },
+        { status: 400 }
+      );
+    }
+
     const {
       name,
       sku,
@@ -45,24 +77,21 @@ export async function POST(req: Request) {
       material,
       fit,
       careInstructions,
-      price,
+      price: parsedPrice,
       compareAtPrice,
       costPrice,
       categoryId,
       collectionId,
       tags,
-      isFeatured = false,
-      isNew = true,
-      isBestSeller = false,
-      isLimitedDrop = false,
-      images = [],
-      colors = ["Obsidian Black"],
-      sizes = ["S", "M", "L", "XL"],
-    } = body;
-
-    if (!name || !price) {
-      return NextResponse.json({ message: "Name and Price are required" }, { status: 400 });
-    }
+      isFeatured,
+      isNew,
+      isBestSeller,
+      isLimitedDrop,
+      initialStock,
+      images,
+      colors,
+      sizes,
+    } = parsed.data;
 
     const generatedSlug = slugify(name) + "-" + Math.floor(100 + Math.random() * 900);
     const generatedSku = sku || `D19-${name.substring(0, 3).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -78,9 +107,9 @@ export async function POST(req: Request) {
           material: material || "100% Combed Cotton (240 GSM)",
           fit: fit || "Oversized / Relaxed Fit",
           careInstructions: careInstructions || "Machine wash cold inside out.",
-          price: parseFloat(price),
-          compareAtPrice: compareAtPrice ? parseFloat(compareAtPrice) : null,
-          costPrice: costPrice ? parseFloat(costPrice) : null,
+          price: parsedPrice,
+          compareAtPrice: compareAtPrice ?? null,
+          costPrice: costPrice ?? null,
           categoryId: categoryId || null,
           collectionId: collectionId || null,
           tags: tags || "",
@@ -90,6 +119,15 @@ export async function POST(req: Request) {
           isLimitedDrop,
         },
       });
+
+      if (Number.isFinite(parsedPrice) && parsedPrice > 0) {
+        await tx.priceHistory.create({
+          data: {
+            productId: created.id,
+            price: parsedPrice,
+          },
+        });
+      }
 
       // Images
       const defaultImages = images.length > 0 ? images : [
@@ -121,9 +159,9 @@ export async function POST(req: Request) {
               colorName: color,
               colorHex: color.toLowerCase().includes("white") ? "#F7F7F5" : "#0A0A0A",
               size,
-              price: parseFloat(price),
-              compareAtPrice: compareAtPrice ? parseFloat(compareAtPrice) : null,
-              stock: 50,
+              price: parsedPrice,
+              compareAtPrice: compareAtPrice ?? null,
+              stock: initialStock,
               isActive: true,
             },
           });

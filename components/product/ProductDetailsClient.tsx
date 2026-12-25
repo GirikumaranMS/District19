@@ -15,17 +15,21 @@ import {
   Minus,
   Check,
   ChevronDown,
-  MessageCircle,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { getDisplayPricing } from "@/lib/pricing-history";
 import { ImageGallery } from "./ImageGallery";
 import { SizeGuideModal } from "./SizeGuideModal";
 import { ReviewSection } from "./ReviewSection";
+import siteConfig, { getWhatsAppLink } from "@/config/site";
 import { ProductGrid } from "./ProductGrid";
 import { useCart } from "@/lib/store/cart-context";
 import { useWishlist } from "@/lib/store/wishlist-context";
+import { getWeightTierLabel } from "@/config/garments";
 
 interface ProductDetailsClientProps {
   product: any;
@@ -44,10 +48,15 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
     ).values()
   ) as Array<{ name: string; hex: string }>;
 
-  const [selectedColor, setSelectedColor] = useState<string>(
-    uniqueColors[0]?.name || "Obsidian Black"
+  const initialColor = uniqueColors[0]?.name || "Obsidian Black";
+  const [selectedColor, setSelectedColor] = useState<string>(initialColor);
+  const initialVariantForColor =
+    product.variants?.find((v: any) => v.colorName === initialColor && v.size === "M" && v.stock > 0) ||
+    product.variants?.find((v: any) => v.colorName === initialColor && v.stock > 0) ||
+    product.variants?.find((v: any) => v.stock > 0);
+  const [selectedSize, setSelectedSize] = useState<string>(
+    initialVariantForColor?.size || "M"
   );
-  const [selectedSize, setSelectedSize] = useState<string>("M");
   const [quantity, setQuantity] = useState(1);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
@@ -70,7 +79,15 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
     (v: any) => v.colorName === selectedColor && v.size === selectedSize
   );
 
-  const availableStock = currentVariant?.stock || 50;
+  const materialGsmMatch = typeof product.material === "string"
+    ? product.material.match(/(\d{3})\s*GSM/i)
+    : null;
+  const productGsm: number | null =
+    currentVariant?.gsm ??
+    product.variants?.find((v: any) => typeof v.gsm === "number")?.gsm ??
+    (materialGsmMatch ? Number(materialGsmMatch[1]) : null);
+
+  const availableStock = currentVariant ? currentVariant.stock : 0;
   const isOutOfStock = availableStock <= 0;
 
   // Save to Recently Viewed in localStorage
@@ -95,22 +112,26 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
     }
   }, [product]);
 
-  const discountPercent = product.compareAtPrice
-    ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
-    : null;
+  const pricing = getDisplayPricing({
+    price: product.price,
+    compareAtPrice: product.compareAtPrice,
+    priorPrice: product.priorPrice,
+    priceHistory: product.priceHistory,
+  });
+  const discountPercent = pricing.hasDiscount ? pricing.discountPercent : null;
 
   const isLiked = isInWishlist(product.id);
 
-  const handleAddToCart = () => {
-    if (isOutOfStock) return;
+  const handleAddToCart = async (): Promise<boolean> => {
+    if (isOutOfStock) return false;
 
-    addItem({
+    const added = await addItem({
       productId: product.id,
       variantId: currentVariant?.id,
       name: product.name,
       slug: product.slug,
       price: product.price,
-      compareAtPrice: product.compareAtPrice || undefined,
+      compareAtPrice: pricing.priorPrice || undefined,
       color: selectedColor,
       size: selectedSize,
       imageUrl: product.images[0]?.url || "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&q=80",
@@ -118,19 +139,25 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
       stock: availableStock,
     });
 
-    setIsAdded(true);
-    setTimeout(() => setIsAdded(false), 2000);
+    if (added) {
+      setIsAdded(true);
+      setTimeout(() => setIsAdded(false), 2000);
+      return true;
+    }
+    return false;
   };
 
-  const handleBuyNow = () => {
-    handleAddToCart();
-    router.push("/checkout");
+  const handleBuyNow = async () => {
+    const added = await handleAddToCart();
+    if (added) {
+      router.push("/checkout");
+    }
   };
 
   const allSizes = ["XS", "S", "M", "L", "XL", "XXL"];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-16">
+    <div className="d19-container py-8 space-y-16">
       {/* Breadcrumbs */}
       <nav className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-neutral-500">
         <Link href="/" className="hover:text-white transition-colors">Home</Link>
@@ -175,24 +202,22 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
             </h1>
 
             {/* Price & Discount */}
-            <div className="flex items-center gap-3 font-mono">
-              <span className="text-2xl font-black text-white">
-                {formatCurrency(product.price)}
+            <div className="flex items-center gap-3">
+              <span className="text-2xl sm:text-3xl font-black text-white tabular-nums">
+                {formatCurrency(pricing.price)}
               </span>
-              {product.compareAtPrice && (
-                <span className="text-base text-neutral-500 line-through">
-                  {formatCurrency(product.compareAtPrice)}
+              {pricing.hasDiscount && pricing.priorPrice && (
+                <span className="text-base font-mono text-[#A3A3A3] line-through tabular-nums">
+                  {formatCurrency(pricing.priorPrice)}
                 </span>
               )}
               {discountPercent && discountPercent > 0 && (
-                <span className="text-xs font-bold text-red-400 bg-red-950/80 px-2 py-0.5 border border-red-800 uppercase tracking-wider">
-                  {discountPercent}% OFF
-                </span>
+                <Badge variant="discount">-{discountPercent}%</Badge>
               )}
             </div>
 
-            <p className="text-xs text-neutral-500 font-mono">
-              Tax included. Free express shipping on orders above ₹999.
+            <p className="text-xs text-[#A3A3A3] font-sans">
+              Tax included. Free shipping on orders over ₹{siteConfig.shipping.freeShippingThreshold}.
             </p>
           </div>
 
@@ -249,7 +274,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                 const varObj = product.variants.find(
                   (v: any) => v.size === sz && v.colorName === selectedColor
                 );
-                const isSzAvailable = varObj ? varObj.stock > 0 : true;
+                const isSzAvailable = varObj ? varObj.stock > 0 : false;
 
                 return (
                   <button
@@ -336,7 +361,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               {/* Wishlist Button */}
               <button
                 onClick={() =>
-                  toggleWishlist({
+                  void toggleWishlist({
                     productId: product.id,
                     name: product.name,
                     slug: product.slug,
@@ -366,24 +391,23 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               BUY NOW WITH 1-CLICK
             </Button>
 
-            {/* Direct WhatsApp Inquiry (Amazon / Flipkart style deep linking) */}
+            {/* Direct WhatsApp Inquiry */}
             <button
               type="button"
               onClick={() => {
-                const phone = "919876543210";
-                const message = encodeURIComponent(
+                const message =
                   `Hi District19 Team!\n\nI have an inquiry about:\n` +
                   `• Product: ${product.name} (SKU: ${product.sku})\n` +
-                  `• Fabric: 240-250 GSM French Terry\n` +
+                  (product.material ? `• Material: ${product.material}\n` : "") +
                   `• Color: ${selectedColor} | Size: ${selectedSize}\n` +
                   `• Price: ₹${product.price}\n\n` +
-                  `Is this in stock for PAN India express dispatch?`
-                );
-                window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${message}`, "_blank", "noopener,noreferrer");
+                  `Is this available for ${siteConfig.shipping.dispatchLabel}?`;
+                window.open(getWhatsAppLink(message), "_blank", "noopener,noreferrer");
               }}
-              className="w-full py-3 px-4 bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/50 text-[#25D366] text-xs font-mono font-bold uppercase flex items-center justify-center gap-2 transition-colors rounded"
+              aria-label="Chat with District19 on WhatsApp, opens in a new tab"
+              className="w-full min-h-[44px] py-3 px-4 bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/50 text-[#25D366] text-xs font-mono font-bold uppercase flex items-center justify-center gap-2 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
-              <MessageCircle className="w-4 h-4 fill-current" />
+              <WhatsAppIcon variant="solid" size={16} />
               <span>ORDER / CHAT ON WHATSAPP APP</span>
             </button>
           </div>
@@ -392,7 +416,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
           <div className="grid grid-cols-2 gap-3 pt-4 border-t border-[#222222] text-[11px] font-mono text-neutral-400">
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 text-white" />
-              <span>Ships in 24–48 Hours</span>
+              <span>{siteConfig.shipping.dispatchLabel}</span>
             </div>
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-white" />
@@ -400,7 +424,11 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
             </div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-white" />
-              <span>240+ GSM Heavyweight</span>
+              <span>
+                {productGsm
+                  ? `${productGsm} GSM ${getWeightTierLabel(productGsm, product.name)}`
+                  : "Quality Cotton Knit"}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <Check className="w-4 h-4 text-white" />
@@ -445,9 +473,11 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               </button>
               {openAccordions.material && (
                 <div className="pt-2 text-xs text-neutral-400 space-y-1.5 font-mono animate-fade-in">
-                  <p>• <strong>Fabric:</strong> {product.material || "100% Combed Heavyweight Cotton"}</p>
-                  <p>• <strong>Weight:</strong> 240 GSM dense knit</p>
-                  <p>• <strong>Feel:</strong> Pre-shrunk silicone washed, ultra-soft handfeel</p>
+                  <p>• <strong>Fabric:</strong> {product.material || "100% Cotton Knit"}</p>
+                  {productGsm && (
+                    <p>• <strong>Weight:</strong> {productGsm} GSM ({getWeightTierLabel(productGsm, product.name)})</p>
+                  )}
+                  <p>• <strong>Feel:</strong> Pre-shrunk silicone washed, soft handfeel</p>
                   <p>• <strong>Collar:</strong> 1.25&quot; thick reinforced ribbed neckline</p>
                 </div>
               )}
@@ -512,9 +542,8 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               </button>
               {openAccordions.shipping && (
                 <div className="pt-2 text-xs text-neutral-400 space-y-1.5 font-sans animate-fade-in">
-                  <p>• <strong>Free Shipping:</strong> Automatically applied on all orders over ₹999 across India.</p>
-                  <p>• <strong>Dispatch:</strong> Orders are dispatched from our warehouse within 24–48 hours.</p>
-                  <p>• <strong>Express Delivery:</strong> Delivered in 3–5 business days with end-to-end live tracking.</p>
+                  <p>• <strong>Free Shipping:</strong> Automatically applied on all orders of ₹{siteConfig.shipping.freeShippingThreshold} or more across India.</p>
+                  <p>• <strong>Delivery Window:</strong> Delivered across India in {siteConfig.shipping.minDays}–{siteConfig.shipping.maxDays} business days with tracking.</p>
                 </div>
               )}
             </div>
@@ -527,18 +556,13 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
 
       {/* Related Products: YOU MAY ALSO LIKE */}
       {relatedProducts && relatedProducts.length > 0 && (
-        <div className="space-y-6 pt-10 border-t border-[#222222]">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl font-black uppercase tracking-tight text-white">
-              YOU MAY ALSO LIKE
-            </h3>
-            <Link
-              href="/shop"
-              className="text-xs uppercase font-mono font-bold text-neutral-400 hover:text-white underline"
-            >
-              Explore All Pieces
-            </Link>
-          </div>
+        <div className="space-y-8 pt-10 border-t border-white/10">
+          <SectionHeader
+            title="YOU MAY ALSO LIKE"
+            viewAllHref="/shop"
+            viewAllLabel="View all"
+            headingAs="h3"
+          />
           <ProductGrid products={relatedProducts} columns={4} />
         </div>
       )}

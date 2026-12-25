@@ -1,0 +1,13 @@
+{
+  "version": "ca7ebcabf1",
+  "sets": {
+    "desktop": {
+      "size": 1080,
+      "count": 144
+    },
+    "mobile": {
+      "size": 640,
+      "count": 72
+    }
+  }
+}

@@ -26,7 +26,8 @@ export function ReviewSection({ productId, initialReviews }: ReviewSectionProps)
   const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [successMsg, setSuccessMsg] = useState(false);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Form states
   const [name, setName] = useState("");
@@ -51,6 +52,7 @@ export function ReviewSection({ productId, initialReviews }: ReviewSectionProps)
     if (!name.trim() || !comment.trim()) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
     try {
       const res = await fetch("/api/reviews", {
         method: "POST",
@@ -64,20 +66,36 @@ export function ReviewSection({ productId, initialReviews }: ReviewSectionProps)
         }),
       });
 
-      const data = await res.json();
-      if (res.ok && data.review) {
-        setReviews([data.review, ...reviews]);
-        setSuccessMsg(true);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSubmitError(
+          res.status === 401
+            ? "Please sign in with your District19 account before submitting a review."
+            : data.message || "Could not submit your review. Please try again."
+        );
+        return;
+      }
+
+      if (data.review) {
+        if (!data.pendingModeration) {
+          setReviews([data.review, ...reviews]);
+        }
+        setSuccessMsg(
+          data.pendingModeration
+            ? "Thank you! Your review has been submitted for moderation."
+            : "Your verified purchase review has been published."
+        );
         setTimeout(() => {
           setIsModalOpen(false);
-          setSuccessMsg(false);
+          setSuccessMsg(null);
           setName("");
           setTitle("");
           setComment("");
-        }, 1200);
+        }, 1600);
       }
     } catch (err) {
       console.error("Failed to post review", err);
+      setSubmitError("Network error submitting review.");
     } finally {
       setIsSubmitting(false);
     }
@@ -202,7 +220,10 @@ export function ReviewSection({ productId, initialReviews }: ReviewSectionProps)
       {/* Write Review Modal */}
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false);
+          setSubmitError(null);
+        }}
         title="WRITE A PRODUCT REVIEW"
       >
         {successMsg ? (
@@ -213,10 +234,15 @@ export function ReviewSection({ productId, initialReviews }: ReviewSectionProps)
             <h4 className="text-sm font-bold uppercase tracking-wider text-white">
               Thank you for reviewing!
             </h4>
-            <p className="text-xs text-neutral-400">Your review has been published.</p>
+            <p className="text-xs text-neutral-400">{successMsg}</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
+            {submitError && (
+              <div className="p-3 bg-red-950/60 border border-red-800 text-red-400 text-xs font-mono">
+                {submitError}
+              </div>
+            )}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-2">
                 Overall Rating

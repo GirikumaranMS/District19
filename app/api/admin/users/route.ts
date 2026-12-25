@@ -1,9 +1,30 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/db/prisma";
 import { hashPassword } from "@/lib/auth/jwt";
 import { requireSuperAdmin } from "@/lib/auth/guards";
+import { revokeAllUserSessions } from "@/lib/auth/session-server";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
+
+const ADMIN_ROLES = ["SUPER_ADMIN", "MANAGER", "STAFF"] as const;
+
+const createAdminSchema = z.object({
+  name: z.string().trim().min(2, "Name is required").max(120),
+  email: z.string().trim().email("Valid email required").max(160),
+  password: z.string().min(8, "Password must be at least 8 characters").max(128),
+  role: z.enum(ADMIN_ROLES).default("STAFF"),
+  phone: z.string().trim().max(30).optional().nullable(),
+});
+
+const updateAdminSchema = z.object({
+  userId: z.string().min(1, "User ID is required"),
+  name: z.string().trim().min(2).max(120).optional(),
+  email: z.string().trim().email().max(160).optional(),
+  password: z.string().min(8, "Password must be at least 8 characters").max(128).optional().or(z.literal("")),
+  role: z.enum(ADMIN_ROLES).optional(),
+  isActive: z.boolean().optional(),
+});
 
 // GET: List all administrators and staff (SUPER_ADMIN only)
 export async function GET(req: Request) {
@@ -47,16 +68,15 @@ export async function POST(req: Request) {
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
-    const { name, email, password, role = "STAFF", phone } = await req.json();
-
-    if (!name || !email || !password) {
+    const parsed = createAdminSchema.safeParse(await req.json().catch(() => ({})));
+    if (!parsed.success) {
       return NextResponse.json(
-        { message: "Name, email, and password are required" },
+        { message: parsed.error.issues[0]?.message || "Invalid admin user payload" },
         { status: 400 }
       );
     }
-
-    const cleanEmail = email.toLowerCase().trim();
+    const { name, email, password, role, phone } = parsed.data;
+    const cleanEmail = email.toLowerCase();
 
     const existing = await prisma.user.findUnique({
       where: { email: cleanEmail },
@@ -70,16 +90,14 @@ export async function POST(req: Request) {
     }
 
     const passwordHash = await hashPassword(password);
-    const validRoles = ["SUPER_ADMIN", "MANAGER", "STAFF"];
-    const targetRole = validRoles.includes(role) ? role : "STAFF";
 
     const newUser = await prisma.user.create({
       data: {
-        name: name.trim(),
+        name,
         email: cleanEmail,
         passwordHash,
-        role: targetRole,
-        phone: phone?.trim() || null,
+        role,
+        phone: phone || null,
       },
       select: {
         id: true,
@@ -125,23 +143,40 @@ export async function PUT(req: Request) {
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
-    const { userId, name, email, password, role } = await req.json();
-
-    if (!userId) {
+    const parsed = updateAdminSchema.safeParse(await req.json().catch(() => ({})));
+    if (!parsed.success) {
       return NextResponse.json(
-        { message: "User ID is required" },
+        { message: parsed.error.issues[0]?.message || "Invalid admin update payload" },
         { status: 400 }
       );
     }
+    const { userId, name, email, password, role, isActive } = parsed.data;
+
+    const existingUser = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+    if (!existingUser) {
+      return NextResponse.json({ message: "User not found" }, { status: 404 });
+    }
 
     const updateData: any = {};
-    if (name) updateData.name = name.trim();
-    if (email) updateData.email = email.toLowerCase().trim();
-    if (role && ["SUPER_ADMIN", "MANAGER", "STAFF"].includes(role)) {
+    let shouldRevokeSessions = false;
+    if (name) updateData.name = name;
+    if (email) updateData.email = email.toLowerCase();
+    if (role && role !== existingUser.role) {
       updateData.role = role;
+      shouldRevokeSessions = true;
     }
-    if (password && password.trim().length >= 6) {
+    if (typeof isActive === "boolean" && isActive !== existingUser.isActive) {
+      updateData.isActive = isActive;
+      if (!isActive) shouldRevokeSessions = true;
+    }
+    if (password && password.trim().length >= 8) {
       updateData.passwordHash = await hashPassword(password.trim());
+      shouldRevokeSessions = true;
+    }
+    if (shouldRevokeSessions) {
+      updateData.tokenVersion = { increment: 1 };
     }
 
     const updatedUser = await prisma.user.update({
@@ -155,6 +190,10 @@ export async function PUT(req: Request) {
         updatedAt: true,
       },
     });
+
+    if (shouldRevokeSessions) {
+      await revokeAllUserSessions(userId);
+    }
 
     await createAuditLog({
       actorId: auth.user.userId,

@@ -13,11 +13,14 @@ for (const dir of [projectScreenshotsDir, artifactScreenshotsDir]) {
 }
 
 // Generate valid admin token for session
-const JWT_SECRET = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET || "district19-streetwear-super-secret-jwt-key-2026-fallback-dev";
+const JWT_SECRET = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  throw new Error("Set NEXTAUTH_SECRET before running capture-phase2-screenshots.mjs");
+}
 const adminToken = jwt.sign(
   {
-    userId: "usr_super_admin",
-    email: "admin@district19.in",
+    userId: process.env.ADMIN_SEED_ID || "usr_super_admin",
+    email: process.env.ADMIN_EMAIL || "admin@example.com",
     name: "District Super Admin",
     role: "SUPER_ADMIN",
   },

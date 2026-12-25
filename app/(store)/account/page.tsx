@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Package, Heart, MapPin, ArrowRight, Truck, CheckCircle2, Gift, Send } from "lucide-react";
+import { Package, Heart, MapPin, ArrowRight, Truck, CheckCircle2, Gift } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { useAuth } from "@/lib/store/auth-context";
 import { useWishlist } from "@/lib/store/wishlist-context";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -160,15 +161,15 @@ export default function AccountOverviewPage() {
 
           <a
             href={`https://wa.me/?text=${encodeURIComponent(
-              `Hey! Check out District19 Heavyweight Streetwear Drops. Use my invite code ${
+              `Hey! Check out District19 Streetwear Drops. Use my invite code ${
                 user?.id ? `D19-VIP-${user.id.slice(-6).toUpperCase()}` : "D19-VIP-CREW"
-              } to get ₹150 OFF your first 240-250 GSM drop: https://district19.in`
+              } to get ₹150 OFF your first drop: https://district19.in`
             )}`}
             target="_blank"
             rel="noopener noreferrer"
             className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-mono font-bold uppercase tracking-wider text-center transition-colors flex items-center justify-center gap-2"
           >
-            <Send className="w-3.5 h-3.5" />
+            <WhatsAppIcon variant="solid" size={14} />
             <span>Share on WhatsApp</span>
           </a>
         </div>

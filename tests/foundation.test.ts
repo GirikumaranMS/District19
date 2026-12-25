@@ -17,8 +17,8 @@ import nextConfig from "../next.config.mjs";
 describe("Phase 1: Foundation & Site Configuration", () => {
   it("exports correct District19 brand configuration", () => {
     expect(siteConfig.name).toBe("District19");
-    expect(siteConfig.tagline).toBe("Your fit. Your story. Your district.");
-    expect(siteConfig.contact.email).toBe("district19@gmail.com");
+    expect(siteConfig.tagline).toBe("YOUR FIT. YOUR STORY. YOUR DISTRICT.");
+    expect(siteConfig.contact.email).toBe("hello@district19.in");
     expect(siteConfig.contact.whatsappClean).toBe("919003360328");
     expect(siteConfig.policies.hasReturnsPolicy).toBe(false);
   });
@@ -35,9 +35,30 @@ describe("Phase 1: Foundation & Site Configuration", () => {
 
   it("calculates free shipping threshold correctly", () => {
     const threshold = siteConfig.shipping.freeShippingThreshold;
-    expect(threshold).toBe(999);
-    expect(850 >= threshold).toBe(false);
+    expect(threshold).toBe(500);
+    expect(siteConfig.shipping.flatShippingFee).toBe(200);
+    expect(350 >= threshold).toBe(false);
+    expect(500 >= threshold).toBe(true);
     expect(1200 >= threshold).toBe(true);
+  });
+
+  it("verifies single confirmed phone number and shipping rules across siteConfig", () => {
+    expect(siteConfig.contact.phone).toBe("+91 90033 60328");
+    expect(siteConfig.contact.phoneFormatted).toBe("+91 90033 60328");
+    expect(siteConfig.contact.whatsappNumber).toBe("+91 90033 60328");
+    expect(siteConfig.contact.whatsappClean).toBe("919003360328");
+    expect(siteConfig.contact.email).toBe("hello@district19.in");
+    expect(siteConfig.social.instagram).toBe("https://www.instagram.com/district19_official");
+
+    expect(siteConfig.shipping.minDays).toBe(7);
+    expect(siteConfig.shipping.maxDays).toBe(10);
+    expect(siteConfig.pricing.defaultMinCustomPrice).toBe(350);
+
+    // Defect notice policy has no hours/days deadline
+    expect(siteConfig.policies.cancellationAndDefectsNotice).toContain(
+      "If your order arrives damaged, defective or with a printing error, contact us on WhatsApp +91 90033 60328 or district19@gmail.com with photos and your order ID, and we will review it."
+    );
+    expect(siteConfig.policies.cancellationAndDefectsNotice).not.toMatch(/48 hours|24 hours|unboxing video/i);
   });
 });
 
@@ -72,6 +93,8 @@ describe("Phase 1: Redirects & Complete Removal of Return Policy", () => {
       path.join(rootDir, "components", "layout", "Footer.tsx"),
       path.join(rootDir, "app", "(store)", "(info)", "terms", "page.tsx"),
       path.join(rootDir, "app", "(store)", "(info)", "shipping-policy", "page.tsx"),
+      path.join(rootDir, "app", "(store)", "(info)", "about", "page.tsx"),
+      path.join(rootDir, "app", "(store)", "(info)", "faq", "page.tsx"),
       path.join(rootDir, "app", "(store)", "product", "[slug]", "page.tsx"),
       path.join(rootDir, "components", "product", "ProductDetailsClient.tsx"),
     ];
@@ -86,6 +109,10 @@ describe("Phase 1: Redirects & Complete Removal of Return Policy", () => {
       /30-day/i,
       /exchange policy/i,
       /custom drip/i,
+      /48 hours/i,
+      /unboxing video/i,
+      /wash-tested/i,
+      /printed in chennai/i,
     ];
 
     for (const filePath of filesToCheck) {

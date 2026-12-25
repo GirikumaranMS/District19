@@ -111,6 +111,7 @@ export function validateCsrf(req: Request): { isValid: boolean; errorResponse?: 
 
   const hasValidCustomHeader =
     customClient === "web" ||
+    customClient === "admin" ||
     requestedWith === "XMLHttpRequest" ||
     (typeof csrfToken === "string" && csrfToken.length > 8);
 

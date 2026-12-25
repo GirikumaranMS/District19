@@ -4,6 +4,9 @@
  * Can be overridden dynamically by database settings in Admin > Settings.
  */
 
+import { FREE_SHIPPING_THRESHOLD } from "@/config/auth-policy";
+import { GARMENTS_REGISTRY } from "@/config/garments";
+
 export interface SiteConfig {
   name: string;
   legalName: string;
@@ -18,6 +21,7 @@ export interface SiteConfig {
     whatsappNumber: string;
     whatsappClean: string;
     whatsappLink: string;
+    gstin?: string;
     addressLine1?: string;
     addressLine2?: string;
     city?: string;
@@ -29,7 +33,15 @@ export interface SiteConfig {
   social: {
     instagram: string;
     instagramHandle: string;
+    facebook?: string;
+    facebookHandle?: string;
+    youtube?: string;
     whatsappCommunity?: string;
+  };
+  payments: {
+    enabledMethods: Array<
+      "gpay" | "paytm" | "phonepe" | "upi" | "visa" | "mastercard" | "rupay"
+    >;
   };
   branding: {
     logoSvg: string;
@@ -42,6 +54,7 @@ export interface SiteConfig {
     flatShippingFee: number;
     minDays: number;
     maxDays: number;
+    dispatchLabel: string;
     defaultCarrier: string;
     shippingInfoDefault: string;
   };
@@ -49,10 +62,15 @@ export interface SiteConfig {
     currencySymbol: string;
     currencyCode: string;
     defaultMinCustomPrice: number;
+    customOrderMinimumValue: number;
+    garments: Array<{ id: string; name: string; startingPrice: number; basePrice: number }>;
+    colors: string[];
+    gsmOptions: number[];
+    prints: Record<string, { name: string; price: number; included: boolean; dimensions: string }>;
+    tickLines: string[];
   };
   policies: {
     hasReturnsPolicy: false; // Strictly false: District19 does not accept returns/exchanges for custom made-to-order goods
-    defectNoticeWindowHours: number;
     noReturnsNotice: string;
     cancellationAndDefectsNotice: string;
   };
@@ -67,21 +85,22 @@ export interface SiteConfig {
 
 export const siteConfig: SiteConfig = {
   name: "District19",
-  legalName: "District19 Streetwear",
-  tagline: "Your fit. Your story. Your district.",
+  legalName: process.env.NEXT_PUBLIC_LEGAL_NAME || "",
+  tagline: "YOUR FIT. YOUR STORY. YOUR DISTRICT.",
   description:
-    "Premium custom T-shirt printing and luxury heavyweight graphic streetwear. Built to order with 240-250 GSM French Terry and ultra-high-definition DTF prints with zero minimum order quantity.",
+    "Original graphic streetwear and custom T-shirt printing. Built to order with premium cotton and precision direct printing.",
   url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   adminUrl: process.env.NEXT_PUBLIC_ADMIN_URL || "http://admin.localhost:3000",
   contact: {
-    email: "district19@gmail.com",
+    email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@district19.in",
     phone: "+91 90033 60328",
     phoneFormatted: "+91 90033 60328",
     whatsappNumber: "+91 90033 60328",
     whatsappClean: "919003360328",
     whatsappLink: "https://wa.me/919003360328",
+    gstin: process.env.NEXT_PUBLIC_GSTIN || undefined,
     // Address is omitted until physically provided; hidden from public UI & schema
-    addressLine1: undefined,
+    addressLine1: process.env.NEXT_PUBLIC_BUSINESS_ADDRESS || undefined,
     addressLine2: undefined,
     city: undefined,
     state: undefined,
@@ -92,46 +111,68 @@ export const siteConfig: SiteConfig = {
   social: {
     instagram: "https://www.instagram.com/district19_official",
     instagramHandle: "@district19_official",
+    facebook: process.env.NEXT_PUBLIC_FACEBOOK_URL || undefined,
+    facebookHandle: process.env.NEXT_PUBLIC_FACEBOOK_HANDLE || "District19",
+    youtube: process.env.NEXT_PUBLIC_YOUTUBE_URL || undefined,
+  },
+  payments: {
+    enabledMethods: ["gpay", "paytm", "phonepe", "upi", "visa", "mastercard", "rupay"],
   },
   branding: {
     logoSvg: "/brand/logo.svg",
     logoPng: "/images/logo.png",
-    favicon: "/favicon.ico",
-    ogImage: "/images/og-image.jpg",
+    favicon: "/favicon.ico?v=3",
+    ogImage: "/icon-512.png",
   },
   shipping: {
-    freeShippingThreshold: 999, // Threshold for free express shipping (in ₹)
-    flatShippingFee: 99, // Flat shipping fee applied below threshold (in ₹)
-    minDays: 3, // Minimum estimated shipping days
-    maxDays: 7, // Maximum estimated shipping days
+    freeShippingThreshold: FREE_SHIPPING_THRESHOLD, // Single source of truth from config/auth-policy.ts
+    flatShippingFee: 200, // Flat shipping fee applied below threshold (in ₹)
+    minDays: 7, // Minimum estimated shipping days
+    maxDays: 10, // Maximum estimated shipping days
+    dispatchLabel: "Dispatch in 7–10 days", // Single canonical dispatch label read across storefront
     defaultCarrier: "Bluedart Express",
-    shippingInfoDefault: "Dispatched within 24–48 hours. Delivered across India in 3–7 business days.",
+    shippingInfoDefault: "Dispatch in 7–10 days across India.",
   },
   pricing: {
     currencySymbol: "₹",
     currencyCode: "INR",
-    defaultMinCustomPrice: 499, // Fallback lowest custom print starting price in ₹ (read dynamically from DB)
+    defaultMinCustomPrice: 350, // Lowest custom print starting price in ₹ (read dynamically from DB)
+    customOrderMinimumValue: 350, // Configurable floor for custom order minimum
+    garments: [
+      { id: "tee", name: "Oversized Tee", startingPrice: 350, basePrice: 350 },
+      { id: "hoodie", name: "Oversized Hoodie", startingPrice: 600, basePrice: 600 },
+      { id: "sweatshirt", name: "Oversized Sweatshirt", startingPrice: 500, basePrice: 500 },
+    ],
+    colors: ["Red", "Black", "Green", "White", "Brown", "Navy", "Maroon"],
+    gsmOptions: GARMENTS_REGISTRY["oversized-tee"].fabricWeights.map((w) => w.gsm),
+    prints: {
+      front: { name: "Front Custom Print", price: 0, included: true, dimensions: "Custom" },
+      chest: { name: "Chest Print", price: 0, included: true, dimensions: "25 × 10 cm" },
+      brandLogo: { name: "Brand Logo", price: 0, included: true, dimensions: "9 × 9 cm" },
+      back: { name: "Back Print", price: 150, included: false, dimensions: "Custom" },
+    },
+    tickLines: [
+      "Front print included",
+      "Dispatch in 7–10 days",
+      `Free shipping above ₹${FREE_SHIPPING_THRESHOLD}`,
+    ],
   },
   policies: {
     hasReturnsPolicy: false,
-    defectNoticeWindowHours: 48,
     noReturnsNotice:
       "All District19 items are produced to order based on your selected specifications. Consequently, once production has begun, orders cannot be cancelled and returns or size exchanges are not accepted. Please consult the Size Guide before ordering.",
     cancellationAndDefectsNotice:
-      "Because District19 pieces are custom made to order, general returns and size exchanges are not accepted once delivered. If your order arrives with a manufacturing defect or damage, contact us within 48 hours of delivery with clear photos via WhatsApp (+91 90033 60328) or email (district19@gmail.com), and our team will arrange a priority replacement at no cost.",
+      "If your order arrives damaged, defective or with a printing error, contact us on WhatsApp +91 90033 60328 or district19@gmail.com with photos and your order ID, and we will review it.",
   },
   seo: {
     defaultTitle: "DISTRICT19 | Custom T-Shirt Printing & Original Graphic Streetwear",
     titleTemplate: "%s | DISTRICT19",
     defaultDescription:
-      "Design custom oversized tees or shop original luxury streetwear. 240-250 GSM French Terry, precision DTF printing, and zero minimum order quantity. Pan-India express delivery.",
+      "Design custom oversized tees or shop original graphic streetwear. Built to order with premium cotton and precision printing. Dispatch in 7–10 days across India.",
     defaultKeywords: [
       "custom t-shirt printing",
       "streetwear india",
       "oversized t-shirts",
-      "DTF printing",
-      "240 GSM t-shirts",
-      "French Terry tees",
       "graphic tees",
       "district19",
       "district 19",
@@ -141,13 +182,16 @@ export const siteConfig: SiteConfig = {
 };
 
 /**
- * WhatsApp click-to-chat URL generator with URL-encoded messages
+ * WhatsApp click-to-chat URL generator using international digits from config (no "+" or spaces).
  */
-export function getWhatsAppUrl(message?: string): string {
-  const defaultMsg =
-    "Hi District19 team! I'm interested in your T-shirts and have an enquiry regarding an order. Could you please help me?";
-  const encoded = encodeURIComponent(message || defaultMsg);
-  return `https://wa.me/${siteConfig.contact.whatsappClean}?text=${encoded}`;
+export function getWhatsAppLink(message?: string, phoneOverride?: string): string {
+  const digits =
+    (phoneOverride || "").replace(/[^0-9]/g, "") || siteConfig.contact.whatsappClean;
+  const defaultMsg = "Hi District19, I have a question.";
+  const encoded = encodeURIComponent((message || defaultMsg).trim());
+  return `https://wa.me/${digits}?text=${encoded}`;
 }
+
+export const getWhatsAppUrl = getWhatsAppLink;
 
 export default siteConfig;

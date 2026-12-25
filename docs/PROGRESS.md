@@ -10,9 +10,9 @@ Tracking progress across all phases according to the District19 engineering, des
 |---|---|---|---|
 | **Phase 0** | Discovery & Architectural Audit | **Complete** | 2026-11-19 |
 | **Phase 1** | Foundation: Config, Brand Rename, Returns Removal, Prisma Schema | **Complete** | 2026-11-19 |
-| **Phase 2** | Auth & Admin Shell: RBAC Matrix, Security, Responsive Shell, Tests | **Complete (Awaiting Approval)** | 2026-11-19 |
-| **Phase 3** | Public Site UI: Hero Slider, Home Order, Customizer Cards, Placements, How It Works | Pending | — |
-| **Phase 4** | 360° Tee Pipeline: 3D Model, Blender Headless Render, 72 WebP Frames, Canvas | Pending | — |
+| **Phase 2** | Auth & Admin Shell: RBAC Matrix, Security, Responsive Shell, Tests | **Complete & Hardened** | 2026-11-19 |
+| **Phase 3** | Public Site UI: Hero Slider, Home Order, Customizer Cards, Placements, How It Works | **Complete (Awaiting Approval)** | 2026-11-19 |
+| **Phase 4** | 360° Tee Pipeline: 3D Model, Blender Headless Render, WebP Frame Sets, Canvas | **Complete (Awaiting Approval)** | 2026-12-03 |
 | **Phase 5** | Commerce Core: Stock Model, Reservations, Pricing, Checkout, Queue, Tests | Pending | — |
 | **Phase 6** | Order Tracker & Notifications: Public Tracker, Events, Email, WhatsApp | Pending | — |
 | **Phase 7** | Content Editor, Media Library, Dashboard Analytics, Inboxes | Pending | — |
@@ -88,29 +88,31 @@ The following operational values have been centralized in `/config/site.ts` as e
 - **Files**: `lib/auth/guards.ts`, `lib/auth/rate-limiter.ts`, `lib/auth/totp.ts`, `lib/security/csrf.ts`, `lib/security/encryption.ts`, `lib/audit/logger.ts`, `app/admin/layout.tsx`, `app/admin/login/page.tsx`, `app/admin/page.tsx`, `app/admin/analytics/page.tsx`, `app/admin/orders/page.tsx`, `app/admin/inventory/page.tsx`, `app/api/account/addresses/route.ts`, `app/api/account/addresses/[id]/route.ts`, `app/api/admin/*`, `app/api/auth/*`, `scripts/unlock-account.mjs`, `tests/auth-rbac.test.ts`, `tests/foundation.test.ts`, `tests/smoke.spec.ts`
 - **Acceptance Test**: Typecheck passes (0 errors); ESLint passes (0 errors); Vitest 32/32 passing; Playwright 6/6 passing across Desktop Chrome & Mobile Safari; `next build` 65/65 passing; zero fake numbers in admin; `noindex` verified.
 
-### Phase 3: Public Site UI
-- [ ] A1: Full-width Hero Slider with 4 admin-editable slides, reserved aspect ratio (no CLS), priority loading on slide 1, autoplay 5s with pause on hover/touch, keyboard navigation, reduced-motion support, Custom Studio overlay with chips and scrim
-- [ ] A2: Homepage section reordering (Hero -> Latest Drop row -> Real Community reviews strip -> WHY DISTRICT19 360 Tee -> SEO FAQ block -> Follow the drop Instagram block)
-- [ ] A4: Customize / Custom Studio page: live front/back preview with drag + resize print areas, 6 numbered step cards (01 Garment, 02 Colour, 03 Fabric Weight, 04 Prints, 05 Your Design, 06 Size & Quantity), dynamic DB-driven pricing and inventory
-- [ ] A5: "Know Your Print Placement" section (6 strategic positions, interactive marker hover, responsive 2-column layout)
-- [ ] A6: "How It Works" 3-step cards + CTA card with WhatsApp and Instagram direct links
-- [ ] A7: Restyle Sign In and Empty Cart states in brutalist streetwear card style
-- [ ] A8: Header and Footer updates with DB-driven links, wishlist, cart drawer, and removal of return references
-- **Files**: `components/home/*`, `app/(store)/page.tsx`, `app/(store)/customize/page.tsx`, `components/layout/Header.tsx`, `components/layout/Footer.tsx`, `components/cart/EmptyCart.tsx`
-- **Acceptance Test**: Zero CLS on slider; customize flow correctly calculates prices from DB; empty cart displays new card UI; responsive layouts match 375px, 768px, and 1440px breakpoints.
+### Phase 3: Public Site UI (Complete & Verified)
+- [x] A1: Full-width Hero Slider (`components/home/HeroSlider.tsx`) with 4 slides, reserved aspect ratio (zero CLS), priority loading on slide 1, autoplay 5s with pause on hover/touch, keyboard navigation, reduced-motion support, Custom Studio overlay with chips and scrim
+- [x] Original AI Streetwear Images: 3 AI-generated lookbook images via `image-generator` + 1 macro fabric texture + 1 vector flat lay placement guide, converted to WebP in `public/images/hero/` and `public/images/placements/`, prompts documented in `docs/image-prompts.md`
+- [x] A2: Homepage section reordering in `app/(store)/page.tsx` (Hero -> Latest Drop row -> Real Community reviews strip with zero fake reviews -> WHY DISTRICT19 360 Tee -> Print Placements -> How It Works -> SEO FAQ block -> Follow the drop Instagram block)
+- [x] A4: Customize / Custom Studio page (`app/(store)/customize/page.tsx`): live front/back preview with drag + resize print areas, 6 numbered step cards (01 Garment, 02 Colour, 03 Fabric Weight, 04 Prints, 05 Your Design, 06 Size & Quantity), dynamic DB-driven pricing, out-of-stock sizes show "Notify me" email capture modal (`/api/stock/notify`)
+- [x] A5: "Know Your Print Placement" section (`components/home/PrintPlacements.tsx`) with 6 strategic positions, interactive pulsing marker hover, responsive 2-column layout
+- [x] A6: "How It Works" 3-step cards (`components/home/HowItWorks.tsx`) + WhatsApp/Instagram direct CTA card using confirmed contact configs
+- [x] A7: Restyle Sign In (`app/(store)/(auth)/login/page.tsx`) and Empty Cart states (`components/cart/EmptyCart.tsx`) in brutalist streetwear card style
+- [x] A8: Header and Footer updates with DB-driven links, wishlist, cart drawer, and complete removal of return references
+- **Files**: `components/home/*`, `app/(store)/page.tsx`, `app/(store)/customize/page.tsx`, `components/cart/EmptyCart.tsx`, `components/cart/CartDrawer.tsx`, `app/(store)/(auth)/login/page.tsx`, `app/api/stock/notify/route.ts`, `docs/image-prompts.md`, `scripts/capture-phase3-screenshots.mjs`
+- **Acceptance Test**: Typecheck passed (0 errors); ESLint passed (0 errors); Vitest 40/40 passed; Playwright 10/10 passed across Desktop Chrome & Mobile Safari; `next build` 63/63 passed; all 15 responsive screenshots captured at 375px, 768px, 1440px.
 
 ### Phase 4: 360° Tee Pipeline & Scroll Section
-- [ ] Source or procedurally generate open-license 3D oversized tee model with fabric micro-texture (record license in `docs/ASSET-LICENSES.md`)
-- [ ] Headless Blender script (`tools/render360.py` and `tools/README.md`) to render 72 transparent frames at 5° increments
-- [ ] Decal District19 logo/branding cleanly onto the chest area
-- [ ] Optimize 72 frames to transparent WebP (<4MB total payload) in `/public/images/tee-360/frame-0001.webp` ... `frame-0072.webp`
-- [ ] Section A3: Sticky 100vh scroll-driven canvas container (400-500vh scroll distance), progressive preloading, 60fps RAF scroll rendering, live 0°-360° degree indicator, fading "Scroll to turn" hint
-- [ ] Numbered value points (01-05) emerging sequentially with scroll, followed by "FIND YOUR DRIP" pin release
-- [ ] Reduced-motion fallback (static tee + accessible list of points)
-- **Files**: `tools/render360.py`, `tools/README.md`, `docs/ASSET-LICENSES.md`, `public/images/tee-360/*`, `components/home/WhyDistrict19ScrollTee.tsx`
-- **Acceptance Test**: Smooth 60fps scroll under 4x CPU throttle; payload under 4MB; loop seamless between frame 72 and frame 1; reduced motion fallback works cleanly.
+- [x] Procedurally generated oversized tee model (`tools/render360.py`), geometry kept in sync with the Custom Studio mesh (crew-neck opening, no side-view "prongs")
+- [x] Headless Blender script (`tools/render360.py`, `tools/README.md`) rendering transparent WebP frames directly: 144 desktop frames (1080 px, 2.5° steps) + 72 mobile frames (640 px) + `manifest.json` with a cache-busting version
+- [x] District19 crest decals on the left chest and centre back
+- [x] Section A3 (`components/home/WhyDistrict19Teaser.tsx`): sticky 100svh stage in a 440–520svh section, frames load only near the viewport (coarse to fine), RAF loop only while visible and moving, cross-faded sub-frame turning, live degree readout + progress line, fading "Scroll to turn" hint, drag to turn, mouse push + sheen
+- [x] Numbered value points (01–05) emerging sequentially with scroll, followed by the "Your turn" CTA stage
+- [x] Reduced-motion fallback (static tee + accessible list of points)
+- [x] Site motion: `components/ui/Reveal.tsx` scroll reveals on homepage sections and product grids, hero/section blends, inset reviews panel with coverflow carousel (`components/home/ReviewsCoverflow.tsx`), card lift, button press, Custom Studio price pop
+- **Files**: `tools/render360.py`, `tools/README.md`, `public/images/tee-360/{1080,640}/*`, `public/images/tee-360/manifest.json`, `components/home/WhyDistrict19Teaser.tsx`, `components/home/tee360/*`, `components/ui/Reveal.tsx`, `components/home/ReviewsCoverflow.tsx`, `tests/tee360.test.ts`
+- **Acceptance Test**: Smooth scroll under 4x CPU throttle; payload under budget; loop seamless between the last frame and frame 1; reduced motion fallback works cleanly.
 
 ### Phase 5: Commerce Core
+- [ ] Real drag-and-resize print areas on the front/back preview of Customize (not just sliders), with live price update
 - [ ] Inventory & Stock Model: Blank stock (garment x colour x size x GSM) with onHand, reserved, available, lowStockThreshold; Ready-made stock per product variant
 - [ ] Atomic stock reservation (15-minute checkout lock, release on expiry/cancel, convert on payment) with database row-level locking to prevent concurrent overselling
 - [ ] Stock movement ledger recording all additions, deductions, reservations, and wastage

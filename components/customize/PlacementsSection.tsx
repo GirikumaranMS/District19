@@ -1,0 +1,197 @@
+"use client";
+
+import React from "react";
+import { AlertCircle, Check, Rotate3d } from "lucide-react";
+import {
+  PLACEMENT_KEYS,
+  getPlacementPreset,
+  isSleevePlacement,
+  type GarmentKind,
+  type PlacementKey,
+} from "@/lib/customizer/config";
+import { getPlacementPrice, isPlacementEnabled, type PrintPricingEntry } from "@/lib/customizer/pricing";
+import type { SleevePrintsConfig } from "@/config/garments";
+
+interface PlacementsSectionProps {
+  garmentKind: GarmentKind;
+  garmentName: string;
+  activePlacements: PlacementKey[];
+  pendingRemoveKey: PlacementKey | null;
+  printPricing: PrintPricingEntry[];
+  sleeveConfig: SleevePrintsConfig;
+  onTogglePlacement: (key: PlacementKey) => void;
+  onConfirmRemove: (key: PlacementKey) => void;
+  onUndoRemove: () => void;
+  onSelectBothSleeves: () => void;
+  onPreview360Sleeve: (key: PlacementKey) => void;
+}
+
+export function PlacementsSection({
+  garmentKind,
+  garmentName,
+  activePlacements,
+  pendingRemoveKey,
+  printPricing,
+  sleeveConfig,
+  onTogglePlacement,
+  onConfirmRemove,
+  onUndoRemove,
+  onSelectBothSleeves,
+  onPreview360Sleeve,
+}: PlacementsSectionProps) {
+  const backPrintPrice = getPlacementPrice("back", printPricing);
+  const sleeveAvailable =
+    sleeveConfig.enabled && Boolean(sleeveConfig.leftPrintArea || sleeveConfig.rightPrintArea);
+  const bundlePrice = sleeveConfig.bundlePrice;
+  const bothSleevesSelected =
+    activePlacements.includes("left_sleeve") && activePlacements.includes("right_sleeve");
+
+  return (
+    <div className="bg-white rounded-2xl border border-neutral-200/90 p-5 space-y-4 shadow-sm">
+      <div className="flex items-center justify-between">
+        <h3 className="text-xs font-extrabold uppercase tracking-wider text-black">04 PRINTS</h3>
+        <span className="text-xs font-semibold text-neutral-500">
+          {activePlacements.length} selected
+        </span>
+      </div>
+
+      <p className="text-xs text-neutral-500 leading-relaxed">
+        Select one or more print placements. Prices shown on each option come live from configuration
+        (back print +₹{backPrintPrice}).
+      </p>
+
+      {activePlacements.length === 0 && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium"
+        >
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>Select at least one print area to continue</span>
+        </div>
+      )}
+
+      {(["front", "back", "side"] as const).map((side) => {
+        const sideKeys = PLACEMENT_KEYS.filter(
+          (k) => getPlacementPreset(k, garmentKind).side === side && isPlacementEnabled(k, printPricing)
+        );
+        if (sideKeys.length === 0) return null;
+
+        return (
+          <div key={side} className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-neutral-400 block">
+                {side.toUpperCase()}
+              </span>
+              {side === "side" &&
+                sleeveAvailable &&
+                typeof bundlePrice === "number" &&
+                !bothSleevesSelected && (
+                  <button
+                    type="button"
+                    onClick={onSelectBothSleeves}
+                    className="text-[11px] font-bold text-black underline underline-offset-2 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded"
+                  >
+                    Both sleeves (+₹{bundlePrice})
+                  </button>
+                )}
+            </div>
+
+            {side === "side" && !sleeveAvailable ? (
+              <div className="p-3.5 rounded-xl border border-neutral-200 bg-neutral-50 text-xs text-neutral-500">
+                Sleeve printing is unavailable for {garmentName} (no sleeve print area configured).
+              </div>
+            ) : (
+              sideKeys.map((key) => {
+                const preset = getPlacementPreset(key, garmentKind);
+                const active = activePlacements.includes(key);
+                const price = getPlacementPrice(key, printPricing);
+                const isConfirming = pendingRemoveKey === key;
+                const isSleeve = isSleevePlacement(key);
+
+                return (
+                  <div key={key} className="space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onTogglePlacement(key)}
+                      className={`w-full flex items-center justify-between p-3.5 rounded-xl border cursor-pointer transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black ${
+                        active
+                          ? "border-black bg-neutral-50/80 shadow-sm"
+                          : "border-neutral-200 bg-white hover:border-neutral-300"
+                      }`}
+                      aria-pressed={active}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-4 h-4 rounded flex items-center justify-center transition-colors shrink-0 ${
+                            active ? "bg-black text-white" : "border border-neutral-300"
+                          }`}
+                        >
+                          {active && <Check className="w-3 h-3" />}
+                        </div>
+                        <div>
+                          <span className="text-xs font-bold text-neutral-900 block">
+                            {preset.label}
+                          </span>
+                          <span className="text-[10px] text-neutral-500 block">{preset.sizeNote}</span>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-xs shrink-0 ${
+                          price > 0 ? "font-bold text-neutral-900" : "font-semibold text-neutral-600"
+                        }`}
+                      >
+                        {price > 0 ? `+₹${price}` : "Included"}
+                      </span>
+                    </button>
+
+                    {isSleeve && active && (
+                      <div className="flex items-center justify-end px-1">
+                        <button
+                          type="button"
+                          onClick={() => onPreview360Sleeve(key)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-600 hover:text-black underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded"
+                        >
+                          <Rotate3d className="w-3 h-3" />
+                          <span>Preview on the 360° tab</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {isConfirming && (
+                      <div
+                        role="alertdialog"
+                        aria-label={`Confirm remove ${preset.label}`}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950"
+                      >
+                        <span>
+                          Remove <strong>{preset.label}</strong>? Its artwork will be removed.
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onConfirmRemove(key)}
+                            className="px-2.5 py-1 rounded-lg bg-black text-white text-[11px] font-bold hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
+                          >
+                            Remove
+                          </button>
+                          <button
+                            type="button"
+                            onClick={onUndoRemove}
+                            className="px-2.5 py-1 rounded-lg bg-white border border-neutral-300 text-neutral-800 text-[11px] font-bold hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
+                          >
+                            Undo
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

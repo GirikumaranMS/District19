@@ -1,0 +1,55 @@
+{
+  "version": "boxy-v1",
+  "garment": "oversized-tee",
+  "defaultColor": "black",
+  "colors": [
+    {
+      "id": "black",
+      "label": "Obsidian Black",
+      "swatchHex": "#141519",
+      "mode": "views",
+      "sizes": {
+        "desktop": 1080,
+        "mobile": 800
+      },
+      "frameCount": 4,
+      "views": {
+        "desktop": {
+          "front": "/assets/360/black/1080/front.webp",
+          "side": "/assets/360/black/1080/side.webp",
+          "back": "/assets/360/black/1080/back.webp"
+        },
+        "mobile": {
+          "front": "/assets/360/black/800/front.webp",
+          "side": "/assets/360/black/800/side.webp",
+          "back": "/assets/360/black/800/back.webp"
+        }
+      },
+      "placeholderDataUrl": "data:image/webp;base64,UklGRs4BAABXRUJQVlA4WAoAAAAQAAAAFwAAFwAAQUxQSEQBAAANuTJE9D80khxJciSHWov/f1JrrWr3DZFYvexA9olAJaJPBApJraqo2YiYgAk4EgCO4jHHPfLYU0gzMUiUgwGjKRgP2RNBj0LyBHh3wgmYHsi0BJA4RffVrjkhnuS13cMtS5CzrW3KijBi67xcp1VbQhLTXestF6mRIDCf0/YbGIi6fr3tMrpDAdOYz6o3tZHA1/r3E1FWxzht6461z1YrD2AbwW1ZuPpoNv3dIjbprjPmae3uv7ZcoU1E0/uIGzJ8t1tKJXl1nw/4d3DZ2mJzK5m5z2Mh1TyWgQa95NZsmbO/WYD9flGkokDHyPngCs4K9iqmUOgLfXpNhIZUO4lyxlAjAAKCsHHQAkoURXEDICCi7OZCCABFgtRL6rUPDhCCMlJqeNm9cmyJEIDYIicJgLtEgPAA6BkriuExaKIoAt5bEABWUDggZAAAAJAEAJ0BKhgAGAA+xVSiS6elIyGwDADwGIlnAABKrwBiv/asQaY+epR8QEkFgAD+8Uis3lUj4rhhic+SD5YWvLAaTga2MMP3X38RKD/gbvpnvNIsVBIxbXIREzOx6NkMKWdDhAA="
+    },
+    {
+      "id": "off-white",
+      "label": "Raw Off-White",
+      "swatchHex": "#EAE6DC",
+      "mode": "views",
+      "sizes": {
+        "desktop": 1080,
+        "mobile": 800
+      },
+      "frameCount": 4,
+      "views": {
+        "desktop": {
+          "front": "/assets/360/off-white/1080/front.webp",
+          "side": "/assets/360/off-white/1080/side.webp",
+          "back": "/assets/360/off-white/1080/back.webp"
+        },
+        "mobile": {
+          "front": "/assets/360/off-white/800/front.webp",
+          "side": "/assets/360/off-white/800/side.webp",
+          "back": "/assets/360/off-white/800/back.webp"
+        }
+      },
+      "placeholderDataUrl": "data:image/webp;base64,UklGRgoCAABXRUJQVlA4WAoAAAAQAAAAFwAAFwAAQUxQSEQBAAANuTJE9D80khxJciSHWov/f1JrrWr3DZFYvexA9olAJaJPBApJraqo2YiYgAk4EgCO4jHHPfLYU0gzMUiUgwGjKRgP2RNBj0LyBHh3wgmYHsi0BJA4RffVrjkhnuS13cMtS5CzrW3KijBi67xcp1VbQhLTXestF6mRIDCf0/YbGIi6fr3tMrpDAdOYz6o3tZHA1/r3E1FWxzht6461z1YrD2AbwW1ZuPpoNv3dIjbprjPmae3uv7ZcoU1E0/uIGzJ8t1tKJXl1nw/4d3DZ2mJzK5m5z2Mh1TyWgQa95NZsmbO/WYD9flGkokDHyPngCs4K9iqmUOgLfXpNhIZUO4lyxlAjAAKCsHHQAkoURXEDICCi7OZCCABFgtRL6rUPDhCCMlJqeNm9cmyJEIDYIicJgLtEgPAA6BkriuExaKIoAt5bEABWUDggoAAAAFAFAJ0BKhgAGAA+0VijTCglIyIwCAEAGglnAAPiKi7NeA5rqBXIA0BCQu0TaR60EsniAADfv+cyMHpoZsPDUe0LF1Pwm9DOld64Sfm25pAXMFZ+4nOvwisyAPuhbZCDtQO4GZR+vmfXltzgVPIKmtf4iloQ86sllWVl7P3x3+K48xdrEUGEySk+dPml+r6T2eaOU26zE7ZUZTaTpHVAgAA="
+    }
+  ]
+}

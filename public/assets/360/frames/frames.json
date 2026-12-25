@@ -1,0 +1,30 @@
+{
+  "version": "dark-ca7ebcabf1",
+  "count": 144,
+  "mobileCount": 72,
+  "zeroIndexed": false,
+  "sizes": {
+    "desktop": 1080,
+    "mobile": 640
+  },
+  "blendMode": "transparent-shadow",
+  "colours": [
+    {
+      "id": "black",
+      "label": "Obsidian Black",
+      "swatchHex": "#141519",
+      "backdrop": "dark",
+      "fit": "regular",
+      "garmentBBox": {
+        "x": 0.2019,
+        "y": 0.1694,
+        "w": 0.5954,
+        "h": 0.6889
+      },
+      "desktopPattern": "/images/tee-360/1080/frame-{frame}.webp",
+      "mobilePattern": "/images/tee-360/640/frame-{frame}.webp",
+      "posterSrc": "/images/tee-360/1080/frame-0001.webp",
+      "placeholderDataUrl": "data:image/webp;base64,UklGRp4BAABXRUJQVlA4WAoAAAAQAAAAFwAAFwAAQUxQSBoBAAANuTJE9D80khRAciTHW/b/P92V92PQDyIZc+og+9pJyEtJgk6CLNBpiZiACTiJz37mrU88tjhFvhHvfGokN4hASK8BZkTYuTUVvPSSv0KAZskrVivI3YVH3Rog9EIvuiauKE6Z0SLHF/56rn3g01BP/nQHAr12uweLSQTCNWncAgUXasyWHQAk7+wqCnBwnmWOT3zhM/d2xzbJ8h+/H9UNwNv7xviilMva579fpgQAQmGwKocTFTkFVtg8pqcjiiiN4P8Fq8uDFQKA3fAlsT5QpWZ5kN7YrQOdolAMBySu8zKwOgBSHlgfRncGqB2K4hp2Txqz6DFmyxBXudwsSCerMhFYTcdAsgcqU9g0rMoSgPXCjRBV7lSYYS1WUDggXgAAABAEAJ0BKhgAGAA+0VamS6gko6GoDVEAGglpAAAud+QUkaZ9KQ75XqgAAP7w1wMdcJZ8Yn7H2zVRt5a1/fbf0MkqiaJIrLoW4ArRAoXddh9d4q3GIHoyx7LbuAAAAAA="
+    }
+  ]
+}

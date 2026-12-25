@@ -1,16 +1,18 @@
 import { NextResponse } from "next/server";
-import { verifyToken, UserRole, hasRequiredRole, TokenPayload, Role } from "@/lib/auth/jwt";
+import { verifyToken, UserRole, hasRequiredRole, isStaffOrAbove, TokenPayload, Role } from "@/lib/auth/jwt";
 import prisma from "@/lib/db/prisma";
 
 export interface AuthenticatedUser extends TokenPayload {
   tokenVersion?: number;
+  jti?: string;
 }
 
 export type AuthResult =
   | { user: AuthenticatedUser; errorResponse?: never }
   | { user?: never; errorResponse: NextResponse };
 
-const INACTIVITY_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8 hours inactivity timeout
+const ADMIN_INACTIVITY_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8 hours inactivity timeout for staff/admin
+const CUSTOMER_INACTIVITY_TIMEOUT_MS = 24 * 60 * 60 * 1000; // 24 hours sliding session for customers
 
 /**
  * Server-side API Route Authorization Guard
@@ -54,7 +56,7 @@ export async function requireAuth(
   }
 
   const payload = verifyToken(token);
-  if (!payload) {
+  if (!payload || payload.type) {
     return {
       errorResponse: NextResponse.json(
         {
@@ -111,12 +113,42 @@ export async function requireAuth(
       };
     }
 
-    // Inactivity sliding window check
+    // Per-device session check when jti claim is present
+    if (payload.jti) {
+      const dbSession = await prisma.session.findUnique({
+        where: { jti: payload.jti },
+        select: { id: true, userId: true, revokedAt: true, expiresAt: true, lastActiveAt: true },
+      });
+      if (
+        !dbSession ||
+        dbSession.userId !== dbUser.id ||
+        dbSession.revokedAt ||
+        dbSession.expiresAt <= new Date()
+      ) {
+        return {
+          errorResponse: NextResponse.json(
+            { error: "Unauthorized: Device session has been revoked. Please sign in again.", code: "SESSION_REVOKED" },
+            { status: 401 }
+          ),
+        };
+      }
+      if (Date.now() - dbSession.lastActiveAt.getTime() > 60_000) {
+        await prisma.session.update({
+          where: { id: dbSession.id },
+          data: { lastActiveAt: new Date() },
+        });
+      }
+    }
+
+    // Inactivity sliding window check (8h staff/admin, 24h customer)
     const now = Date.now();
-    if (dbUser.lastActiveAt && now - dbUser.lastActiveAt.getTime() > INACTIVITY_TIMEOUT_MS) {
+    const maxIdleMs = isStaffOrAbove(dbUser.role)
+      ? ADMIN_INACTIVITY_TIMEOUT_MS
+      : CUSTOMER_INACTIVITY_TIMEOUT_MS;
+    if (dbUser.lastActiveAt && now - dbUser.lastActiveAt.getTime() > maxIdleMs) {
       return {
         errorResponse: NextResponse.json(
-          { error: "Unauthorized: Session expired due to 8 hours of inactivity.", code: "SESSION_TIMED_OUT" },
+          { error: "Unauthorized: Session expired due to inactivity.", code: "SESSION_TIMED_OUT" },
           { status: 401 }
         ),
       };
@@ -151,6 +183,7 @@ export async function requireAuth(
         name: dbUser.name,
         role: dbUser.role,
         tokenVersion: dbUser.tokenVersion,
+        jti: payload.jti,
       },
     };
   } catch (err) {

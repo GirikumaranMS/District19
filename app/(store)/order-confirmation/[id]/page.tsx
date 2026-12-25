@@ -3,9 +3,21 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { CheckCircle2, Package, Truck, ArrowRight, Printer } from "lucide-react";
+import { Prisma } from "@prisma/client";
 import prisma from "@/lib/db/prisma";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatPlacementDisplayLabel } from "@/lib/customizer/config";
 import { Button } from "@/components/ui/Button";
+import siteConfig, { getWhatsAppLink } from "@/config/site";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+
+type OrderWithDetails = Prisma.OrderGetPayload<{
+  include: {
+    items: true;
+    payment: true;
+    shipment: true;
+  };
+}>;
 
 interface Props {
   params: { id: string };
@@ -14,16 +26,43 @@ interface Props {
 export default async function OrderConfirmationPage({ params }: Props) {
   const { id } = params;
 
-  const order = await prisma.order.findFirst({
-    where: {
-      OR: [{ id }, { orderNumber: id }],
-    },
-    include: {
-      items: true,
-      payment: true,
-      shipment: true,
-    },
-  });
+  let order: OrderWithDetails | null = null;
+  let dbUnavailable = false;
+
+  try {
+    order = await prisma.order.findFirst({
+      where: {
+        OR: [{ id }, { orderNumber: id }],
+      },
+      include: {
+        items: true,
+        payment: true,
+        shipment: true,
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching order confirmation:", error);
+    dbUnavailable = true;
+  }
+
+  if (dbUnavailable) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-4">
+        <h1 className="text-2xl font-black uppercase tracking-tight text-white">
+          ORDER DETAILS TEMPORARILY UNAVAILABLE
+        </h1>
+        <p className="text-xs text-neutral-400">
+          Please refresh in a moment or contact our team on WhatsApp with order reference #{id}.
+        </p>
+        <Link
+          href="/"
+          className="inline-block px-6 py-2.5 bg-white text-black font-bold text-xs uppercase tracking-widest hover:bg-neutral-200 transition-colors"
+        >
+          RETURN HOME
+        </Link>
+      </div>
+    );
+  }
 
   if (!order) {
     notFound();
@@ -74,7 +113,50 @@ export default async function OrderConfirmationPage({ params }: Props) {
           </h3>
 
           <div className="divide-y divide-[#222] space-y-3">
-            {order.items.map((item) => (
+            {order.items.map((item) => {
+              let snap: any = null;
+              let placementsMeta: any = null;
+              let breakdown: any[] | null = null;
+              if (item.priceSnapshotJson) {
+                try {
+                  snap = JSON.parse(item.priceSnapshotJson);
+                } catch {
+                  snap = null;
+                }
+              }
+              if (item.customPlacements) {
+                try {
+                  placementsMeta = JSON.parse(item.customPlacements);
+                } catch {
+                  placementsMeta = null;
+                }
+              }
+              if (item.placementBreakdownJson) {
+                try {
+                  breakdown = JSON.parse(item.placementBreakdownJson);
+                } catch {
+                  breakdown = null;
+                }
+              }
+              const printsList: any[] = Array.isArray(placementsMeta?.prints) ? placementsMeta.prints : [];
+              const rawPlacements: any[] = Array.isArray(breakdown)
+                ? breakdown
+                : Array.isArray(snap?.placements)
+                  ? snap.placements
+                  : printsList;
+              const normalizedPlacements = rawPlacements.map((pl: any) => {
+                const rawId = pl.id || pl.key || pl.placementKey || "";
+                const matchingPrint = printsList.find(
+                  (pr: any) => pr.placementKey === rawId || pr.placementKey === pl.key
+                );
+                return {
+                  label: formatPlacementDisplayLabel(rawId, pl.label),
+                  price: Number(pl.amount ?? pl.price ?? 0),
+                  artworkUrl: pl.artworkUrl || matchingPrint?.artworkUrl || null,
+                  text: matchingPrint?.text as string | undefined,
+                };
+              });
+              return (
               <div key={item.id} className="pt-3 flex gap-4 items-center">
                 <div className="relative w-16 aspect-[4/5] bg-neutral-900 overflow-hidden flex-shrink-0 border border-[#222]">
                   {item.imageUrl && (
@@ -91,15 +173,71 @@ export default async function OrderConfirmationPage({ params }: Props) {
                   <h4 className="text-xs font-bold uppercase text-white truncate">
                     {item.productName}
                   </h4>
-                  <p className="text-[11px] font-mono text-neutral-400">
-                    Size: {item.size} • Color: {item.color} • Qty: {item.quantity}
+                  <p className="text-[11px] font-mono text-neutral-400 flex flex-wrap items-center gap-1.5">
+                    <span>Size: {item.size}</span>
+                    <span>•</span>
+                    <span>
+                      {item.gsm || snap?.gsm || 240} GSM
+                      {(item.weightLabel || snap?.weightLabel) ? ` · ${item.weightLabel || snap?.weightLabel}` : ""}
+                    </span>
+                    <span>•</span>
+                    <span className="inline-flex items-center gap-1">
+                      {snap?.colorHex && (
+                        <span
+                          className="w-2.5 h-2.5 rounded-full border border-white/25 inline-block"
+                          style={{ backgroundColor: snap.colorHex }}
+                        />
+                      )}
+                      <span>{item.color}</span>
+                    </span>
+                    <span>•</span>
+                    <span>Qty: {item.quantity}</span>
                   </p>
+                  {(snap || normalizedPlacements.length > 0) && (
+                    <div className="mt-1 space-y-1">
+                      {snap && (
+                        <p className="text-[10px] font-mono text-neutral-400">
+                          Base ₹{snap.basePrice}
+                          {(() => {
+                            const wd = Number(item.weightDelta ?? snap?.weightDelta ?? snap?.weightSurcharge ?? 0);
+                            if (wd === 0) return "";
+                            return wd < 0 ? ` · ${snap.gsm} GSM -₹${Math.abs(wd)}` : ` · ${snap.gsm} GSM +₹${wd}`;
+                          })()}
+                          {Number(snap.customColorSurcharge) > 0 ? ` · Custom hue +₹${snap.customColorSurcharge}` : ""}
+                        </p>
+                      )}
+                      {normalizedPlacements.length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-0.5">
+                          {normalizedPlacements.map((pl, idx) => (
+                            <span
+                              key={idx}
+                              className="inline-flex items-center gap-1.5 text-[10px] font-mono text-neutral-300 bg-[#141414] border border-[#262626] px-2 py-0.5"
+                            >
+                              {pl.artworkUrl && (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={pl.artworkUrl}
+                                  alt={`${pl.label} thumbnail`}
+                                  className="w-4 h-4 object-contain rounded-sm bg-neutral-900"
+                                />
+                              )}
+                              <span>
+                                {pl.label}: {pl.price > 0 ? `+₹${pl.price}` : "Included"}
+                                {pl.text ? ` ("${pl.text}")` : ""}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <span className="text-xs font-mono font-bold text-white">
                   {formatCurrency(item.price * item.quantity)}
                 </span>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="pt-4 border-t border-[#222] space-y-2 text-xs font-mono text-neutral-300">
@@ -174,14 +312,16 @@ export default async function OrderConfirmationPage({ params }: Props) {
               Get real-time dispatch, transit, out-for-delivery, and delivery OTP alerts directly on WhatsApp.
             </p>
             <a
-              href={`https://api.whatsapp.com/send?phone=919876543210&text=${encodeURIComponent(
+              href={getWhatsAppLink(
                 `Hi District19! Please send real-time WhatsApp updates for my Order #${order.orderNumber} (Tracking AWB: ${order.trackingNumber || "BD982710IN"}).`
-              )}`}
+              )}
               target="_blank"
-              rel="noreferrer"
-              className="w-full py-2.5 px-4 bg-[#25D366] hover:bg-[#20ba5a] text-black font-black uppercase text-xs tracking-wider flex items-center justify-center gap-2 transition-all"
+              rel="noopener noreferrer"
+              aria-label="Chat with District19 on WhatsApp, opens in a new tab"
+              className="w-full min-h-[44px] py-2.5 px-4 bg-[#25D366] hover:bg-[#20ba5a] text-black font-black uppercase text-xs tracking-wider flex items-center justify-center gap-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
-              <span>📱 TRACK ORDER ON WHATSAPP APP</span>
+              <WhatsAppIcon variant="solid" size={16} />
+              <span>TRACK ORDER ON WHATSAPP APP</span>
               <ArrowRight className="w-4 h-4" />
             </a>
           </div>

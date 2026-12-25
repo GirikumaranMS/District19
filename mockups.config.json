@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "imageSize": { "width": 2048, "height": 2048 },
+  "garments": {
+    "tee": {
+      "label": "Oversized Tee",
+      "chestWidthCm": 62,
+      "torsoWidthNorm": 0.53,
+      "views": {
+        "front": {
+          "raw": "/mockups/raw/tee-front.png",
+          "cutout": "/mockups/processed/tee-front-cutout.webp",
+          "mask": "/mockups/processed/tee-front-mask.webp",
+          "shade": "/mockups/processed/tee-front-shade.webp",
+          "realPhotos": {
+            "white": "/mockups/processed/tee-front-cutout.webp"
+          },
+          "garmentBounds": { "x": 0.0967, "y": 0.1333, "w": 0.8076, "h": 0.7329 },
+          "printArea": { "x": 0.3554, "y": 0.295, "w": 0.2892, "h": 0.3796 },
+          "printSizeCm": { "widthCm": 32, "heightCm": 42 }
+        },
+        "back": {
+          "raw": "/mockups/raw/tee-back.png",
+          "cutout": "/mockups/processed/tee-back-cutout.webp",
+          "mask": "/mockups/processed/tee-back-mask.webp",
+          "shade": "/mockups/processed/tee-back-shade.webp",
+          "realPhotos": {
+            "white": "/mockups/processed/tee-back-cutout.webp"
+          },
+          "garmentBounds": { "x": 0.0957, "y": 0.1333, "w": 0.8096, "h": 0.7344 },
+          "printArea": { "x": 0.3554, "y": 0.235, "w": 0.2892, "h": 0.3796 },
+          "printSizeCm": { "widthCm": 32, "heightCm": 42 }
+        },
+        "side": {
+          "raw": "/mockups/raw/tee-side.png",
+          "cutout": "/mockups/processed/tee-side-cutout.webp",
+          "mask": "/mockups/processed/tee-side-mask.webp",
+          "shade": "/mockups/processed/tee-side-shade.webp",
+          "realPhotos": {
+            "white": "/mockups/processed/tee-side-cutout.webp"
+          },
+          "garmentBounds": { "x": 0.3218, "y": 0.1108, "w": 0.353, "h": 0.7812 },
+          "printArea": null,
+          "printSizeCm": null
+        }
+      }
+    },
+    "hoodie": {
+      "label": "Oversized Hoodie",
+      "chestWidthCm": 58,
+      "torsoWidthNorm": 0.44,
+      "views": {
+        "front": {
+          "raw": "/mockups/raw/hoodie-front.png",
+          "cutout": "/mockups/processed/hoodie-front-cutout.webp",
+          "mask": "/mockups/processed/hoodie-front-mask.webp",
+          "shade": "/mockups/processed/hoodie-front-shade.webp",
+          "realPhotos": {
+            "white": "/mockups/processed/hoodie-front-cutout.webp"
+          },
+          "garmentBounds": { "x": 0.1367, "y": 0.1328, "w": 0.7271, "h": 0.7563 },
+          "printArea": { "x": 0.3938, "y": 0.44, "w": 0.2124, "h": 0.1214 },
+          "printSizeCm": { "widthCm": 28, "heightCm": 16 }
+        },
+        "back": {
+          "raw": "/mockups/raw/hoodie-back.png",
+          "cutout": "/mockups/processed/hoodie-back-cutout.webp",
+          "mask": "/mockups/processed/hoodie-back-mask.webp",
+          "shade": "/mockups/processed/hoodie-back-shade.webp",
+          "realPhotos": {
+            "white": "/mockups/processed/hoodie-back-cutout.webp"
+          },
+          "garmentBounds": { "x": 0.1367, "y": 0.1328, "w": 0.7271, "h": 0.7563 },
+          "printArea": { "x": 0.3786, "y": 0.365, "w": 0.2428, "h": 0.3034 },
+          "printSizeCm": { "widthCm": 32, "heightCm": 40 }
+        },
+        "side": {
+          "raw": "/mockups/raw/hoodie-side.png",
+          "cutout": "/mockups/processed/hoodie-side-cutout.webp",
+          "mask": "/mockups/processed/hoodie-side-mask.webp",
+          "shade": "/mockups/processed/hoodie-side-shade.webp",
+          "realPhotos": {
+            "white": "/mockups/processed/hoodie-side-cutout.webp"
+          },
+          "garmentBounds": { "x": 0.3398, "y": 0.1016, "w": 0.3369, "h": 0.7983 },
+          "printArea": null,
+          "printSizeCm": null
+        }
+      }
+    },
+    "sweatshirt": {
+      "label": "Oversized Sweatshirt",
+      "chestWidthCm": 58,
+      "torsoWidthNorm": 0.48,
+      "views": {
+        "front": {
+          "raw": "/mockups/raw/sweatshirt-front.png",
+          "cutout": "/mockups/processed/sweatshirt-front-cutout.webp",
+          "mask": "/mockups/processed/sweatshirt-front-mask.webp",
+          "shade": "/mockups/processed/sweatshirt-front-shade.webp",
+          "realPhotos": {
+            "white": "/mockups/processed/sweatshirt-front-cutout.webp"
+          },
+          "garmentBounds": { "x": 0.0957, "y": 0.1226, "w": 0.813, "h": 0.7705 },
+          "printArea": { "x": 0.3676, "y": 0.295, "w": 0.2648, "h": 0.331 },
+          "printSizeCm": { "widthCm": 32, "heightCm": 40 }
+        },
+        "back": {
+          "raw": "/mockups/raw/sweatshirt-back.png",
+          "cutout": "/mockups/processed/sweatshirt-back-cutout.webp",
+          "mask": "/mockups/processed/sweatshirt-back-mask.webp",
+          "shade": "/mockups/processed/sweatshirt-back-shade.webp",
+          "realPhotos": {
+            "white": "/mockups/processed/sweatshirt-back-cutout.webp"
+          },
+          "garmentBounds": { "x": 0.0952, "y": 0.1226, "w": 0.812, "h": 0.7715 },
+          "printArea": { "x": 0.3676, "y": 0.235, "w": 0.2648, "h": 0.3476 },
+          "printSizeCm": { "widthCm": 32, "heightCm": 42 }
+        },
+        "side": {
+          "raw": "/mockups/raw/sweatshirt-side.png",
+          "cutout": "/mockups/processed/sweatshirt-side-cutout.webp",
+          "mask": "/mockups/processed/sweatshirt-side-mask.webp",
+          "shade": "/mockups/processed/sweatshirt-side-shade.webp",
+          "realPhotos": {
+            "white": "/mockups/processed/sweatshirt-side-cutout.webp"
+          },
+          "garmentBounds": { "x": 0.3408, "y": 0.104, "w": 0.3174, "h": 0.7964 },
+          "printArea": null,
+          "printSizeCm": null
+        }
+      }
+    }
+  },
+  "placementZones": [
+    {
+      "id": "center-chest",
+      "number": "01",
+      "name": "Center Chest Graphic",
+      "view": "front",
+      "anchor": { "x": 0.5, "y": 0.445 },
+      "labelPos": { "x": 0.14, "y": 0.68 },
+      "boxNorm": { "x": 0.38, "y": 0.308, "w": 0.24, "h": 0.273 },
+      "surface3d": {
+        "localX": 0.0,
+        "centerY": 0.445,
+        "radiusZ": 0.095,
+        "normalX": 0.0,
+        "normalZ": 1.0,
+        "boxW": 0.24,
+        "boxH": 0.273,
+        "labelBiasX": -0.36,
+        "labelBiasY": 0.235
+      },
+      "dimensions": "28 × 32 cm max",
+      "recommendedTechniques": ["Direct Digital Print"],
+      "bestFor": "Bold typography, streetwear graphics, album artwork.",
+      "description": "The classic oversized front chest placement across our 62 cm wide boxy torso. Balanced below the thick ribbed collar to hold visibility even under open layering."
+    },
+    {
+      "id": "left-chest",
+      "number": "02",
+      "name": "Left Chest Pocket Hit",
+      "view": "front",
+      "anchor": { "x": 0.618, "y": 0.335 },
+      "labelPos": { "x": 0.86, "y": 0.14 },
+      "boxNorm": { "x": 0.579, "y": 0.296, "w": 0.078, "h": 0.078 },
+      "surface3d": {
+        "localX": 0.118,
+        "centerY": 0.335,
+        "radiusZ": 0.09,
+        "normalX": 0.24,
+        "normalZ": 0.97,
+        "boxW": 0.078,
+        "boxH": 0.078,
+        "labelBiasX": 0.242,
+        "labelBiasY": -0.195
+      },
+      "dimensions": "9 × 9 cm max",
+      "recommendedTechniques": ["Direct Digital Print"],
+      "bestFor": "Brand logos, emblems, initials, minimal cyber crests.",
+      "description": "Subtle, understated crest positioned above the wearer's left chest. Clean minimal front pairing when the back carries a full-canvas artwork."
+    },
+    {
+      "id": "mid-chest-minimal",
+      "number": "03",
+      "name": "Upper Chest Bar",
+      "view": "front",
+      "anchor": { "x": 0.5, "y": 0.255 },
+      "labelPos": { "x": 0.14, "y": 0.12 },
+      "boxNorm": { "x": 0.449, "y": 0.233, "w": 0.102, "h": 0.043 },
+      "surface3d": {
+        "localX": 0.0,
+        "centerY": 0.255,
+        "radiusZ": 0.085,
+        "normalX": 0.0,
+        "normalZ": 1.0,
+        "boxW": 0.102,
+        "boxH": 0.043,
+        "labelBiasX": -0.36,
+        "labelBiasY": -0.135
+      },
+      "dimensions": "12 × 5 cm",
+      "recommendedTechniques": ["Direct Digital Print"],
+      "bestFor": "Horizontal typographic slogans, coordinates, district markers.",
+      "description": "High-chest horizontal strip positioned just below the thick ribbed collar. Built for clean streetwear typography and coordinate marks."
+    },
+    {
+      "id": "back-full",
+      "number": "04",
+      "name": "Full Back Print",
+      "view": "back",
+      "anchor": { "x": 0.5, "y": 0.435 },
+      "labelPos": { "x": 0.14, "y": 0.68 },
+      "boxNorm": { "x": 0.361, "y": 0.252, "w": 0.279, "h": 0.366 },
+      "surface3d": {
+        "localX": 0.0,
+        "centerY": 0.435,
+        "radiusZ": -0.095,
+        "normalX": 0.0,
+        "normalZ": -1.0,
+        "boxW": 0.279,
+        "boxH": 0.366,
+        "labelBiasX": -0.36,
+        "labelBiasY": 0.245
+      },
+      "dimensions": "32 × 42 cm max",
+      "recommendedTechniques": ["Direct Digital Print"],
+      "bestFor": "Maximalist streetwear artwork, brand manifesto, capsule drops.",
+      "description": "Expansive back canvas spanning across the drop-shoulder blades down to mid-torso, proportional to our straight 62 cm boxy silhouette."
+    },
+    {
+      "id": "back-neck",
+      "number": "05",
+      "name": "Nape Tag",
+      "view": "back",
+      "anchor": { "x": 0.5, "y": 0.185 },
+      "labelPos": { "x": 0.86, "y": 0.12 },
+      "boxNorm": { "x": 0.474, "y": 0.168, "w": 0.051, "h": 0.034 },
+      "surface3d": {
+        "localX": 0.0,
+        "centerY": 0.185,
+        "radiusZ": -0.078,
+        "normalX": 0.0,
+        "normalZ": -1.0,
+        "boxW": 0.051,
+        "boxH": 0.034,
+        "labelBiasX": 0.36,
+        "labelBiasY": -0.065
+      },
+      "dimensions": "6 × 4 cm",
+      "recommendedTechniques": ["Direct Digital Print"],
+      "bestFor": "Edition numbering, micro-logos, year tags, collector marks.",
+      "description": "Precision nape placement right beneath the back collar ribbing. Subtle collector branding with zero seam interference."
+    },
+    {
+      "id": "sleeve-hit",
+      "number": "06",
+      "name": "Sleeve Hit",
+      "view": "side",
+      "anchor": { "x": 0.525, "y": 0.335 },
+      "labelPos": { "x": 0.84, "y": 0.335 },
+      "boxNorm": { "x": 0.49, "y": 0.3, "w": 0.07, "h": 0.07 },
+      "surface3d": {
+        "localX": -0.22,
+        "centerY": 0.335,
+        "radiusZ": -0.025,
+        "normalX": -1.0,
+        "normalZ": 0.0,
+        "symmetricSide": true,
+        "boxW": 0.07,
+        "boxH": 0.07,
+        "labelBiasX": 0.34,
+        "labelBiasY": 0.0
+      },
+      "dimensions": "7 × 7 cm",
+      "recommendedTechniques": ["Direct Digital Print"],
+      "bestFor": "Emblems, patch icons, coordinate stamps, arm badges.",
+      "description": "Centred on the wide mid-bicep dropped sleeve below the 6–8 cm shoulder drop seam. Crisp profile visibility from every side angle."
+    }
+  ]
+}

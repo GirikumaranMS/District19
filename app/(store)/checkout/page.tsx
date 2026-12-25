@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -13,6 +13,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Sparkles,
+  Smartphone,
 } from "lucide-react";
 import { useCart } from "@/lib/store/cart-context";
 import { useAuth } from "@/lib/store/auth-context";
@@ -20,15 +21,28 @@ import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { loadRazorpayScript } from "@/lib/payments/load-razorpay";
+import siteConfig from "@/config/site";
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, subtotal, discount, shippingFee, total, clearCart, appliedCoupon } = useCart();
-  const { user } = useAuth();
+  const { items, isSyncing, subtotal, discount, shippingFee, total, clearCart, appliedCoupon } =
+    useCart();
+  const { user, isLoading: authLoading, policy, requireAuth, openAuthModal } = useAuth();
 
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const promptedGuardRef = useRef(false);
+
+  // Guest OTP verification state (active only when GUEST_CHECKOUT is enabled)
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [otpMessage, setOtpMessage] = useState<{ type: "info" | "success" | "error"; text: string } | null>(null);
+  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
 
   // Form states
   const [formData, setFormData] = useState({
@@ -58,16 +72,87 @@ export default function CheckoutPage() {
     }
   }, [user]);
 
-  // If cart is empty, redirect
+  // Guard /checkout according to Customer Access Policy
+  const mustLoginToCheckout = !user && (policy.AUTH_POLICY === "strict" || !policy.GUEST_CHECKOUT);
+
   useEffect(() => {
-    if (items.length === 0 && !isSubmitting) {
+    if (authLoading) return;
+    if (mustLoginToCheckout && !promptedGuardRef.current) {
+      promptedGuardRef.current = true;
+      requireAuth("checkout", { returnUrl: "/checkout" });
+    }
+  }, [authLoading, mustLoginToCheckout, requireAuth]);
+
+  // If cart is empty after auth & server cart sync finish, redirect to /cart
+  useEffect(() => {
+    if (!authLoading && !isSyncing && items.length === 0 && !isSubmitting) {
       router.push("/cart");
     }
-  }, [items, router, isSubmitting]);
+  }, [items.length, authLoading, isSyncing, router, isSubmitting]);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setTimeout(() => setOtpCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [otpCooldown]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    if (name === "phone") {
+      setOtpVerified(false);
+      setOtpSent(false);
+      setOtpMessage(null);
+    }
+  };
+
+  const handleSendGuestOtp = async () => {
+    setOtpMessage(null);
+    setDevOtpHint(null);
+    setOtpSending(true);
+    try {
+      const res = await fetch("/api/auth/otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "send", phone: formData.phone }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setOtpSent(true);
+        setOtpCooldown(30);
+        setOtpMessage({ type: "info", text: data.message || "OTP sent to your mobile number." });
+        if (data.devOtp) setDevOtpHint(String(data.devOtp));
+      } else {
+        setOtpMessage({ type: "error", text: data.message || "Failed to send OTP." });
+      }
+    } catch {
+      setOtpMessage({ type: "error", text: "Network error sending OTP." });
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const handleVerifyGuestOtp = async () => {
+    setOtpMessage(null);
+    setOtpVerifying(true);
+    try {
+      const res = await fetch("/api/auth/otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "verify", phone: formData.phone, code: otpCode }),
+      });
+      const data = await res.json();
+      if (res.ok && data.verified) {
+        setOtpVerified(true);
+        setOtpMessage({ type: "success", text: "Mobile number verified." });
+      } else {
+        setOtpMessage({ type: "error", text: data.message || "Invalid OTP code." });
+      }
+    } catch {
+      setOtpMessage({ type: "error", text: "Network error verifying OTP." });
+    } finally {
+      setOtpVerifying(false);
+    }
   };
 
   const finalShipping = formData.shippingMethod === "express" ? 149 : shippingFee;
@@ -80,6 +165,10 @@ export default function CheckoutPage() {
     if (currentStep === 1) {
       if (!formData.email || !formData.phone || !formData.fullName) {
         setErrorMessage("Please complete all required contact fields.");
+        return;
+      }
+      if (!user && policy.GUEST_CHECKOUT && !otpVerified) {
+        setErrorMessage("Please verify your mobile number via OTP to continue as guest.");
         return;
       }
       setCurrentStep(2);
@@ -103,17 +192,24 @@ export default function CheckoutPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: items.map((i) => ({
-            productId: i.productId,
-            variantId: i.variantId,
-            name: i.name,
-            color: i.color,
-            size: i.size,
-            sku: `${i.productId}-${i.size}`,
-            price: i.price,
-            quantity: i.quantity,
-            imageUrl: i.imageUrl,
-          })),
+          items: items.map((i) => {
+            // Strip local mockup previews (data: URLs); the server stores structured design data instead.
+            const { previewUrl: _previewUrl, backPreviewUrl: _backPreviewUrl, ...design } = i.customDesign ?? {};
+            return {
+              productId: i.productId,
+              variantId: i.variantId,
+              name: i.name,
+              color: i.color,
+              size: i.size,
+              sku: `${i.productId}-${i.size}`,
+              price: i.price,
+              expectedUnitPrice: i.price,
+              quantity: i.quantity,
+              imageUrl: i.imageUrl?.startsWith("data:") ? undefined : i.imageUrl,
+              ...(i.isCustom ? { isCustom: true, customDesign: design } : {}),
+            };
+          }),
+          clientTotal: finalTotal,
           shippingAddress: {
             fullName: formData.fullName,
             email: formData.email,
@@ -124,6 +220,7 @@ export default function CheckoutPage() {
             state: formData.state,
             postalCode: formData.postalCode,
             country: formData.country,
+            shippingMethod: formData.shippingMethod,
           },
           paymentMethod: formData.paymentMethod,
           couponCode: appliedCoupon?.code,
@@ -163,12 +260,19 @@ export default function CheckoutPage() {
         }),
       });
 
-      const rzpData = await rzpOrderRes.json();
+      const rzpData = await rzpOrderRes.json().catch(() => ({}));
+      if (!rzpOrderRes.ok || !rzpData?.order) {
+        setErrorMessage(
+          rzpData?.message || "Failed to initialize payment gateway. Please retry from your orders."
+        );
+        setIsSubmitting(false);
+        return;
+      }
 
       // If in Simulator / Local Mock Mode (no live keys active yet)
-      if (rzpData.order?.isMock) {
+      if (rzpData.order.isMock) {
         // Automatically verify simulated payment
-        await fetch("/api/payments/razorpay/verify", {
+        const verifyRes = await fetch("/api/payments/razorpay/verify", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -178,6 +282,14 @@ export default function CheckoutPage() {
             razorpaySignature: "simulated_signature",
           }),
         });
+        const verifyData = await verifyRes.json().catch(() => ({}));
+        if (!verifyRes.ok || !verifyData.success) {
+          setErrorMessage(
+            verifyData.message || "Payment verification failed. Please retry from your orders."
+          );
+          setIsSubmitting(false);
+          return;
+        }
 
         clearCart();
         router.push(`/order-confirmation/${orderNumber}`);
@@ -259,6 +371,51 @@ export default function CheckoutPage() {
     { num: 3, title: "Shipping" },
     { num: 4, title: "Payment" },
   ];
+
+  if (authLoading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center text-white font-mono text-xs uppercase tracking-widest">
+        PREPARING SECURE CHECKOUT...
+      </div>
+    );
+  }
+
+  if (mustLoginToCheckout) {
+    return (
+      <div className="min-h-[70vh] bg-[#070707] flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md bg-[#0E0E0E] border border-[#262626] p-7 text-center space-y-5 shadow-2xl rounded-sm">
+          <div className="w-12 h-12 rounded-full bg-amber-400/10 border border-amber-400/40 flex items-center justify-center mx-auto text-amber-400">
+            <Lock className="w-5 h-5" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-black uppercase tracking-tight text-white">
+              Sign in to complete checkout
+            </h1>
+            <p className="text-xs text-neutral-400 font-mono">
+              Your bag ({items.reduce((s, i) => s + i.quantity, 0)} items · {formatCurrency(subtotal)}) is safely preserved.
+            </p>
+          </div>
+          <div className="space-y-2.5 pt-1">
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              onClick={() => openAuthModal("checkout", { returnUrl: "/checkout" })}
+              className="w-full min-h-[44px] bg-amber-400 hover:bg-amber-300 text-black font-black uppercase text-xs tracking-wider"
+            >
+              Sign in / Create Account
+            </Button>
+            <Link
+              href="/cart"
+              className="inline-flex min-h-[40px] items-center justify-center text-xs font-mono uppercase tracking-wider text-neutral-400 hover:text-white"
+            >
+              Return to Bag
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#070707] py-8 sm:py-12">
@@ -348,12 +505,94 @@ export default function CheckoutPage() {
                     label="Phone Number"
                     type="tel"
                     name="phone"
-                    placeholder="+91 98765 43210"
+                    placeholder="+91 90033 60328"
                     value={formData.phone}
                     onChange={handleChange}
                     required
                   />
                 </div>
+
+                {!user && policy.GUEST_CHECKOUT && (
+                  <div className="p-4 bg-[#141414] border border-[#2a2a2a] space-y-3 rounded-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-amber-400">
+                        <Smartphone className="w-4 h-4" />
+                        <span>Verify Mobile via OTP (Guest Checkout)</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openAuthModal("checkout", { returnUrl: "/checkout" })}
+                        className="text-[11px] font-mono text-neutral-300 hover:text-amber-400 underline"
+                      >
+                        Sign in instead
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        isLoading={otpSending}
+                        disabled={otpCooldown > 0 || otpVerified}
+                        onClick={handleSendGuestOtp}
+                      >
+                        {otpVerified
+                          ? "VERIFIED ✓"
+                          : otpCooldown > 0
+                          ? `RESEND IN ${otpCooldown}s`
+                          : otpSent
+                          ? "RESEND OTP"
+                          : "SEND OTP"}
+                      </Button>
+
+                      {otpSent && !otpVerified && (
+                        <>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            aria-label="6-digit OTP code"
+                            placeholder="6-digit OTP"
+                            value={otpCode}
+                            onChange={(e) => setOtpCode(e.target.value)}
+                            className="w-36 min-h-[36px] bg-[#0B0B0B] border border-[#333] px-3 py-1.5 text-xs font-mono text-white tracking-widest focus:outline-none focus:border-amber-400"
+                          />
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            isLoading={otpVerifying}
+                            onClick={handleVerifyGuestOtp}
+                            className="bg-amber-400 text-black font-bold"
+                          >
+                            VERIFY
+                          </Button>
+                        </>
+                      )}
+                    </div>
+
+                    {otpMessage && (
+                      <p
+                        className={`text-[11px] font-mono ${
+                          otpMessage.type === "success"
+                            ? "text-emerald-400"
+                            : otpMessage.type === "error"
+                            ? "text-red-400"
+                            : "text-neutral-300"
+                        }`}
+                      >
+                        {otpMessage.text}
+                      </p>
+                    )}
+
+                    {devOtpHint && !otpVerified && (
+                      <p className="text-[11px] font-mono text-amber-300" data-testid="dev-otp-hint">
+                        Dev test OTP: <strong>{devOtpHint}</strong>
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div className="pt-4 flex justify-end">
                   <Button type="submit" variant="primary" size="md" className="flex items-center gap-2">
@@ -473,47 +712,15 @@ export default function CheckoutPage() {
                       />
                       <div>
                         <div className="text-xs font-bold uppercase text-white">
-                          Standard Bluedart Surface Delivery
+                          Standard Pan-India Delivery
                         </div>
                         <div className="text-[11px] text-neutral-400 font-mono">
-                          Delivered in 3–4 business days
+                          {siteConfig.shipping.dispatchLabel}
                         </div>
                       </div>
                     </div>
                     <span className="text-xs font-mono font-bold text-white">
-                      {subtotal >= 999 ? "FREE" : "₹99"}
-                    </span>
-                  </label>
-
-                  {/* Express Option */}
-                  <label
-                    className={`flex items-center justify-between p-4 border cursor-pointer transition-colors ${
-                      formData.shippingMethod === "express"
-                        ? "bg-[#161616] border-white"
-                        : "bg-[#111111] border-[#262626] hover:border-[#444]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="shippingMethod"
-                        value="express"
-                        checked={formData.shippingMethod === "express"}
-                        onChange={handleChange}
-                        className="accent-white"
-                      />
-                      <div>
-                        <div className="text-xs font-bold uppercase text-white flex items-center gap-1.5">
-                          <span>Express Air Priority</span>
-                          <span className="text-[9px] bg-amber-400 text-black px-1.5 py-0.2 font-mono font-bold">FAST</span>
-                        </div>
-                        <div className="text-[11px] text-neutral-400 font-mono">
-                          Guaranteed dispatch in 12h • Delivered in 1–2 business days
-                        </div>
-                      </div>
-                    </div>
-                    <span className="text-xs font-mono font-bold text-white">
-                      ₹149
+                      {subtotal >= siteConfig.shipping.freeShippingThreshold ? "FREE" : `₹${siteConfig.shipping.flatShippingFee}`}
                     </span>
                   </label>
                 </div>
@@ -718,8 +925,31 @@ export default function CheckoutPage() {
                       {it.name}
                     </h5>
                     <p className="text-[10px] font-mono text-neutral-400">
-                      Size: {it.size} | Qty: {it.quantity}
+                      Size: {it.size}
+                      {(it.gsm || it.customDesign?.gsm)
+                        ? ` • ${it.gsm || it.customDesign?.gsm} GSM${
+                            it.priceSnapshot?.weightLabel ? ` (${it.priceSnapshot.weightLabel})` : ""
+                          }`
+                        : ""}
+                      {` • ${it.color}`}
+                      {` • Qty: ${it.quantity}`}
                     </p>
+                    {it.isCustom && it.priceSnapshot?.placements && (
+                      <p className="text-[10px] font-mono text-neutral-400 truncate">
+                        Base ₹{it.priceSnapshot.basePrice}
+                        {(() => {
+                          const wd = Number(
+                            it.priceSnapshot.weightDelta ?? it.priceSnapshot.weightSurcharge ?? 0
+                          );
+                          if (wd === 0) return "";
+                          return wd < 0 ? ` · GSM -₹${Math.abs(wd)}` : ` · GSM +₹${wd}`;
+                        })()}
+                        {it.priceSnapshot.placements
+                          .filter((pl) => pl.price > 0)
+                          .map((pl) => ` + ${pl.label} +₹${pl.price}`)
+                          .join("")}
+                      </p>
+                    )}
                   </div>
                   <span className="text-xs font-mono font-bold text-white">
                     {formatCurrency(it.price * it.quantity)}
