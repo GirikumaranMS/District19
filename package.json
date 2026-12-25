@@ -19,6 +19,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
+    "prisma:seed:customizer-blanks": "tsx scripts/seed-customizer-blanks.ts",
     "prisma:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {

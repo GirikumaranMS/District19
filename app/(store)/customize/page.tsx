@@ -135,6 +135,8 @@ interface DBGarment {
 
 interface CustomizerOptionsResponse {
   success: boolean;
+  message?: string;
+  code?: string;
   garments: DBGarment[];
   printPricing: PrintPricingEntry[];
   bulkTiers: Array<{ minQuantity: number; discountPercent: number }>;
@@ -182,6 +184,8 @@ export default function CustomizeStudioPage() {
 
   // Database-driven options
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [options, setOptions] = useState<CustomizerOptionsResponse>({
     success: false,
     garments: [],
@@ -250,11 +254,15 @@ export default function CustomizeStudioPage() {
     async function loadOptions() {
       try {
         setLoading(true);
-        const res = await fetch("/api/customizer/options");
+        setLoadError(false);
+        const res = await fetch("/api/customizer/options", { cache: "no-store" });
         const data: CustomizerOptionsResponse = await res.json();
-        if (data.success) {
-          setOptions(data);
-          if (data.garments.length > 0) {
+        if (!res.ok || !data.success || !Array.isArray(data.garments)) {
+          throw new Error(data.message || `Custom Studio options request failed (${res.status}).`);
+        }
+
+        setOptions(data);
+        if (data.garments.length > 0) {
             const firstGarment = data.garments[0];
             setSelectedGarment(firstGarment);
             setPrints(initialPrints(garmentKindFromSlug(firstGarment.slug)));
@@ -481,16 +489,16 @@ export default function CustomizeStudioPage() {
               }
             }
           }
-        }
       } catch (err) {
         console.error("Failed to load customizer DB options:", err);
+        setLoadError(true);
       } finally {
         draftReadyRef.current = true;
         setLoading(false);
       }
     }
     loadOptions();
-  }, []);
+  }, [loadAttempt]);
 
   const buildStudioDraftState = useCallback((): StudioDraftState | null => {
     if (!selectedGarment || !selectedColor) return null;
@@ -1305,13 +1313,38 @@ export default function CustomizeStudioPage() {
     );
   }
 
-  // Clean Empty State when database has no blank stock
+  if (loadError) {
+    return (
+      <div className="min-h-screen bg-[#FBFBFB] text-neutral-900 flex items-center justify-center p-6 text-center font-sans">
+        <div className="max-w-md space-y-4 bg-white border border-neutral-200 p-8 rounded-2xl shadow-sm" role="alert">
+          <AlertCircle className="w-8 h-8 text-neutral-800 mx-auto" />
+          <h2 className="text-lg font-bold uppercase tracking-wide">CUSTOM STUDIO COULDN&apos;T LOAD</h2>
+          <p className="text-xs text-neutral-500 leading-relaxed">
+            We couldn&apos;t reach the garment catalog. Check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setLoadAttempt((attempt) => attempt + 1);
+            }}
+            className="inline-flex items-center justify-center gap-2 mt-2 px-6 py-2.5 bg-black text-white font-bold text-xs uppercase rounded-full"
+          >
+            <RefreshCw className="w-4 h-4" />
+            RETRY
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // An empty response means the request succeeded but no blank garments are configured.
   if (!selectedGarment || options.garments.length === 0) {
     return (
       <div className="min-h-screen bg-[#FBFBFB] text-neutral-900 flex items-center justify-center p-6 text-center font-sans">
         <div className="max-w-md space-y-4 bg-white border border-neutral-200 p-8 rounded-2xl shadow-sm">
           <AlertCircle className="w-8 h-8 text-neutral-800 mx-auto" />
-          <h2 className="text-lg font-bold uppercase tracking-wide">CATALOG UPDATE IN PROGRESS</h2>
+          <h2 className="text-lg font-bold uppercase tracking-wide">NO CUSTOM GARMENTS AVAILABLE</h2>
           <p className="text-xs text-neutral-500 leading-relaxed">
             Our custom blank garments are currently being prepared. Please check back shortly or connect with our team on
             WhatsApp for bespoke orders.

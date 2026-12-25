@@ -4,6 +4,21 @@ function getAllowedOrigins(): string[] {
   const envOrigins = process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim().toLowerCase())
     : [];
+  const configuredOrigins = [
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.NEXTAUTH_URL,
+    process.env.AUTH_REDIRECT_URL,
+    process.env.NEXT_PUBLIC_ADMIN_URL,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+  ].flatMap((value) => {
+    if (!value) return [];
+    try {
+      const origin = new URL(value).origin.toLowerCase();
+      return origin === "null" ? [] : [origin];
+    } catch {
+      return [];
+    }
+  });
 
   const defaultProdOrigins = [
     "https://district19.in",
@@ -21,7 +36,7 @@ function getAllowedOrigins(): string[] {
 
   if (isProd) {
     // In production, strictly reject any localhost / loopback domains
-    const combined = [...defaultProdOrigins, ...envOrigins].filter(
+    const combined = [...defaultProdOrigins, ...configuredOrigins, ...envOrigins].filter(
       (origin) => !origin.includes("localhost") && !origin.includes("127.0.0.1")
     );
     return Array.from(new Set(combined));

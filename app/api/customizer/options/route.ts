@@ -16,12 +16,6 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const DEFAULT_SIZES = ["S", "M", "L", "XL", "XXL"].map((size) => ({
-  size,
-  available: 50,
-  inStock: true,
-}));
-
 async function loadFabricWeightOverrides(): Promise<Record<string, FabricWeightOption[]>> {
   try {
     const setting = await prisma.storeSetting.findUnique({
@@ -46,41 +40,6 @@ async function loadCustomColorSurcharge(): Promise<number> {
   } catch {
     return CUSTOM_COLOR_CONFIG.surcharge;
   }
-}
-
-function getDefaultCustomizerOptions(weightOverrides: Record<string, FabricWeightOption[]> = {}, colorSurcharge = CUSTOM_COLOR_CONFIG.surcharge) {
-  const garments = GARMENT_LIST.map((g) => {
-    const fabricWeights = getGarmentWeights(g.slug, weightOverrides);
-    return {
-      id: g.slug,
-      name: g.name,
-      slug: g.slug,
-      basePrice: g.basePrice,
-      thumbnail: g.thumbnail,
-      views: g.views,
-      exclusions: g.exclusions,
-      defaultWeightGsm: g.defaultWeightGsm,
-      unavailableWeightsByColor: g.unavailableWeightsByColor ?? {},
-      sleevePrints: g.sleevePrints,
-      colors: [...PRESET_COLORS],
-      sizes: DEFAULT_SIZES,
-      gsms: fabricWeights.filter((w) => w.enabled).map((w) => w.gsm),
-      fabricWeights,
-    };
-  });
-
-  return {
-    success: true,
-    fallback: true,
-    garments,
-    printPricing: DEFAULT_PRINT_PRICING,
-    bulkTiers: [],
-    printMethods: [],
-    customColorConfig: {
-      ...CUSTOM_COLOR_CONFIG,
-      surcharge: colorSurcharge,
-    },
-  };
 }
 
 export async function GET() {
@@ -174,10 +133,6 @@ export async function GET() {
         return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
       });
 
-    if (garments.length === 0 && process.env.NODE_ENV !== "production") {
-      return NextResponse.json(getDefaultCustomizerOptions(weightOverrides, colorSurcharge));
-    }
-
     const printPricingRecords = await prisma.printPricing.findMany({
       orderBy: { price: "asc" },
     });
@@ -219,7 +174,14 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error("Customizer options error (serving fallback catalog):", error);
-    return NextResponse.json(getDefaultCustomizerOptions(weightOverrides, colorSurcharge));
+    console.error("Customizer options database request failed:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        code: "CUSTOMIZER_OPTIONS_UNAVAILABLE",
+        message: "The custom garment catalog could not be loaded.",
+      },
+      { status: 503 }
+    );
   }
 }
