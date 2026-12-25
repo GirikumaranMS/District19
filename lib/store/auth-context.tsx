@@ -286,7 +286,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-district19-client": "web",
+        },
         body: JSON.stringify({ name, email, password, phone }),
       });
 
@@ -299,12 +302,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (data.code === "CSRF_ORIGIN_INVALID" || data.code === "CSRF_REFERER_INVALID" || data.code === "CSRF_HEADER_MISSING") {
         return { success: false, message: "We couldn't verify this request. Refresh the page and try again." };
       }
+      if (res.status >= 500) {
+        return {
+          success: false,
+          message: data.message || "Our registration service is temporarily unavailable. Please try again in a moment.",
+        };
+      }
       return {
         success: false,
-        message: data.message || "We couldn't create your account right now. Please try again.",
+        message: data.message || data.error || "We couldn't create your account right now. Please try again.",
       };
     } catch {
-      return { success: false, message: "Network issue: check your connection and try creating your account again." };
+      return { success: false, message: "Network error — check your internet connection and try creating your account again." };
     }
   };
 

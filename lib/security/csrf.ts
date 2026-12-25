@@ -10,6 +10,10 @@ function getAllowedOrigins(): string[] {
     process.env.AUTH_REDIRECT_URL,
     process.env.NEXT_PUBLIC_ADMIN_URL,
     process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+    process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : undefined,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : undefined,
   ].flatMap((value) => {
     if (!value) return [];
     try {
@@ -68,6 +72,33 @@ function isOriginAllowed(origin: string): boolean {
  * - Rejects localhost origins when NODE_ENV=production.
  * - Rejects requests with missing Origin and Referer unless they carry a valid custom header.
  */
+function isSameHostOrigin(origin: string, req: Request): boolean {
+  const cleanOrigin = origin.trim().toLowerCase().replace(/\/$/, "");
+  const isProd = process.env.NODE_ENV === "production";
+  const candidates = [
+    req.headers.get("x-forwarded-host"),
+    req.headers.get("host"),
+  ]
+    .filter((v): v is string => Boolean(v))
+    .map((v) => v.split(",")[0].trim().toLowerCase());
+
+  if (candidates.length === 0) return false;
+
+  for (const rawHost of candidates) {
+    if (isProd) {
+      const host = rawHost.replace(/:443$/, "");
+      if (!host || host.includes("localhost") || host.includes("127.0.0.1")) continue;
+      if (cleanOrigin === `https://${host}`) return true;
+    } else {
+      const host = rawHost.replace(/:80$/, "");
+      if (host && (cleanOrigin === `http://${host}` || cleanOrigin === `https://${host}`)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function validateCsrf(req: Request): { isValid: boolean; errorResponse?: NextResponse } {
   const method = req.method.toUpperCase();
 
@@ -81,7 +112,7 @@ export function validateCsrf(req: Request): { isValid: boolean; errorResponse?: 
 
   // 1. Check Origin if present
   if (origin) {
-    if (!isOriginAllowed(origin)) {
+    if (!isOriginAllowed(origin) && !isSameHostOrigin(origin, req)) {
       return {
         isValid: false,
         errorResponse: NextResponse.json(
@@ -98,7 +129,7 @@ export function validateCsrf(req: Request): { isValid: boolean; errorResponse?: 
     try {
       const refererUrl = new URL(referer);
       const refererOrigin = refererUrl.origin;
-      if (!isOriginAllowed(refererOrigin)) {
+      if (!isOriginAllowed(refererOrigin) && !isSameHostOrigin(refererOrigin, req)) {
         return {
           isValid: false,
           errorResponse: NextResponse.json(
