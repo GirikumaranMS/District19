@@ -2,10 +2,10 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import GarmentModelViewer from "@/components/3d/GarmentModelViewer";
 import { ArrowRight, ChevronLeft, ChevronRight, Layers, Mouse } from "lucide-react";
 import { buttonClasses } from "@/components/ui/Button";
 import {
-  FALLBACK_STORY_PLACEHOLDER,
   STORY_RECOMMENDED_METHODS,
   STORY_SCROLL_HINT_TEXT,
   STORY_SKIP_LINK_TEXT,
@@ -15,18 +15,11 @@ import {
   getStoryBeatsForFit,
   pickLightestColourId,
   resolveBeatZones,
-  storyProgressToFrame,
-  storyProgressiveLoadOrder,
   type PrintStoryBeat,
 } from "@/config/print-story";
 import rawFramesManifest from "@/public/assets/360/frames/frames.json";
 import { clamp01 } from "@/components/home/tee360/frames";
-import { FrameBitmapLru, decodeBlobToFrameEntry } from "@/components/home/tee360/frame-lru";
-import {
-  DEFAULT_RIPPLE_CONFIG,
-  RippleStage,
-  type NormalizedBBox,
-} from "@/components/home/RippleStage";
+
 
 export interface StoryFramesColor {
   id: string;
@@ -34,29 +27,14 @@ export interface StoryFramesColor {
   swatchHex: string;
   backdrop?: "dark" | "light";
   fit?: "regular" | "oversized";
-  garmentBBox?: NormalizedBBox;
-  desktopPattern: string;
-  mobilePattern: string;
-  posterSrc?: string;
-  placeholderDataUrl?: string;
 }
 
-export interface StoryFramesManifest {
-  version: string;
-  count: number;
-  mobileCount?: number;
-  zeroIndexed?: boolean;
-  sizes: { desktop: number; mobile: number };
-  blendMode?: string;
+interface StoryFramesManifest {
   colours: StoryFramesColor[];
 }
 
 const FRAMES_MANIFEST = rawFramesManifest as StoryFramesManifest;
-const DEFAULT_GARMENT_BBOX: NormalizedBBox = { x: 0.2019, y: 0.1694, w: 0.5954, h: 0.6889 };
-const MAX_PARALLEL_FETCHES = 6;
 const LERP_FACTOR = 0.12;
-const POSTER_TIMEOUT_MS = 3000;
-const LRU_MAX_DECODED = 10;
 
 export function PrintStory360() {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -68,47 +46,17 @@ export function PrintStory360() {
   });
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [displayAngle, setDisplayAngle] = useState<number>(0);
-  const [desiredFrameIdx, setDesiredFrameIdx] = useState<number>(0);
-  const [activeBitmapState, setActiveBitmapState] = useState<{
-    idx: number;
-    bitmap: ImageBitmap | HTMLImageElement | null;
-  }>({ idx: 0, bitmap: null });
-  const [sourceSize, setSourceSize] = useState<number>(FRAMES_MANIFEST.sizes.desktop);
-  const [firstFrameReady, setFirstFrameReady] = useState<boolean>(false);
-  const [posterFallbackActive, setPosterFallbackActive] = useState<boolean>(false);
   const [hasScrolledHintDismissed, setHasScrolledHintDismissed] = useState<boolean>(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState<string>("");
-  const [isDebugMode, setIsDebugMode] = useState<boolean>(false);
-  const [debugStats, setDebugStats] = useState<{
-    frameIdx: number;
-    loadedBlobs: number;
-    decodedLru: number;
-    failed: number;
-    mode: "webgl2" | "2d";
-    simSize: number;
-  }>({ frameIdx: 0, loadedBlobs: 0, decodedLru: 0, failed: 0, mode: "webgl2", simSize: 256 });
-
-  const compressedBlobsRef = useRef<(Blob | null)[]>([]);
-  const lruRef = useRef<FrameBitmapLru>(new FrameBitmapLru(LRU_MAX_DECODED));
-  const decodingSetRef = useRef<Set<number>>(new Set());
-  const activeCountRef = useRef<number>(FRAMES_MANIFEST.count);
-  const desiredFrameIdxRef = useRef<number>(0);
-  const hasDrawnOnceRef = useRef<boolean>(false);
 
   const targetAngleRef = useRef<number>(0);
   const smoothedAngleRef = useRef<number>(0);
-  const visibleInViewportRef = useRef<boolean>(true);
   const kickScrollRafRef = useRef<() => void>(() => {});
   const lastAnnouncedBeatRef = useRef<string>("intro");
 
-  // Detect prefers-reduced-motion and dev-only ?debug=1
+  // Detect prefers-reduced-motion.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (process.env.NODE_ENV !== "production") {
-      const sp = new URLSearchParams(window.location.search);
-      if (sp.get("debug") === "1") setIsDebugMode(true);
-    }
-
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setReducedMotion(mq.matches);
     sync();
@@ -127,199 +75,7 @@ export function PrintStory360() {
     activeColourEntry.backdrop === "light" ? "light" : "dark";
   const activeFit: "regular" | "oversized" =
     activeColourEntry.fit === "oversized" ? "oversized" : "regular";
-  const garmentBBox: NormalizedBBox = activeColourEntry.garmentBBox || DEFAULT_GARMENT_BBOX;
   const storyBeats = useMemo(() => getStoryBeatsForFit(activeFit), [activeFit]);
-
-  const activePlaceholder =
-    activeColourEntry.placeholderDataUrl || FALLBACK_STORY_PLACEHOLDER;
-  const activePosterUrl =
-    activeColourEntry.posterSrc ||
-    activeColourEntry.desktopPattern.replace(
-      "{frame}",
-      String(FRAMES_MANIFEST.zeroIndexed === false ? 1 : 0).padStart(4, "0")
-    );
-
-  // Decode target frame + ±2 neighbours into 10-slot LRU cleanly without retaining 120 decoded bitmaps
-  const syncDecodedLru = useCallback((centerIdx: number, count: number) => {
-    const lru = lruRef.current;
-    const hit = lru.nearest(centerIdx, count);
-    if (hit) {
-      setActiveBitmapState((prev) =>
-        prev.idx === hit.index && prev.bitmap === hit.bitmap
-          ? prev
-          : { idx: hit.index, bitmap: hit.bitmap }
-      );
-    }
-
-    const candidates = [centerIdx, centerIdx + 1, centerIdx - 1, centerIdx + 2, centerIdx - 2]
-      .map((i) => ((i % count) + count) % count)
-      .filter((v, idx, arr) => arr.indexOf(v) === idx);
-
-    for (const idx of candidates) {
-      if (lru.has(idx) || decodingSetRef.current.has(idx)) continue;
-      const blob = compressedBlobsRef.current[idx];
-      if (!blob) continue;
-
-      decodingSetRef.current.add(idx);
-      void decodeBlobToFrameEntry(blob)
-        .then((entry) => {
-          if (!compressedBlobsRef.current[idx]) {
-            entry.dispose();
-            return;
-          }
-          lru.set(idx, entry);
-          setDebugStats((prev) => ({ ...prev, decodedLru: lru.size }));
-          const curDesired = desiredFrameIdxRef.current;
-          if (idx === curDesired || !hasDrawnOnceRef.current) {
-            const best = lru.nearest(curDesired, activeCountRef.current);
-            if (best) {
-              setActiveBitmapState({ idx: best.index, bitmap: best.bitmap });
-            }
-          }
-        })
-        .catch(() => undefined)
-        .finally(() => {
-          decodingSetRef.current.delete(idx);
-        });
-    }
-  }, []);
-
-  // Compressed frame fetcher + progressive load order (0, 10th, 20th... first) + 3s poster failsafe
-  useEffect(() => {
-    const stage = stageRef.current;
-    const lru = lruRef.current;
-    if (!stage) return;
-
-    let disposed = false;
-    let startedLoad = false;
-    let loadedCount = 0;
-    let failedCount = 0;
-    let posterTimer: number | null = null;
-
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    const isMobileViewport = window.innerWidth < 768 || Boolean(conn?.saveData);
-    const count = isMobileViewport
-      ? Math.max(1, FRAMES_MANIFEST.mobileCount ?? FRAMES_MANIFEST.count)
-      : Math.max(1, FRAMES_MANIFEST.count);
-    const resolvedSize = isMobileViewport
-      ? FRAMES_MANIFEST.sizes.mobile
-      : FRAMES_MANIFEST.sizes.desktop;
-
-    activeCountRef.current = count;
-    setSourceSize(resolvedSize);
-    compressedBlobsRef.current = new Array(count).fill(null);
-    decodingSetRef.current.clear();
-    lruRef.current.clear();
-    hasDrawnOnceRef.current = false;
-    setActiveBitmapState({ idx: 0, bitmap: null });
-    setFirstFrameReady(false);
-    setPosterFallbackActive(false);
-
-    const resolveUrl = (idx: number): string => {
-      const pattern = isMobileViewport
-        ? activeColourEntry.mobilePattern
-        : activeColourEntry.desktopPattern;
-      const n = FRAMES_MANIFEST.zeroIndexed !== false ? idx : idx + 1;
-      const padded = String(n).padStart(4, "0");
-      return `${pattern.replace("{frame}", padded)}?v=${encodeURIComponent(FRAMES_MANIFEST.version)}`;
-    };
-
-    const armPosterTimer = () => {
-      if (posterTimer !== null || hasDrawnOnceRef.current) return;
-      posterTimer = window.setTimeout(() => {
-        if (!disposed && !hasDrawnOnceRef.current) {
-          setPosterFallbackActive(true);
-          console.error(
-            `[PrintStory360] Timed out waiting ${POSTER_TIMEOUT_MS}ms for 360 frames; rendering static poster: ${activePosterUrl}`
-          );
-        }
-      }, POSTER_TIMEOUT_MS);
-    };
-
-    let pumpQueue = () => {};
-
-    const startLoad = () => {
-      if (startedLoad) return;
-      startedLoad = true;
-      const queue = storyProgressiveLoadOrder(count);
-      let inFlight = 0;
-
-      const pump = () => {
-        while (
-          !disposed &&
-          (visibleInViewportRef.current || queue[0] === 0) &&
-          inFlight < MAX_PARALLEL_FETCHES &&
-          queue.length > 0
-        ) {
-          const idx = queue.shift()!;
-          inFlight++;
-          fetch(resolveUrl(idx))
-            .then((res) => {
-              if (!res.ok) throw new Error(`HTTP ${res.status}`);
-              return res.blob();
-            })
-            .then((blob) => {
-              if (disposed) return;
-              compressedBlobsRef.current[idx] = blob;
-              loadedCount++;
-              setDebugStats((prev) => ({
-                ...prev,
-                loadedBlobs: loadedCount,
-                failed: failedCount,
-              }));
-              const d = desiredFrameIdxRef.current;
-              const dist = Math.min(Math.abs(idx - d), count - Math.abs(idx - d));
-              if (idx === 0 || dist <= 2 || !hasDrawnOnceRef.current) {
-                syncDecodedLru(d, count);
-              }
-            })
-            .catch(() => {
-              if (disposed) return;
-              failedCount++;
-              setDebugStats((prev) => ({
-                ...prev,
-                loadedBlobs: loadedCount,
-                failed: failedCount,
-              }));
-            })
-            .finally(() => {
-              inFlight--;
-              pump();
-            });
-        }
-      };
-      pumpQueue = pump;
-      pump();
-    };
-
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        visibleInViewportRef.current = Boolean(entry?.isIntersecting);
-        if (visibleInViewportRef.current) {
-          armPosterTimer();
-          startLoad();
-          pumpQueue();
-        }
-      },
-      { rootMargin: "120% 0px 120% 0px" }
-    );
-    io.observe(stage);
-    startLoad();
-
-    return () => {
-      disposed = true;
-      if (posterTimer !== null) window.clearTimeout(posterTimer);
-      io.disconnect();
-      lru.clear();
-      compressedBlobsRef.current = [];
-    };
-  }, [activeColourEntry, activePosterUrl, syncDecodedLru]);
-
-  // Trigger LRU decode whenever desiredFrameIdx updates
-  useEffect(() => {
-    desiredFrameIdxRef.current = desiredFrameIdx;
-    syncDecodedLru(desiredFrameIdx, activeCountRef.current);
-  }, [desiredFrameIdx, syncDecodedLru]);
 
   // Scroll listener + lightweight angle lerp loop (sleeps completely once settled)
   useEffect(() => {
@@ -346,11 +102,6 @@ export function PrintStory360() {
         setDisplayAngle(target);
       }
 
-      const progress = clamp01(nextAngle / 360);
-      const nextFrameIdx = storyProgressToFrame(progress, activeCountRef.current);
-      if (nextFrameIdx !== desiredFrameIdxRef.current) {
-        setDesiredFrameIdx(nextFrameIdx);
-      }
     };
 
     const kick = () => {
@@ -389,24 +140,6 @@ export function PrintStory360() {
     };
   }, [reducedMotion]);
 
-  const handleDrawSuccess = useCallback((drawnIdx: number) => {
-    hasDrawnOnceRef.current = true;
-    setPosterFallbackActive(false);
-    setFirstFrameReady(true);
-    setDebugStats((prev) => ({ ...prev, frameIdx: drawnIdx }));
-  }, []);
-
-  const handleRippleTelemetry = useCallback(
-    (info: { mode: "webgl2" | "2d"; simSize: number }) => {
-      setDebugStats((prev) =>
-        prev.mode === info.mode && prev.simSize === info.simSize
-          ? prev
-          : { ...prev, mode: info.mode, simSize: info.simSize }
-      );
-    },
-    []
-  );
-
   const roundedDeg = Math.round(displayAngle) % 360;
   const activeBeat = useMemo(
     () => getActiveStoryBeat(displayAngle, storyBeats),
@@ -427,8 +160,6 @@ export function PrintStory360() {
         targetAngleRef.current = beat.targetAngle;
         smoothedAngleRef.current = beat.targetAngle;
         setDisplayAngle(beat.targetAngle);
-        const f = storyProgressToFrame(clamp01(beat.targetAngle / 360), activeCountRef.current);
-        setDesiredFrameIdx(f);
         return;
       }
 
@@ -531,18 +262,6 @@ export function PrintStory360() {
               : "radial-gradient(ellipse at 50% 45%, #1E1E1E 0%, #0F0F0F 55%, #0A0A0A 100%)",
           }}
         >
-          {/* Dev-only ?debug=1 Telemetry Badge (Placed in outer stage corner, never on top of the tee) */}
-          {isDebugMode && (
-            <div
-              data-testid="print-story-debug"
-              className="pointer-events-none absolute top-3 right-4 z-30 px-2.5 py-1 rounded bg-black/85 border border-amber-400/50 text-[10px] font-mono text-amber-300 tabular-nums"
-            >
-              FRAME {String(debugStats.frameIdx).padStart(3, "0")}/{activeCountRef.current} · BLOBS{" "}
-              {debugStats.loadedBlobs} · LRU {debugStats.decodedLru}/{LRU_MAX_DECODED} ·{" "}
-              {debugStats.mode.toUpperCase()} ({debugStats.simSize})
-            </div>
-          )}
-
           {/* Main Interactive Viewport Row */}
           <div className="relative flex-1 d19-container flex flex-col md:flex-row items-center justify-center gap-2 md:gap-0 py-2 md:py-4 min-h-0">
             {/* Explicit Square Garment Stage Box (Zero overlays over the tee!) */}
@@ -583,39 +302,29 @@ export function PrintStory360() {
                 }}
               />
 
-              {/* Instant Blurred Placeholder (< 1KB inline WebP) */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={activePlaceholder}
-                alt=""
-                aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 w-full h-full object-contain scale-105 blur-md transition-opacity duration-300 motion-reduce:transition-none ${
-                  firstFrameReady || posterFallbackActive ? "opacity-0" : "opacity-80"
-                }`}
-              />
-
-              {/* Static Poster Failsafe after 3000ms if frames cannot load */}
-              {posterFallbackActive && !firstFrameReady && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={activePosterUrl}
-                  alt={stageAriaLabel}
-                  data-testid="print-story-poster-fallback"
-                  className="relative z-10 w-full h-full object-contain pointer-events-none"
+              {/* The placement story uses the same oversized GLB as Custom Studio. */}
+              <div
+                data-testid="print-story-oversized-model"
+                className="absolute inset-0 z-20 overflow-hidden pointer-events-none"
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-[6%] left-1/2 -translate-x-1/2 w-[55%] h-5 rounded-full blur-md"
+                  style={{
+                    background: isLightBackdrop
+                      ? "radial-gradient(ellipse, rgba(0,0,0,0.2), transparent 75%)"
+                      : "radial-gradient(ellipse, rgba(0,0,0,0.8), transparent 75%)",
+                  }}
                 />
-              )}
-
-              {/* WebGL2 Wave Ripple Stage (falls back cleanly to plain 2D canvas) */}
-              <RippleStage
-                bitmap={activeBitmapState.bitmap}
-                sourceSize={sourceSize}
-                garmentBBox={garmentBBox}
-                reducedMotion={reducedMotion}
-                frameIdx={activeBitmapState.idx}
-                rippleConfig={DEFAULT_RIPPLE_CONFIG}
-                onDrawSuccess={handleDrawSuccess}
-                onTelemetry={handleRippleTelemetry}
-              />
+                <GarmentModelViewer
+                  modelUrl="/models/district19-oversized-tee-cc0.glb"
+                  colorHex={activeColourEntry.swatchHex}
+                  angle={displayAngle}
+                  surface={activeBackdrop}
+                  interactive={false}
+                  showControls={false}
+                />
+              </div>
             </div>
 
             {/* Alternating Left / Right Captions in side columns (zone chips remain inside caption column only) */}
@@ -839,8 +548,6 @@ export function PrintStory360() {
                     targetAngleRef.current = deg;
                     smoothedAngleRef.current = deg;
                     setDisplayAngle(deg);
-                    const f = storyProgressToFrame(clamp01(deg / 360), activeCountRef.current);
-                    setDesiredFrameIdx(f);
                   }}
                   className="flex-1 min-w-[140px] accent-amber-400"
                 />

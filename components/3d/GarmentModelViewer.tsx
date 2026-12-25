@@ -24,6 +24,8 @@ interface GarmentModelViewerProps {
   designVersion?: number;
   art?: ModelArt;
   surface?: "light" | "dark";
+  interactive?: boolean;
+  showControls?: boolean;
 }
 
 type ModelBounds = { width: number; height: number; depth: number };
@@ -46,6 +48,8 @@ export default function GarmentModelViewer({
   designVersion = 0,
   art,
   surface = "dark",
+  interactive = true,
+  showControls = true,
 }: GarmentModelViewerProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -268,15 +272,25 @@ export default function GarmentModelViewer({
         texture.dispose();
         return;
       }
+      mesh.updateMatrixWorld(true);
       logoTexture = texture;
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.needsUpdate = true;
-      const logoGeometry = new DecalGeometry(
-        mesh,
-        new THREE.Vector3(bounds.width * 0.14, bounds.height * 0.27, bounds.depth / 2 + 0.014),
-        new THREE.Euler(0, 0, 0),
-        new THREE.Vector3(bounds.width * 0.18, bounds.height * 0.18, faceDepth)
+
+      // Place the chest mark on the actual front surface. A fixed Z from the
+      // whole mesh bounds can land inside the shirt or on its side faces.
+      const logoX = bounds.width * 0.1;
+      const logoY = bounds.height * 0.27;
+      const raycaster = new THREE.Raycaster(
+        new THREE.Vector3(logoX, logoY, bounds.depth),
+        new THREE.Vector3(0, 0, -1)
       );
+      const hit = raycaster.intersectObject(mesh, true)[0];
+      if (!hit?.face) {
+        texture.dispose();
+        return;
+      }
+      const logoGeometry = new THREE.PlaneGeometry(bounds.width * 0.15, bounds.width * 0.15);
       const logoMaterial = new THREE.MeshBasicMaterial({
         map: texture,
         transparent: true,
@@ -286,7 +300,9 @@ export default function GarmentModelViewer({
         polygonOffsetFactor: -5,
         side: THREE.DoubleSide,
       });
-      decals.add(new THREE.Mesh(logoGeometry, logoMaterial));
+      const logo = new THREE.Mesh(logoGeometry, logoMaterial);
+      logo.position.copy(hit.point).add(new THREE.Vector3(0, 0, 0.006));
+      decals.add(logo);
       renderer.render(scene, cameraRef.current!);
     });
 
@@ -343,16 +359,16 @@ export default function GarmentModelViewer({
   return (
     <div
       ref={hostRef}
-      className={`absolute inset-0 select-none touch-pan-y cursor-grab active:cursor-grabbing ${surface === "light" ? "bg-transparent" : "bg-transparent"}`}
+      className={`absolute inset-0 select-none ${interactive ? "touch-pan-y cursor-grab active:cursor-grabbing" : "pointer-events-none"} ${surface === "light" ? "bg-transparent" : "bg-transparent"}`}
       data-model-ready={modelReady ? "true" : "false"}
       role="img"
       aria-label={`Oversized tee, rotated ${displayAngle} degrees. Drag horizontally to rotate around the vertical axis.`}
       tabIndex={0}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-      onKeyDown={handleKeyDown}
+      onPointerDown={interactive ? handlePointerDown : undefined}
+      onPointerMove={interactive ? handlePointerMove : undefined}
+      onPointerUp={interactive ? handlePointerUp : undefined}
+      onPointerCancel={interactive ? handlePointerUp : undefined}
+      onKeyDown={interactive ? handleKeyDown : undefined}
     >
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden="true" />
       {loadError && (
@@ -363,13 +379,13 @@ export default function GarmentModelViewer({
           </div>
         </div>
       )}
-      <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2 pointer-events-none">
+      {showControls && <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2 pointer-events-none">
         <span className="min-w-12 rounded-full bg-black/75 px-2.5 py-1 text-center text-[11px] font-mono font-bold tabular-nums text-white">
           {String(displayAngle).padStart(3, "0")}°
         </span>
         <span className="text-[10px] font-mono uppercase tracking-wider text-white/70">Drag to rotate</span>
-      </div>
-      <div className="absolute bottom-3 right-14 z-10 flex items-center gap-1 rounded-full border border-white/15 bg-black/65 p-1">
+      </div>}
+      {showControls && <div className="absolute bottom-3 right-14 z-10 flex items-center gap-1 rounded-full border border-white/15 bg-black/65 p-1">
         {[0, 90, 180, 270].map((viewAngle) => (
           <button
             key={viewAngle}
@@ -384,15 +400,15 @@ export default function GarmentModelViewer({
             {viewAngle}°
           </button>
         ))}
-      </div>
-      <button
+      </div>}
+      {showControls && <button
         type="button"
         onClick={() => setAngle(0)}
         aria-label="Reset tee to front view"
         className="absolute bottom-3 right-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
       >
         <RotateCcw className="h-4 w-4" aria-hidden="true" />
-      </button>
+      </button>}
     </div>
   );
 }
