@@ -318,7 +318,8 @@ export function PrintStory360() {
                 />
                 <GarmentModelViewer
                   modelUrl="/models/district19-oversized-tee-cc0.glb"
-                  colorHex={activeColourEntry.swatchHex}
+                  // Match the charcoal heavyweight tee used by the lookbook reference.
+                  colorHex="#3b3d41"
                   angle={displayAngle}
                   surface={activeBackdrop}
                   interactive={false}

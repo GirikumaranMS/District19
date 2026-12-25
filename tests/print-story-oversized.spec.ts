@@ -10,6 +10,8 @@ test("homepage placement story uses the upright oversized GLB for all six chapte
   const stage = story.getByTestId("print-story-oversized-model");
   await stage.scrollIntoViewIfNeeded();
   await expect(stage.locator('[data-model-ready="true"]')).toBeVisible({ timeout: 20000 });
+  // Wait for the cotton maps and artwork texture to finish loading before visual checks.
+  await page.waitForTimeout(2000);
 
   const chapterIds = ["intro", "front-chest", "outer-sleeve", "full-back", "print-methods", "cta"];
   for (const chapterId of chapterIds) {

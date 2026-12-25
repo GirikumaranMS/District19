@@ -104,11 +104,46 @@ export default function GarmentModelViewer({
     renderer.setClearColor(0x000000, 0);
     rendererRef.current = renderer;
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x242424, 2.05));
-    const key = new THREE.DirectionalLight(0xffffff, 3.1);
+    const fabricMaterials = new Set<THREE.MeshStandardMaterial>();
+    let cottonHeightMap: THREE.Texture | null = null;
+    let cottonRoughnessMap: THREE.Texture | null = null;
+    const configureFabricMap = (texture: THREE.Texture) => {
+      texture.colorSpace = THREE.NoColorSpace;
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(2.5, 2.5);
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      texture.needsUpdate = true;
+      return texture;
+    };
+    const applyCottonMaps = () => {
+      fabricMaterials.forEach((material) => {
+        if (cottonHeightMap) {
+          material.bumpMap = cottonHeightMap;
+          material.bumpScale = 0.0012;
+        }
+        if (cottonRoughnessMap) material.roughnessMap = cottonRoughnessMap;
+        material.needsUpdate = true;
+      });
+      renderer.render(scene, camera);
+    };
+    const fabricTextureLoader = new THREE.TextureLoader();
+    fabricTextureLoader.load("/textures/cotton-jersey-height-1k.jpg", (texture) => {
+      if (disposed) return texture.dispose();
+      cottonHeightMap = configureFabricMap(texture);
+      applyCottonMaps();
+    });
+    fabricTextureLoader.load("/textures/cotton-jersey-rough-1k.jpg", (texture) => {
+      if (disposed) return texture.dispose();
+      cottonRoughnessMap = configureFabricMap(texture);
+      applyCottonMaps();
+    });
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x242424, 1.45));
+    const key = new THREE.DirectionalLight(0xffffff, 2.15);
     key.position.set(-2.5, 3.2, 4.5);
     scene.add(key);
-    const fill = new THREE.DirectionalLight(0xd8d0c3, 1.05);
+    const fill = new THREE.DirectionalLight(0xd8d0c3, 0.7);
     fill.position.set(3.5, 0.2, -3.5);
     scene.add(fill);
 
@@ -151,11 +186,20 @@ export default function GarmentModelViewer({
           mesh.receiveShadow = true;
           const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
           materials.forEach((material) => {
-            const standard = material as THREE.MeshStandardMaterial;
-            if (standard.color) standard.color.set(colorHex);
-            if ("metalness" in standard) standard.metalness = 0;
-            if ("roughness" in standard) standard.roughness = 0.9;
-            standard.needsUpdate = true;
+            const fabric = material as THREE.MeshStandardMaterial;
+            fabric.color.set(colorHex);
+            // Keep the GLB's diffuse, roughness and fold normal maps. Cotton is
+            // non-metallic with a very broad, low-gloss highlight.
+            fabric.metalness = 0;
+            fabric.roughness = 0.98;
+            fabric.normalScale.set(1.12, 1.12);
+            fabricMaterials.add(fabric);
+            if (cottonHeightMap) {
+              fabric.bumpMap = cottonHeightMap;
+              fabric.bumpScale = 0.0012;
+            }
+            if (cottonRoughnessMap) fabric.roughnessMap = cottonRoughnessMap;
+            fabric.needsUpdate = true;
           });
           if (!meshRef.current) meshRef.current = mesh;
         });
@@ -192,6 +236,8 @@ export default function GarmentModelViewer({
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       if (modelRef.current) disposeObject(modelRef.current);
+      cottonHeightMap?.dispose();
+      cottonRoughnessMap?.dispose();
       renderer.dispose();
       sceneRef.current = null;
       rendererRef.current = null;
@@ -285,11 +331,7 @@ export default function GarmentModelViewer({
         new THREE.Vector3(logoX, logoY, bounds.depth),
         new THREE.Vector3(0, 0, -1)
       );
-      const hit = raycaster.intersectObject(mesh, true)[0];
-      if (!hit?.face) {
-        texture.dispose();
-        return;
-      }
+      const hit = modelRef.current ? raycaster.intersectObject(modelRef.current, true)[0] : undefined;
       const logoGeometry = new THREE.PlaneGeometry(bounds.width * 0.15, bounds.width * 0.15);
       const logoMaterial = new THREE.MeshBasicMaterial({
         map: texture,
@@ -301,7 +343,8 @@ export default function GarmentModelViewer({
         side: THREE.DoubleSide,
       });
       const logo = new THREE.Mesh(logoGeometry, logoMaterial);
-      logo.position.copy(hit.point).add(new THREE.Vector3(0, 0, 0.006));
+      if (hit?.face) logo.position.copy(hit.point).add(new THREE.Vector3(0, 0, 0.01));
+      else logo.position.set(bounds.width * 0.1, bounds.height * 0.27, bounds.depth / 2 + 0.01);
       decals.add(logo);
       renderer.render(scene, cameraRef.current!);
     });
