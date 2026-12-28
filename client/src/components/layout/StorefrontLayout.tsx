@@ -1,6 +1,8 @@
 import React from "react";
 import { Link, Outlet } from "react-router-dom";
-import { Menu, ShoppingBag, User, X } from "lucide-react";
+import { Heart, Menu, ShoppingBag, User, X } from "lucide-react";
+import { useCartStore } from "@/stores/cart-store";
+import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 
 const NAV_LINKS = [
@@ -12,6 +14,9 @@ const NAV_LINKS = [
 
 export function StorefrontLayout() {
   const { mobileMenuOpen, setMobileMenuOpen } = useUiStore();
+  const cartItems = useCartStore((s) => s.items);
+  const user = useAuthStore((s) => s.user);
+  const bagCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0A0A0A] text-[#F5F5F5]">
@@ -56,20 +61,37 @@ export function StorefrontLayout() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <Link
-              to="/login"
-              aria-label="Account"
+              to="/wishlist"
+              aria-label="Wishlist"
               className="p-2 rounded hover:bg-white/10 text-neutral-200 hover:text-amber-400"
             >
+              <Heart className="w-5 h-5" />
+            </Link>
+            <Link
+              to={user ? "/account" : "/login"}
+              aria-label={user ? "My Account" : "Sign In"}
+              className="p-2 rounded hover:bg-white/10 text-neutral-200 hover:text-amber-400 inline-flex items-center gap-1.5"
+            >
               <User className="w-5 h-5" />
+              {user && (
+                <span className="hidden xl:inline text-[11px] font-mono uppercase text-amber-400">
+                  {user.fullName.split(" ")[0]}
+                </span>
+              )}
             </Link>
             <Link
               to="/cart"
               aria-label="Shopping bag"
-              className="p-2 rounded hover:bg-white/10 text-neutral-200 hover:text-amber-400"
+              className="relative p-2 rounded hover:bg-white/10 text-neutral-200 hover:text-amber-400"
             >
               <ShoppingBag className="w-5 h-5" />
+              {bagCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-black text-[10px] font-black flex items-center justify-center">
+                  {bagCount}
+                </span>
+              )}
             </Link>
           </div>
         </div>
