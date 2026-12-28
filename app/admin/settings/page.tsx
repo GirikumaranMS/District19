@@ -82,8 +82,8 @@ export default function AdminSettingsPage() {
     // General
     storeName: "DISTRICT19 STREETWEAR",
     storeTagline: "Custom & Ready Streetwear",
-    supportEmail: "district19@gmail.com",
-    supportPhone: "+91 90033 60328",
+    supportEmail: "district19official@gmail.com",
+    supportPhone: "+91 94453 77955",
     currencySymbol: "₹",
     currencyCode: "INR",
     freeShippingThreshold: 500,
@@ -97,7 +97,7 @@ export default function AdminSettingsPage() {
     customizerWeights: {} as Record<string, FabricWeightOption[]>,
 
     // WhatsApp
-    whatsappNumber: "+91 90033 60328",
+    whatsappNumber: "+91 94453 77955",
     whatsappBusinessId: "WABA_98240184712",
     whatsappApiKey: "EAAQZBP29k...",
     whatsappWebhookUrl: "https://district19.in/api/webhooks/whatsapp",
@@ -106,7 +106,7 @@ export default function AdminSettingsPage() {
     enableWhatsAppOrderAlerts: true,
     enableWhatsAppAbandonedCart: true,
     whatsappGreeting:
-      "Hi District19 Team, I have an inquiry about custom orders, heavyweight drop sizing & VIP club.",
+      "I'm interested in your T-shirts and have an enquiry regarding an order. Could you please help me?",
     whatsappOrderTemplate:
       "Hi {{customer_name}}, your District19 order #{{order_number}} is confirmed and being hand-packed!",
 
@@ -118,8 +118,8 @@ export default function AdminSettingsPage() {
     smtpPassword: "SG.d19_production_key",
     smtpSecure: true,
     mailFromName: "DISTRICT19 STREETWEAR",
-    mailFromAddress: "orders@district19.in",
-    mailReplyTo: "support@district19.in",
+    mailFromAddress: "district19official@gmail.com",
+    mailReplyTo: "district19official@gmail.com",
     enableOrderConfirmationEmail: true,
     enableShippingEmail: true,
     enableWelcomeEmail: true,
@@ -594,7 +594,7 @@ export default function AdminSettingsPage() {
                 label="WhatsApp Support Number (E.164 with Country Code)"
                 value={settings.whatsappNumber}
                 onChange={(e) => handleChange("whatsappNumber", e.target.value)}
-                placeholder="+919003360328"
+                placeholder="+919445377955"
               />
               <Input
                 label="WhatsApp Business Account ID (WABA ID)"
@@ -771,13 +771,13 @@ export default function AdminSettingsPage() {
                 label="From Dispatch Email Address"
                 value={settings.mailFromAddress}
                 onChange={(e) => handleChange("mailFromAddress", e.target.value)}
-                placeholder="orders@district19.in"
+                placeholder="district19official@gmail.com"
               />
               <Input
                 label="Reply-To Support Email Address"
                 value={settings.mailReplyTo}
                 onChange={(e) => handleChange("mailReplyTo", e.target.value)}
-                placeholder="support@district19.in"
+                placeholder="district19official@gmail.com"
               />
             </div>
 

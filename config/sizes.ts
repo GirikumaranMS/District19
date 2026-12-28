@@ -12,6 +12,15 @@ export function isProductSize(value: string): value is ProductSize {
   return PRODUCT_SIZES.includes(value as ProductSize);
 }
 
+export function compareProductSizes(a: string, b: string): number {
+  const ai = PRODUCT_SIZES.indexOf(a.toUpperCase() as ProductSize);
+  const bi = PRODUCT_SIZES.indexOf(b.toUpperCase() as ProductSize);
+  if (ai === -1 && bi === -1) return a.localeCompare(b);
+  if (ai === -1) return 1;
+  if (bi === -1) return -1;
+  return ai - bi;
+}
+
 export interface SizeGuideMeasurement {
   size: ProductSize;
   chestIn: number | null;

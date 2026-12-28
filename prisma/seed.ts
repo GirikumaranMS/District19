@@ -626,7 +626,7 @@ async function main() {
         userId: demoCustomer.id,
         guestEmail: "girims2001@gmail.com",
         guestName: "Girikumaran MS",
-        guestPhone: "+91 90033 60328",
+        guestPhone: "+91 94453 77955",
         status: "PRINTING",
         subtotal: p1.price,
         discount: 0,
@@ -635,7 +635,7 @@ async function main() {
         total: p1.price,
         shippingAddress: JSON.stringify({
           fullName: "Girikumaran MS",
-          phone: "+91 90033 60328",
+          phone: "+91 94453 77955",
           addressLine1: "19 District Avenue, Cyber City",
           addressLine2: "Apt 4B, Tower 2",
           city: "Bengaluru",

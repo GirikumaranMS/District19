@@ -3,7 +3,7 @@ import prisma from "@/lib/db/prisma";
 import { requireStaff, requireManager, requireSuperAdmin } from "@/lib/auth/guards";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
-import { isProductSize } from "@/config/sizes";
+import { isProductSize, compareProductSizes } from "@/config/sizes";
 
 export async function GET(
   req: Request,
@@ -182,7 +182,7 @@ export async function PUT(
       userAgent: req.headers.get("user-agent") || undefined,
     });
 
-    const refreshed = await prisma.product.findUnique({
+    const rawRefreshed = await prisma.product.findUnique({
       where: { id },
       include: {
         category: true,
@@ -191,6 +191,14 @@ export async function PUT(
         variants: { orderBy: [{ colorName: "asc" }, { size: "asc" }] },
       },
     });
+    const refreshed = rawRefreshed
+      ? {
+          ...rawRefreshed,
+          variants: [...rawRefreshed.variants].sort(
+            (a, b) => a.colorName.localeCompare(b.colorName) || compareProductSizes(a.size, b.size)
+          ),
+        }
+      : null;
 
     return NextResponse.json({ success: true, product: refreshed });
   } catch (error: any) {

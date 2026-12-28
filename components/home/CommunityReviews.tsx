@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { siteConfig } from "@/config/site";
 import { MessageSquare, ShieldCheck, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
@@ -91,7 +92,7 @@ export function CommunityReviews({ reviews = [] }: CommunityReviewsProps) {
                 </div>
                 <div className="p-3 bg-[#141414] border border-[#262626] rounded text-left">
                   <div className="text-amber-400 font-bold">02 / TAG US</div>
-                  <div className="text-neutral-400 mt-1">Tag @district19.in on Instagram.</div>
+                  <div className="text-neutral-400 mt-1">Tag {siteConfig.social.instagramHandle} on Instagram.</div>
                 </div>
               </div>
 

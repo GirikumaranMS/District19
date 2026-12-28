@@ -1,24 +1,15 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import siteConfig, { getWhatsAppLink } from "@/config/site";
+import siteConfig, { getInstagramDmLink } from "@/config/site";
 import { useCart } from "@/lib/store/cart-context";
 import { useAuth } from "@/lib/store/auth-context";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
 
-interface WhatsAppWidgetProps {
-  phoneNumber?: string;
-  defaultMessage?: string;
-}
-
-export function WhatsAppWidget({
-  phoneNumber = siteConfig.contact.whatsappClean,
-  defaultMessage = "Hi District19 Team, I have an inquiry about custom orders & sizing.",
-}: WhatsAppWidgetProps) {
+export function WhatsAppWidget() {
   const { isOpen: isCartOpen } = useCart();
   const { isAuthModalOpen } = useAuth();
-  const [livePhone, setLivePhone] = useState(phoneNumber);
-  const [liveGreeting, setLiveGreeting] = useState(defaultMessage);
   const [isEnabled, setIsEnabled] = useState(true);
   const [isVisibleOnScroll, setIsVisibleOnScroll] = useState(true);
   const lastScrollYRef = useRef(0);
@@ -63,16 +54,8 @@ export function WhatsAppWidget({
     fetch("/api/settings")
       .then((res) => res.json())
       .then((data) => {
-        if (data.settings) {
-          if (data.settings.enableWhatsAppWidget === false) {
-            setIsEnabled(false);
-          }
-          if (data.settings.whatsappNumber) {
-            setLivePhone(data.settings.whatsappNumber);
-          }
-          if (data.settings.whatsappGreeting) {
-            setLiveGreeting(data.settings.whatsappGreeting);
-          }
+        if (data.settings && data.settings.enableWhatsAppWidget === false) {
+          setIsEnabled(false);
         }
       })
       .catch(() => {});
@@ -80,17 +63,28 @@ export function WhatsAppWidget({
 
   if (!isEnabled || isCartOpen || isAuthModalOpen) return null;
 
-  const waHref = getWhatsAppLink(liveGreeting, livePhone);
+  const waHref = siteConfig.contact.whatsappLink;
+  const igDmHref = getInstagramDmLink();
   const shouldHide = !isVisibleOnScroll;
 
   return (
     <div
       data-testid="whatsapp-floating"
       data-visible={(!shouldHide).toString()}
-      className={`fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 transition-[transform,opacity] duration-250 ease-out motion-reduce:transition-none ${
+      className={`fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 flex flex-col items-center gap-2.5 transition-[transform,opacity] duration-250 ease-out motion-reduce:transition-none ${
         shouldHide ? "translate-y-4 opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
       }`}
     >
+      <a
+        href={igDmHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="DM us on Instagram"
+        title="DM us on Instagram"
+        className="w-[52px] h-[52px] md:w-14 md:h-14 rounded-full bg-gradient-to-br from-[#F9CE34] via-[#EE2A7B] to-[#6228D7] text-white shadow-lg shadow-black/50 inline-flex items-center justify-center transition-transform duration-200 ease-out hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A]"
+      >
+        <InstagramGlyph className="w-6 h-6" />
+      </a>
       <a
         href={waHref}
         target="_blank"

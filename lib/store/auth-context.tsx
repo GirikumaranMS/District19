@@ -83,7 +83,7 @@ interface AuthContextType {
     password: string,
     phone?: string
   ) => Promise<{ success: boolean; message?: string; user?: UserProfile }>;
-  logout: () => Promise<void>;
+  logout: (redirectTo?: string) => Promise<void>;
   isAdmin: boolean;
 }
 
@@ -327,7 +327,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     window.location.assign(`/api/auth/oauth/${provider}?redirect=${encodeURIComponent(safeTarget)}`);
   };
 
-  const logout = async () => {
+  const logout = async (redirectTo: string = "/") => {
+    const safeRedirect =
+      redirectTo.startsWith("/") && !redirectTo.startsWith("//") && !redirectTo.startsWith("/\\")
+        ? redirectTo
+        : "/";
     try {
       await fetch("/api/auth/logout", {
         method: "POST",
@@ -336,7 +340,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       clearPendingIntent();
       setUser(null);
-      window.location.href = "/";
+      window.location.href = safeRedirect;
     }
   };
 

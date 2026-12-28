@@ -248,7 +248,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           </div>
 
           <Link
-            href={process.env.NEXT_PUBLIC_APP_URL || "/"}
+            href="/"
             target="_blank"
             className={`flex items-center justify-between px-3.5 py-2 text-xs font-mono font-bold uppercase transition-colors rounded-sm border ${
               isLight
@@ -261,7 +261,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           </Link>
 
           <button
-            onClick={() => logout()}
+            onClick={() => logout("/admin/login")}
             className="flex items-center gap-2 w-full px-3.5 py-2 text-xs font-mono uppercase text-red-500 hover:text-red-400 transition-colors"
           >
             <LogOut className="w-4 h-4" />

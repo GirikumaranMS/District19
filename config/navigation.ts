@@ -1,4 +1,4 @@
-import siteConfig, { getWhatsAppUrl } from "@/config/site";
+import siteConfig from "@/config/site";
 
 export interface AnnouncementMessage {
   id: string;
@@ -138,6 +138,5 @@ export const FOOTER_COLUMNS: {
   ],
 };
 
-export const HEADER_WHATSAPP_URL = getWhatsAppUrl(
-  "Hi District19 Team! I'd like help with an order or custom oversized tee."
-);
+export const HEADER_WHATSAPP_URL = siteConfig.contact.whatsappLink;
+export const HEADER_INSTAGRAM_DM_URL = siteConfig.social.instagramDm;

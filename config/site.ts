@@ -33,6 +33,7 @@ export interface SiteConfig {
   social: {
     instagram: string;
     instagramHandle: string;
+    instagramDm: string;
     facebook?: string;
     facebookHandle?: string;
     youtube?: string;
@@ -90,14 +91,15 @@ export const siteConfig: SiteConfig = {
   description:
     "Original graphic streetwear and custom T-shirt printing. Built to order with premium cotton and precision direct printing.",
   url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-  adminUrl: process.env.NEXT_PUBLIC_ADMIN_URL || "http://admin.localhost:3000",
+  adminUrl: `${(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "")}/admin`,
   contact: {
-    email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@district19.in",
-    phone: "+91 90033 60328",
-    phoneFormatted: "+91 90033 60328",
-    whatsappNumber: "+91 90033 60328",
-    whatsappClean: "919003360328",
-    whatsappLink: "https://wa.me/919003360328",
+    email: "district19official@gmail.com",
+    phone: "+91 94453 77955",
+    phoneFormatted: "+91 94453 77955",
+    whatsappNumber: "+91 94453 77955",
+    whatsappClean: "919445377955",
+    whatsappLink:
+      "https://wa.me/919445377955?text=I%27m%20interested%20in%20your%20T-shirts%20and%20have%20an%20enquiry%20regarding%20an%20order.%20Could%20you%20please%20help%20me%3F",
     gstin: process.env.NEXT_PUBLIC_GSTIN || undefined,
     // Address is omitted until physically provided; hidden from public UI & schema
     addressLine1: process.env.NEXT_PUBLIC_BUSINESS_ADDRESS || undefined,
@@ -111,6 +113,7 @@ export const siteConfig: SiteConfig = {
   social: {
     instagram: "https://www.instagram.com/district19_official_2",
     instagramHandle: "@district19_official_2",
+    instagramDm: "https://ig.me/m/district19_official_2",
     facebook: process.env.NEXT_PUBLIC_FACEBOOK_URL || undefined,
     facebookHandle: process.env.NEXT_PUBLIC_FACEBOOK_HANDLE || "District19",
     youtube: process.env.NEXT_PUBLIC_YOUTUBE_URL || undefined,
@@ -162,7 +165,7 @@ export const siteConfig: SiteConfig = {
     noReturnsNotice:
       "All District19 items are produced to order based on your selected specifications. Consequently, once production has begun, orders cannot be cancelled and returns or size exchanges are not accepted. Please consult the Size Guide before ordering.",
     cancellationAndDefectsNotice:
-      "If your order arrives damaged, defective or with a printing error, contact us on WhatsApp +91 90033 60328 or district19@gmail.com with photos and your order ID, and we will review it.",
+      "If your order arrives damaged, defective or with a printing error, contact us on WhatsApp +91 94453 77955 or district19official@gmail.com with photos and your order ID, and we will review it.",
   },
   seo: {
     defaultTitle: "DISTRICT19 | Custom T-Shirt Printing & Original Graphic Streetwear",
@@ -185,13 +188,25 @@ export const siteConfig: SiteConfig = {
  * WhatsApp click-to-chat URL generator using international digits from config (no "+" or spaces).
  */
 export function getWhatsAppLink(message?: string, phoneOverride?: string): string {
+  if (!message && !phoneOverride) {
+    return siteConfig.contact.whatsappLink;
+  }
   const digits =
     (phoneOverride || "").replace(/[^0-9]/g, "") || siteConfig.contact.whatsappClean;
-  const defaultMsg = "Hi District19, I have a question.";
-  const encoded = encodeURIComponent((message || defaultMsg).trim());
+  const defaultMsg =
+    "I'm interested in your T-shirts and have an enquiry regarding an order. Could you please help me?";
+  const encoded = encodeURIComponent((message || defaultMsg).trim()).replace(/'/g, "%27");
   return `https://wa.me/${digits}?text=${encoded}`;
 }
 
 export const getWhatsAppUrl = getWhatsAppLink;
+
+/**
+ * Instagram Direct Message click-to-chat URL generator using Meta's ig.me/m/<handle>.
+ */
+export function getInstagramDmLink(handleOverride?: string): string {
+  const raw = (handleOverride || siteConfig.social.instagramHandle).trim().replace(/^@+/, "");
+  return raw ? `https://ig.me/m/${encodeURIComponent(raw)}` : siteConfig.social.instagramDm;
+}
 
 export default siteConfig;

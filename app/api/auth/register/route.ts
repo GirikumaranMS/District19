@@ -11,13 +11,13 @@ import { getEmailVerificationHtml, getWelcomeEmailHtml } from "@/lib/email/templ
 import { z } from "zod";
 
 const registerSchema = z.object({
-  name: z.string().trim().min(2, "Enter your full name.").max(120),
+  name: z.string().trim().min(2, "Enter your full name (at least 2 characters).").max(120),
   email: z.string().trim().email("Enter a valid email address.").max(254),
   password: z
     .string()
-    .min(8, "Use at least 8 characters with letters and numbers.")
-    .regex(/[A-Za-z]/, "Use at least 8 characters with letters and numbers.")
-    .regex(/[0-9]/, "Use at least 8 characters with letters and numbers."),
+    .min(8, "Password is too short — use at least 8 characters with letters and numbers.")
+    .regex(/[A-Za-z]/, "Password is too weak — add at least one letter.")
+    .regex(/[0-9]/, "Password is too weak — add at least one number."),
   phone: z.string().trim().max(40).optional(),
 });
 
@@ -151,7 +151,20 @@ export async function POST(req: Request) {
         { status: 409 }
       );
     }
-    console.error("Registration request failed:", error instanceof Error ? error.name : "unknown error");
+    if (errorCode === "P1001" || errorCode === "P1002" || errorCode === "P2021") {
+      console.error("Registration DB failure:", errorCode);
+      return NextResponse.json(
+        {
+          code: "DATABASE_UNAVAILABLE",
+          message: "Account service is temporarily unavailable. Please try again in a moment.",
+        },
+        { status: 503 }
+      );
+    }
+    console.error(
+      "Registration request failed:",
+      error instanceof Error ? `${error.name}${errorCode ? ` (${errorCode})` : ""}` : "unknown error"
+    );
     return NextResponse.json(
       { code: "REGISTRATION_UNAVAILABLE", message: "We couldn't create your account right now. Please try again." },
       { status: 500 }

@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import siteConfig, { getWhatsAppLink } from "@/config/site";
+import siteConfig from "@/config/site";
 
 export const metadata = {
   title: "Account & Data Deletion",
@@ -47,12 +47,10 @@ export default function DataDeletionPage() {
               <strong className="text-[#F5F5F5]">Delete My District19 Data</strong>.
             </li>
             <li>
-              Or reach our support desk on WhatsApp at{" "}
+              Or reach our support desk by phone or WhatsApp at{" "}
               <a
-                href={getWhatsAppLink()}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Chat with District19 on WhatsApp, opens in a new tab"
+                href={`tel:${siteConfig.contact.phone.replace(/\s+/g, "")}`}
+                aria-label={`Call District19 at ${siteConfig.contact.phoneFormatted}`}
                 className="text-amber-400 hover:underline font-medium"
               >
                 {siteConfig.contact.phoneFormatted}

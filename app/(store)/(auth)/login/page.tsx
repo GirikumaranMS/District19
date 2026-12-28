@@ -14,6 +14,7 @@ function LoginView() {
   const oauthError = searchParams.get("oauth_error");
   const oauthMode = searchParams.get("oauth");
 
+  const [activeTab, setActiveTab] = useState<"login" | "register">("login");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -21,9 +22,13 @@ function LoginView() {
     <AuthCard
       badgeLabel="DISTRICT19 MEMBER ACCESS"
       title={
-        <>
-          DISTRICT<span className="text-amber-400">19</span>
-        </>
+        activeTab === "register" ? (
+          "Create your District19 account"
+        ) : (
+          <>
+            DISTRICT<span className="text-amber-400">19</span>
+          </>
+        )
       }
       subtitle="Sign in to track orders, save designs, and access your wishlist across devices."
       error={error}
@@ -35,6 +40,7 @@ function LoginView() {
         oauthError={oauthError}
         oauthPendingEmailRequired={oauthMode === "email_required"}
         isResetSuccess={isResetSuccess}
+        onTabChange={setActiveTab}
         onErrorChange={setError}
         onSuccessChange={setSuccess}
         onAuthenticated={(user) => {

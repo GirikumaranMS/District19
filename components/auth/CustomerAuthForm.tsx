@@ -155,17 +155,28 @@ export function CustomerAuthForm({
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
-    if (name.trim().length < 2) errs.name = "Enter your full name.";
+    if (name.trim().length < 2) errs.name = "Enter your full name (at least 2 characters).";
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       errs.email = "Enter a valid email address.";
     }
-    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-      errs.password = "Use at least 8 characters with letters and numbers.";
+    if (password.length < 8) {
+      errs.password = "Password is too short — use at least 8 characters with letters and numbers.";
+    } else if (!/[A-Za-z]/.test(password)) {
+      errs.password = "Password is too weak — add at least one letter.";
+    } else if (!/[0-9]/.test(password)) {
+      errs.password = "Password is too weak — add at least one number.";
     }
     if (confirmPassword !== password) errs.confirmPassword = "Passwords do not match.";
     if (!acceptedTerms) errs.terms = "You must agree to the Terms & Conditions and Privacy Policy.";
     setFieldErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+    if (Object.keys(errs).length > 0) {
+      if (errs.password) {
+        setError(errs.password);
+      } else {
+        setError("");
+      }
+      return;
+    }
 
     setSubmitting(true);
     setError("");
@@ -177,7 +188,7 @@ export function CustomerAuthForm({
         setError(res.message || "We couldn't create your account right now. Please try again.");
       }
     } catch {
-      setError("Network issue: check your connection and try creating your account again.");
+      setError("Network error — check your internet connection and try creating your account again.");
     } finally {
       setSubmitting(false);
     }

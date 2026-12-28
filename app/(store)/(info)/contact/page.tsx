@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { Mail, Phone, MapPin, Check, Send } from "lucide-react";
+import { Mail, MapPin, Check, Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import siteConfig, { getWhatsAppLink } from "@/config/site";
+import siteConfig, { getInstagramDmLink, getWhatsAppLink } from "@/config/site";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -151,19 +152,49 @@ export default function ContactPage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <WhatsAppIcon variant="outline" size={16} className="text-emerald-400 mt-0.5 flex-shrink-0" />
+                <a
+                  href={getWhatsAppLink()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Chat with District19 on WhatsApp, opens in a new tab"
+                  className="text-emerald-400 hover:text-emerald-300 mt-0.5 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
+                >
+                  <WhatsAppIcon variant="outline" size={16} />
+                </a>
                 <div>
-                  <span className="text-neutral-500 block">WhatsApp Care:</span>
+                  <span className="text-neutral-500 block">Phone &amp; WhatsApp Care:</span>
                   <a
-                    href={getWhatsAppLink()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Chat with District19 on WhatsApp, opens in a new tab"
+                    href={`tel:${siteConfig.contact.phone.replace(/\s+/g, "")}`}
+                    aria-label={`Call District19 at ${siteConfig.contact.phoneFormatted}`}
                     className="min-h-[44px] inline-flex items-center text-emerald-400 hover:underline font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
                   >
                     {siteConfig.contact.phoneFormatted}
                   </a>
                   <p className="text-[10px] text-neutral-500 mt-0.5">{siteConfig.contact.businessHours}</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <a
+                  href={getInstagramDmLink()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="DM District19 on Instagram, opens in a new tab"
+                  className="text-pink-400 hover:text-pink-300 mt-0.5 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
+                >
+                  <InstagramGlyph className="w-4 h-4" />
+                </a>
+                <div>
+                  <span className="text-neutral-500 block">Instagram Direct:</span>
+                  <a
+                    href={getInstagramDmLink()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="DM District19 on Instagram, opens in a new tab"
+                    className="min-h-[44px] inline-flex items-center text-white hover:text-amber-400 hover:underline font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
+                  >
+                    DM {siteConfig.social.instagramHandle}
+                  </a>
                 </div>
               </div>
 
@@ -189,9 +220,9 @@ export default function ContactPage() {
             <p className="text-xs text-neutral-400">
               Need assistance placing your artwork or planning a bulk run for your team or event? Chat directly with our printing specialists on WhatsApp.
             </p>
-            <div className="pt-2">
+            <div className="pt-2 flex flex-wrap items-center gap-2.5">
               <a
-                href={getWhatsAppLink("Hi District19 team! I'm looking for assistance with custom printing / bulk t-shirts.")}
+                href={getWhatsAppLink()}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Chat with District19 on WhatsApp, opens in a new tab"
@@ -199,6 +230,16 @@ export default function ContactPage() {
               >
                 <WhatsAppIcon variant="solid" size={16} />
                 <span>Chat on WhatsApp</span>
+              </a>
+              <a
+                href={getInstagramDmLink()}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="DM District19 on Instagram, opens in a new tab"
+                className="min-h-[44px] inline-flex items-center gap-2 text-xs font-bold text-white bg-[#1a1a1a] hover:bg-[#242424] border border-white/20 hover:border-amber-400 px-3.5 py-2 uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              >
+                <InstagramGlyph className="w-4 h-4" />
+                <span>DM on Instagram</span>
               </a>
             </div>
           </div>

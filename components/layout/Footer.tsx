@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
-import siteConfig, { getWhatsAppLink } from "@/config/site";
+import siteConfig, { getInstagramDmLink, getWhatsAppLink } from "@/config/site";
 import { FOOTER_COLUMNS } from "@/config/navigation";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { FacebookGlyph, InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
@@ -225,6 +225,19 @@ export function Footer() {
                   </a>
                 </li>
 
+                <li>
+                  <a
+                    href={getInstagramDmLink()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`DM ${siteConfig.name} on Instagram, opens in a new tab`}
+                    className="min-h-[44px] inline-flex items-center gap-2.5 text-sm text-[#F5F5F5] hover:text-amber-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-[4px]"
+                  >
+                    <InstagramGlyph className="w-5 h-5 shrink-0" />
+                    <span>DM on Instagram</span>
+                  </a>
+                </li>
+
                 {siteConfig.social.facebook && (
                   <li>
                     <a
@@ -241,16 +254,24 @@ export function Footer() {
                 )}
 
                 <li>
-                  <a
-                    href={getWhatsAppLink()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${siteConfig.name} on WhatsApp, opens in a new tab`}
-                    className="min-h-[44px] inline-flex items-center gap-2.5 text-sm text-[#F5F5F5] hover:text-amber-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-[4px] whitespace-nowrap"
-                  >
-                    <WhatsAppIcon variant="outline" size={20} className="shrink-0" />
-                    <span>{siteConfig.contact.phoneFormatted}</span>
-                  </a>
+                  <div className="min-h-[44px] inline-flex items-center gap-2.5 text-sm text-[#F5F5F5] whitespace-nowrap">
+                    <a
+                      href={getWhatsAppLink()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${siteConfig.name} on WhatsApp, opens in a new tab`}
+                      className="inline-flex items-center text-[#F5F5F5] hover:text-amber-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-[4px]"
+                    >
+                      <WhatsAppIcon variant="outline" size={20} className="shrink-0" />
+                    </a>
+                    <a
+                      href={`tel:${siteConfig.contact.phone.replace(/\s+/g, "")}`}
+                      aria-label={`Call ${siteConfig.name} at ${siteConfig.contact.phoneFormatted}`}
+                      className="text-[#F5F5F5] hover:text-amber-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-[4px]"
+                    >
+                      <span>{siteConfig.contact.phoneFormatted}</span>
+                    </a>
+                  </div>
                 </li>
 
                 <li>

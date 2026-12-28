@@ -17,6 +17,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
 import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -25,7 +26,7 @@ import { getDisplayPricing } from "@/lib/pricing-history";
 import { ImageGallery } from "./ImageGallery";
 import { SizeGuideModal } from "./SizeGuideModal";
 import { ReviewSection } from "./ReviewSection";
-import siteConfig, { getWhatsAppLink } from "@/config/site";
+import siteConfig, { getInstagramDmLink, getWhatsAppLink } from "@/config/site";
 import { ProductGrid } from "./ProductGrid";
 import { useCart } from "@/lib/store/cart-context";
 import { useWishlist } from "@/lib/store/wishlist-context";
@@ -270,7 +271,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               </button>
             </div>
 
-            <div className="grid grid-cols-6 gap-2">
+            <div className="grid grid-cols-5 gap-2">
               {allSizes.map((sz) => {
                 const varObj = product.variants.find(
                   (v: any) => v.size === sz && v.colorName === selectedColor
@@ -392,25 +393,28 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               BUY NOW WITH 1-CLICK
             </Button>
 
-            {/* Direct WhatsApp Inquiry */}
-            <button
-              type="button"
-              onClick={() => {
-                const message =
-                  `Hi District19 Team!\n\nI have an inquiry about:\n` +
-                  `• Product: ${product.name} (SKU: ${product.sku})\n` +
-                  (product.material ? `• Material: ${product.material}\n` : "") +
-                  `• Color: ${selectedColor} | Size: ${selectedSize}\n` +
-                  `• Price: ₹${product.price}\n\n` +
-                  `Is this available for ${siteConfig.shipping.dispatchLabel}?`;
-                window.open(getWhatsAppLink(message), "_blank", "noopener,noreferrer");
-              }}
+            {/* Direct WhatsApp & Instagram DM Inquiry */}
+            <a
+              href={getWhatsAppLink()}
+              target="_blank"
+              rel="noopener noreferrer"
               aria-label="Chat with District19 on WhatsApp, opens in a new tab"
               className="w-full min-h-[44px] py-3 px-4 bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/50 text-[#25D366] text-xs font-mono font-bold uppercase flex items-center justify-center gap-2 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               <WhatsAppIcon variant="solid" size={16} />
               <span>ORDER / CHAT ON WHATSAPP APP</span>
-            </button>
+            </a>
+
+            <a
+              href={getInstagramDmLink()}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="DM District19 on Instagram, opens in a new tab"
+              className="w-full min-h-[44px] py-3 px-4 bg-[#141414] hover:bg-[#1E1E1E] border border-white/20 hover:border-amber-400 text-white text-xs font-mono font-bold uppercase flex items-center justify-center gap-2 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              <InstagramGlyph className="w-4 h-4" />
+              <span>DM ON INSTAGRAM</span>
+            </a>
           </div>
 
           {/* Quick Perks Strip */}

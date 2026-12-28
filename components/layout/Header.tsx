@@ -18,11 +18,13 @@ import {
   X,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
 import { useCart } from "@/lib/store/cart-context";
 import { useWishlist } from "@/lib/store/wishlist-context";
 import { useAuth } from "@/lib/store/auth-context";
 import {
   COLLECTIONS_DROPDOWN_ITEMS,
+  HEADER_INSTAGRAM_DM_URL,
   HEADER_WHATSAPP_URL,
   PRIMARY_NAV_ITEMS,
 } from "@/config/navigation";
@@ -749,6 +751,17 @@ function HeaderInner() {
                 >
                   <WhatsAppIcon variant="outline" size={16} />
                   <span>Chat on WhatsApp</span>
+                </a>
+
+                <a
+                  href={HEADER_INSTAGRAM_DM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="DM District19 on Instagram, opens in a new tab"
+                  className="min-h-[44px] flex items-center gap-2 text-[13px] font-medium uppercase tracking-[0.06em] text-neutral-200 hover:text-amber-400 border-b border-[#1E1E1E] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                >
+                  <InstagramGlyph className="w-4 h-4" />
+                  <span>DM on Instagram</span>
                 </a>
               </nav>
             </div>

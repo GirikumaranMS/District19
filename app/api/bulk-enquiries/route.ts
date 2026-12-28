@@ -54,7 +54,7 @@ export async function POST(req: Request) {
       },
     });
 
-    const inbox = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@district19.in";
+    const inbox = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "district19official@gmail.com";
     await sendTransactionalEmail({
       to: inbox,
       subject: `[Bulk Enquiry] ${d.quantity} pcs — ${d.company || d.fullName}`,

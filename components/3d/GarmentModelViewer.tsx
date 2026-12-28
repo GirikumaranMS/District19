@@ -21,11 +21,14 @@ interface GarmentModelViewerProps {
   colorHex: string;
   angle?: number;
   autoRotate?: boolean;
+  restSwayAmplitudeDeg?: number;
   designVersion?: number;
   art?: ModelArt;
   surface?: "light" | "dark";
   interactive?: boolean;
   showControls?: boolean;
+  logoTone?: "light" | "dark";
+  foldContrast?: boolean;
 }
 
 type ModelBounds = { width: number; height: number; depth: number };
@@ -45,11 +48,14 @@ export default function GarmentModelViewer({
   colorHex,
   angle,
   autoRotate = false,
+  restSwayAmplitudeDeg = 0,
   designVersion = 0,
   art,
   surface = "dark",
   interactive = true,
   showControls = true,
+  logoTone = "light",
+  foldContrast = false,
 }: GarmentModelViewerProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -71,6 +77,8 @@ export default function GarmentModelViewer({
   const [modelReady, setModelReady] = useState(false);
   const autoRotateRef = useRef(autoRotate);
   autoRotateRef.current = autoRotate;
+  const restSwayRef = useRef(restSwayAmplitudeDeg);
+  restSwayRef.current = restSwayAmplitudeDeg;
 
   const setAngle = useCallback((next: number) => {
     const normalized = ((next % 360) + 360) % 360;
@@ -99,7 +107,7 @@ export default function GarmentModelViewer({
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = foldContrast ? 1.14 : 1.15;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     rendererRef.current = renderer;
@@ -139,11 +147,11 @@ export default function GarmentModelViewer({
       applyCottonMaps();
     });
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x242424, 1.45));
-    const key = new THREE.DirectionalLight(0xffffff, 2.15);
-    key.position.set(-2.5, 3.2, 4.5);
+    scene.add(new THREE.HemisphereLight(0xffffff, foldContrast ? 0x141414 : 0x242424, foldContrast ? 0.92 : 1.45));
+    const key = new THREE.DirectionalLight(foldContrast ? 0xfff8ee : 0xffffff, foldContrast ? 1.85 : 2.15);
+    key.position.set(foldContrast ? -3.2 : -2.5, foldContrast ? 2.5 : 3.2, foldContrast ? 3.8 : 4.5);
     scene.add(key);
-    const fill = new THREE.DirectionalLight(0xd8d0c3, 0.7);
+    const fill = new THREE.DirectionalLight(0xd8d0c3, foldContrast ? 0.52 : 0.7);
     fill.position.set(3.5, 0.2, -3.5);
     scene.add(fill);
 
@@ -192,11 +200,12 @@ export default function GarmentModelViewer({
             // non-metallic with a very broad, low-gloss highlight.
             fabric.metalness = 0;
             fabric.roughness = 0.98;
-            fabric.normalScale.set(1.12, 1.12);
+            const normalStrength = foldContrast ? 1.55 : 1.12;
+            fabric.normalScale.set(normalStrength, normalStrength);
             fabricMaterials.add(fabric);
             if (cottonHeightMap) {
               fabric.bumpMap = cottonHeightMap;
-              fabric.bumpScale = 0.0012;
+              fabric.bumpScale = foldContrast ? 0.0022 : 0.0012;
             }
             if (cottonRoughnessMap) fabric.roughnessMap = cottonRoughnessMap;
             fabric.needsUpdate = true;
@@ -224,6 +233,9 @@ export default function GarmentModelViewer({
       if (disposed) return;
       if (autoRotateRef.current && !dragRef.current) {
         if (lastTimeRef.current) setAngle(angleRef.current + (time - lastTimeRef.current) * 0.012);
+      } else if (restSwayRef.current > 0 && turntableRef.current && !dragRef.current) {
+        const swayDeg = Math.sin(time * 0.0014) * restSwayRef.current;
+        turntableRef.current.rotation.y = ((angleRef.current + swayDeg) * Math.PI) / 180;
       }
       lastTimeRef.current = time;
       renderer.render(scene, camera);
@@ -248,7 +260,7 @@ export default function GarmentModelViewer({
       boundsRef.current = null;
       decalsRef.current = null;
     };
-  }, [modelUrl, colorHex, setAngle]);
+  }, [modelUrl, colorHex, foldContrast, setAngle]);
 
   useEffect(() => {
     const turntable = turntableRef.current;
@@ -267,6 +279,10 @@ export default function GarmentModelViewer({
     decals.name = "District19 artwork decals";
     decalsRef.current = decals;
     turntable.add(decals);
+
+    // Temporarily evaluate all decal projections in canonical 0° turntable pose
+    const savedRotY = turntable.rotation.y;
+    turntable.rotation.y = 0;
     turntable.updateMatrixWorld(true);
 
     const addCanvasDecal = (
@@ -311,20 +327,39 @@ export default function GarmentModelViewer({
       addCanvasDecal(currentArt.rightSleeve, currentArt.sideBounds, new THREE.Vector3(bounds.width / 2 + 0.012, 0, 0), new THREE.Euler(0, Math.PI / 2, 0), sideWidth, sideHeight, Math.max(bounds.width * 0.6, 0.2));
     }
 
-    const logoLoader = new THREE.TextureLoader();
+    // Load & project chest emblem in canonical 0° pose; tint cleanly to dark charcoal when logoTone="dark"
+    let cancelled = false;
     let logoTexture: THREE.Texture | null = null;
-    const logoRequest = logoLoader.load("/images/logo-transparent.png", (texture) => {
-      if (decalsRef.current !== decals) {
-        texture.dispose();
-        return;
-      }
-      mesh.updateMatrixWorld(true);
-      logoTexture = texture;
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.needsUpdate = true;
+    const logoImg = new window.Image();
+    logoImg.crossOrigin = "anonymous";
+    logoImg.onload = () => {
+      if (cancelled || decalsRef.current !== decals) return;
 
-      // Place the chest mark on the actual front surface. A fixed Z from the
-      // whole mesh bounds can land inside the shirt or on its side faces.
+      const prevY = turntable.rotation.y;
+      turntable.rotation.y = 0;
+      turntable.updateMatrixWorld(true);
+
+      let tex: THREE.Texture;
+      if (logoTone === "dark") {
+        const sizePx = 512;
+        const c = document.createElement("canvas");
+        c.width = sizePx;
+        c.height = sizePx;
+        const ctx = c.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(logoImg, 0, 0, sizePx, sizePx);
+          ctx.globalCompositeOperation = "source-in";
+          ctx.fillStyle = "#161616";
+          ctx.fillRect(0, 0, sizePx, sizePx);
+        }
+        tex = new THREE.CanvasTexture(c);
+      } else {
+        tex = new THREE.Texture(logoImg);
+      }
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      logoTexture = tex;
+
       const logoX = bounds.width * 0.1;
       const logoY = bounds.height * 0.27;
       const raycaster = new THREE.Raycaster(
@@ -332,25 +367,47 @@ export default function GarmentModelViewer({
         new THREE.Vector3(0, 0, -1)
       );
       const hit = modelRef.current ? raycaster.intersectObject(modelRef.current, true)[0] : undefined;
-      const logoGeometry = new THREE.PlaneGeometry(bounds.width * 0.15, bounds.width * 0.15);
+      const logoPos = hit?.point
+        ? hit.point.clone()
+        : new THREE.Vector3(logoX, logoY, bounds.depth * 0.45);
+      const logoSize = bounds.width * 0.145;
+      const decalGeom = new DecalGeometry(
+        mesh,
+        logoPos,
+        new THREE.Euler(0, 0, 0),
+        new THREE.Vector3(logoSize, logoSize, Math.max(bounds.depth * 0.5, 0.16))
+      );
       const logoMaterial = new THREE.MeshBasicMaterial({
-        map: texture,
+        map: tex,
         transparent: true,
         depthTest: true,
         depthWrite: false,
         polygonOffset: true,
-        polygonOffsetFactor: -5,
+        polygonOffsetFactor: -6,
         side: THREE.DoubleSide,
       });
-      const logo = new THREE.Mesh(logoGeometry, logoMaterial);
-      if (hit?.face) logo.position.copy(hit.point).add(new THREE.Vector3(0, 0, 0.01));
-      else logo.position.set(bounds.width * 0.1, bounds.height * 0.27, bounds.depth / 2 + 0.01);
-      decals.add(logo);
-      renderer.render(scene, cameraRef.current!);
-    });
+
+      if (decalGeom.attributes.position && decalGeom.attributes.position.count > 0) {
+        decals.add(new THREE.Mesh(decalGeom, logoMaterial));
+      } else {
+        decalGeom.dispose();
+        const fallbackPlane = new THREE.PlaneGeometry(logoSize, logoSize);
+        const fallbackMesh = new THREE.Mesh(fallbackPlane, logoMaterial);
+        fallbackMesh.position.copy(logoPos).add(new THREE.Vector3(0, 0, 0.015));
+        decals.add(fallbackMesh);
+      }
+
+      turntable.rotation.y = prevY;
+      turntable.updateMatrixWorld(true);
+      if (cameraRef.current) renderer.render(scene, cameraRef.current);
+    };
+    logoImg.src = "/images/logo-transparent.png";
+
+    turntable.rotation.y = savedRotY;
+    turntable.updateMatrixWorld(true);
 
     return () => {
-      logoRequest.dispose?.();
+      cancelled = true;
       logoTexture?.dispose();
     };
   }, [
@@ -371,6 +428,7 @@ export default function GarmentModelViewer({
     art?.sideBounds.w,
     art?.sideBounds.h,
     designVersion,
+    logoTone,
     modelReady,
   ]);
 

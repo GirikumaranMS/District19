@@ -13,6 +13,7 @@ function SignupView() {
   const oauthError = searchParams.get("oauth_error");
   const oauthMode = searchParams.get("oauth");
 
+  const [activeTab, setActiveTab] = useState<"login" | "register">("register");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -20,9 +21,13 @@ function SignupView() {
     <AuthCard
       badgeLabel="DISTRICT19 MEMBER ACCESS"
       title={
-        <>
-          DISTRICT<span className="text-amber-400">19</span>
-        </>
+        activeTab === "register" ? (
+          "Create your District19 account"
+        ) : (
+          <>
+            DISTRICT<span className="text-amber-400">19</span>
+          </>
+        )
       }
       subtitle="Create your account to save custom studio designs, sync your bag, and track orders."
       error={error}
@@ -33,6 +38,7 @@ function SignupView() {
         returnUrl={redirectUrl}
         oauthError={oauthError}
         oauthPendingEmailRequired={oauthMode === "email_required"}
+        onTabChange={setActiveTab}
         onErrorChange={setError}
         onSuccessChange={setSuccess}
         onAuthenticated={() => router.push(redirectUrl)}

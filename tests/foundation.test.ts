@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
-import siteConfig, { getWhatsAppUrl } from "@/config/site";
+import siteConfig, { getInstagramDmLink, getWhatsAppUrl } from "@/config/site";
 import {
   signToken,
   verifyToken,
@@ -18,19 +18,20 @@ describe("Phase 1: Foundation & Site Configuration", () => {
   it("exports correct District19 brand configuration", () => {
     expect(siteConfig.name).toBe("District19");
     expect(siteConfig.tagline).toBe("YOUR FIT. YOUR STORY. YOUR DISTRICT.");
-    expect(siteConfig.contact.email).toBe("hello@district19.in");
-    expect(siteConfig.contact.whatsappClean).toBe("919003360328");
+    expect(siteConfig.contact.email).toBe("district19official@gmail.com");
+    expect(siteConfig.contact.whatsappClean).toBe("919445377955");
     expect(siteConfig.policies.hasReturnsPolicy).toBe(false);
   });
 
   it("generates correct, URL-encoded WhatsApp click-to-chat links", () => {
     const defaultUrl = getWhatsAppUrl();
-    expect(defaultUrl).toContain("https://wa.me/919003360328?text=");
-    expect(defaultUrl).toContain("District19");
+    expect(defaultUrl).toBe(
+      "https://wa.me/919445377955?text=I%27m%20interested%20in%20your%20T-shirts%20and%20have%20an%20enquiry%20regarding%20an%20order.%20Could%20you%20please%20help%20me%3F"
+    );
 
     const customMsg = "Custom inquiry for order D19-2026-001";
     const customUrl = getWhatsAppUrl(customMsg);
-    expect(customUrl).toBe("https://wa.me/919003360328?text=Custom%20inquiry%20for%20order%20D19-2026-001");
+    expect(customUrl).toBe("https://wa.me/919445377955?text=Custom%20inquiry%20for%20order%20D19-2026-001");
   });
 
   it("calculates free shipping threshold correctly", () => {
@@ -43,13 +44,15 @@ describe("Phase 1: Foundation & Site Configuration", () => {
   });
 
   it("verifies single confirmed phone number and shipping rules across siteConfig", () => {
-    expect(siteConfig.contact.phone).toBe("+91 90033 60328");
-    expect(siteConfig.contact.phoneFormatted).toBe("+91 90033 60328");
-    expect(siteConfig.contact.whatsappNumber).toBe("+91 90033 60328");
-    expect(siteConfig.contact.whatsappClean).toBe("919003360328");
-    expect(siteConfig.contact.email).toBe("hello@district19.in");
+    expect(siteConfig.contact.phone).toBe("+91 94453 77955");
+    expect(siteConfig.contact.phoneFormatted).toBe("+91 94453 77955");
+    expect(siteConfig.contact.whatsappNumber).toBe("+91 94453 77955");
+    expect(siteConfig.contact.whatsappClean).toBe("919445377955");
+    expect(siteConfig.contact.email).toBe("district19official@gmail.com");
     expect(siteConfig.social.instagram).toBe("https://www.instagram.com/district19_official_2");
     expect(siteConfig.social.instagramHandle).toBe("@district19_official_2");
+    expect(siteConfig.social.instagramDm).toBe("https://ig.me/m/district19_official_2");
+    expect(getInstagramDmLink()).toBe("https://ig.me/m/district19_official_2");
 
     expect(siteConfig.shipping.minDays).toBe(7);
     expect(siteConfig.shipping.maxDays).toBe(10);
@@ -57,7 +60,7 @@ describe("Phase 1: Foundation & Site Configuration", () => {
 
     // Defect notice policy has no hours/days deadline
     expect(siteConfig.policies.cancellationAndDefectsNotice).toContain(
-      "If your order arrives damaged, defective or with a printing error, contact us on WhatsApp +91 90033 60328 or district19@gmail.com with photos and your order ID, and we will review it."
+      "If your order arrives damaged, defective or with a printing error, contact us on WhatsApp +91 94453 77955 or district19official@gmail.com with photos and your order ID, and we will review it."
     );
     expect(siteConfig.policies.cancellationAndDefectsNotice).not.toMatch(/48 hours|24 hours|unboxing video/i);
   });

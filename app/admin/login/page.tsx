@@ -79,7 +79,7 @@ export default function AdminLoginPage() {
         footerSlot={
           <div className="flex items-center justify-between text-xs font-mono text-[#A3A3A3]">
             <Link
-              href={process.env.NEXT_PUBLIC_APP_URL || "/"}
+              href="/"
               className="hover:text-[#F5F5F5] transition-colors inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
             >
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />

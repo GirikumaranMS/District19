@@ -118,9 +118,7 @@ export default function AccountOrdersPage() {
                     {formatCurrency(order.total)}
                   </span>
                   <a
-                    href={getWhatsAppLink(
-                      `Hi District19 Support! Please check the live status of my Order #${order.orderNumber} (Tracking: ${order.trackingNumber || "BD982710IN"}).`
-                    )}
+                    href={getWhatsAppLink()}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Chat with District19 on WhatsApp, opens in a new tab"

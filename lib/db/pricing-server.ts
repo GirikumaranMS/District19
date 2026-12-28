@@ -19,6 +19,7 @@ import {
   type FabricWeightOption,
 } from "@/config/garments";
 import { isPlacementKey, isSleevePlacement, type PlacementKey } from "@/lib/customizer/config";
+import { isProductSize } from "@/config/sizes";
 import { formatCustomColorName, isValidHexColor, normalizeHexColor } from "@/lib/customizer/colors";
 import {
   customDesignSchema,
@@ -279,7 +280,17 @@ export async function verifyAndPriceLineItem(
       };
     });
     const unitPrice = breakdown.unitPrice;
-    const size = String(rawItem.size || "M").slice(0, 12);
+    const rawSize =
+      rawItem.size !== undefined && rawItem.size !== null && String(rawItem.size).trim() !== ""
+        ? String(rawItem.size).trim().toUpperCase()
+        : "M";
+    if (!isProductSize(rawSize)) {
+      return {
+        error: `Unsupported garment size "${rawSize}". Select a valid size between XXS and 5XL.`,
+        printPricing,
+      };
+    }
+    const size = rawSize;
     const productName = `Custom ${String(design.garmentName || rawItem.name || garmentCfg.name)
       .replace(/^Custom\s+/i, "")
       .slice(0, 100)}`;

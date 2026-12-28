@@ -24,6 +24,7 @@ import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
+import { PRODUCT_SIZES, compareProductSizes } from "@/config/sizes";
 
 interface ProductImageForm {
   id?: string;
@@ -84,9 +85,13 @@ export default function AdminProductsPage() {
       { url: "", viewType: "back" as const, isPrimary: false },
     ],
     colors: "Obsidian Black, Raw Off-White",
-    sizes: "XS, S, M, L, XL, XXL",
+    sizes: "XXS, XS, S, M, L, XL, XXL, 3XL, 4XL, 5XL",
     initialStock: 50,
   });
+
+  const [newVariantColor, setNewVariantColor] = useState("Obsidian Black");
+  const [newVariantSize, setNewVariantSize] = useState<string>("3XL");
+  const [newVariantStock, setNewVariantStock] = useState("25");
 
   // Edit Product Form State
   const [editFormData, setEditFormData] = useState({
@@ -166,7 +171,11 @@ export default function AdminProductsPage() {
       compareAtPrice: v.compareAtPrice,
       stock: v.stock,
       isActive: v.isActive,
-    }));
+    })).sort(
+      (a: ProductVariantForm, b: ProductVariantForm) =>
+        a.colorName.localeCompare(b.colorName) || compareProductSizes(a.size, b.size)
+    );
+    if (variants[0]?.colorName) setNewVariantColor(variants[0].colorName);
 
     setEditFormData({
       id: product.id,
@@ -239,7 +248,7 @@ export default function AdminProductsPage() {
     setIsSubmitting(true);
     try {
       const colorArray = addFormData.colors.split(",").map((c) => c.trim()).filter(Boolean);
-      const sizeArray = addFormData.sizes.split(",").map((s) => s.trim()).filter(Boolean);
+      const sizeArray = addFormData.sizes.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
       const validImages = addFormData.images.filter((img) => img.url && img.url.trim().length > 0);
 
       const res = await fetch("/api/admin/products", {
@@ -279,7 +288,7 @@ export default function AdminProductsPage() {
             { url: "", viewType: "back", isPrimary: false },
           ],
           colors: "Obsidian Black, Raw Off-White",
-          sizes: "XS, S, M, L, XL, XXL",
+          sizes: "XXS, XS, S, M, L, XL, XXL, 3XL, 4XL, 5XL",
           initialStock: 50,
         });
         await fetchData();
@@ -945,8 +954,84 @@ export default function AdminProductsPage() {
           {editActiveTab === "variants" && (
             <div className="space-y-4 animate-fade-in">
               <p className="text-xs text-neutral-400">
-                Adjust SKU inventory, override individual variant retail pricing, and activate/deactivate sizes.
+                Adjust SKU inventory, override individual variant retail pricing, activate/deactivate sizes, or add stock for new sizes ({PRODUCT_SIZES.join(", ")}).
               </p>
+
+              {/* Quick Add New Size Variant */}
+              <div className="p-3 bg-[#141414] border border-[#282828] flex flex-wrap items-end gap-2">
+                <div className="flex-1 min-w-[130px]">
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Color</label>
+                  <input
+                    type="text"
+                    value={newVariantColor}
+                    onChange={(e) => setNewVariantColor(e.target.value)}
+                    placeholder="Obsidian Black"
+                    className="w-full bg-[#1b1b1b] border border-[#333] px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div className="w-24">
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Size</label>
+                  <select
+                    value={newVariantSize}
+                    onChange={(e) => setNewVariantSize(e.target.value)}
+                    className="w-full bg-[#1b1b1b] border border-[#333] px-2 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-amber-400"
+                  >
+                    {PRODUCT_SIZES.map((sz) => (
+                      <option key={sz} value={sz}>
+                        {sz}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="w-24">
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Stock</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={newVariantStock}
+                    onChange={(e) => setNewVariantStock(e.target.value)}
+                    className="w-full bg-[#1b1b1b] border border-[#333] px-2 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const col = newVariantColor.trim() || "Obsidian Black";
+                    const sz = newVariantSize;
+                    const stk = Math.max(0, parseInt(newVariantStock, 10) || 0);
+                    const existingIdx = editFormData.variants.findIndex(
+                      (v) => v.colorName.toLowerCase() === col.toLowerCase() && v.size === sz
+                    );
+                    if (existingIdx >= 0) {
+                      const updated = [...editFormData.variants];
+                      updated[existingIdx] = { ...updated[existingIdx], stock: stk, isActive: true };
+                      setEditFormData({ ...editFormData, variants: updated });
+                      return;
+                    }
+                    const matchedCol = editFormData.variants.find(
+                      (v) => v.colorName.toLowerCase() === col.toLowerCase()
+                    );
+                    const nextVariants = [
+                      ...editFormData.variants,
+                      {
+                        sku: `${editFormData.sku || "D19"}-${col.substring(0, 3).toUpperCase()}-${sz}`,
+                        size: sz,
+                        colorName: matchedCol?.colorName || col,
+                        colorHex: matchedCol?.colorHex || "#0A0A0A",
+                        price: parseFloat(editFormData.price) || 999,
+                        stock: stk,
+                        isActive: true,
+                      },
+                    ].sort(
+                      (a, b) => a.colorName.localeCompare(b.colorName) || compareProductSizes(a.size, b.size)
+                    );
+                    setEditFormData({ ...editFormData, variants: nextVariants });
+                  }}
+                  className="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs font-mono uppercase rounded-[3px]"
+                >
+                  + Add / Set Size
+                </button>
+              </div>
 
               <div className="border border-[#282828] bg-[#141414] overflow-x-auto max-h-[360px]">
                 <table className="w-full text-left text-xs font-mono">

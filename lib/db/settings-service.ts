@@ -82,8 +82,8 @@ export interface StoreSettingsData {
 export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
   storeName: "DISTRICT19 STREETWEAR",
   storeTagline: "Custom & Ready Streetwear",
-  supportEmail: "district19@gmail.com",
-  supportPhone: "+91 90033 60328",
+  supportEmail: "district19official@gmail.com",
+  supportPhone: "+91 94453 77955",
   currencySymbol: "₹",
   currencyCode: "INR",
   freeShippingThreshold: 500,
@@ -92,7 +92,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
   codFee: 0,
   paymentGateway: "razorpay",
 
-  whatsappNumber: "+91 90033 60328",
+  whatsappNumber: "+91 94453 77955",
   whatsappBusinessId: "",
   whatsappApiKey: "",
   whatsappWebhookUrl: "",
@@ -101,7 +101,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
   enableWhatsAppOrderAlerts: true,
   enableWhatsAppAbandonedCart: true,
   whatsappGreeting:
-    "Hi District19 Team, I have an inquiry about custom orders, heavyweight drop sizing & VIP club.",
+    "I'm interested in your T-shirts and have an enquiry regarding an order. Could you please help me?",
   whatsappOrderTemplate:
     "Hi {{customer_name}}, your District19 order #{{order_number}} is confirmed and being hand-packed!",
 
@@ -112,8 +112,8 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
   smtpPassword: process.env.SMTP_PASS || "",
   smtpSecure: Number(process.env.SMTP_PORT || 587) === 465,
   mailFromName: "DISTRICT19 STREETWEAR",
-  mailFromAddress: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@district19.in",
-  mailReplyTo: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@district19.in",
+  mailFromAddress: "district19official@gmail.com",
+  mailReplyTo: "district19official@gmail.com",
   enableOrderConfirmationEmail: true,
   enableShippingEmail: true,
   enableWelcomeEmail: true,
@@ -202,9 +202,35 @@ export async function getStoreSettings(): Promise<StoreSettingsData> {
     }
 
     const parsed = JSON.parse(record.value);
+    const legacyEmails = new Set([
+      "hello@district19.in",
+      "district19@gmail.com",
+      "orders@district19.in",
+      "support@district19.in",
+    ]);
+    const legacyPhones = new Set(["+91 90033 60328", "+919003360328", "919003360328"]);
+    const normalizeEmail = (val: unknown, fallback: string) =>
+      typeof val === "string" && val.trim() && !legacyEmails.has(val.trim().toLowerCase())
+        ? val
+        : fallback;
+    const normalizePhone = (val: unknown, fallback: string) =>
+      typeof val === "string" && val.trim() && !legacyPhones.has(val.replace(/\s+/g, "")) && !legacyPhones.has(val.trim())
+        ? val
+        : fallback;
+
     return decryptSecretsInSettings({
       ...DEFAULT_STORE_SETTINGS,
       ...parsed,
+      supportEmail: normalizeEmail(parsed.supportEmail, DEFAULT_STORE_SETTINGS.supportEmail),
+      supportPhone: normalizePhone(parsed.supportPhone, DEFAULT_STORE_SETTINGS.supportPhone),
+      whatsappNumber: normalizePhone(parsed.whatsappNumber, DEFAULT_STORE_SETTINGS.whatsappNumber),
+      whatsappGreeting:
+        parsed.whatsappGreeting ===
+        "Hi District19 Team, I have an inquiry about custom orders, heavyweight drop sizing & VIP club."
+          ? DEFAULT_STORE_SETTINGS.whatsappGreeting
+          : parsed.whatsappGreeting || DEFAULT_STORE_SETTINGS.whatsappGreeting,
+      mailFromAddress: normalizeEmail(parsed.mailFromAddress, DEFAULT_STORE_SETTINGS.mailFromAddress),
+      mailReplyTo: normalizeEmail(parsed.mailReplyTo, DEFAULT_STORE_SETTINGS.mailReplyTo),
       instagramHandle: siteConfig.social.instagramHandle,
       instagramUrl: siteConfig.social.instagram,
     });

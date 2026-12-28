@@ -58,7 +58,7 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
     });
   });
 
-  it("Edge middleware rejects forged/customer cookies on /admin and permits verified staff JWT", async () => {
+  it("Edge middleware redirects unauthenticated visitors to /admin/login, returns 403 to customers, blocks admin subdomain with 404, canonicalizes www, and permits verified staff JWT", async () => {
     const unauthReq = new NextRequest("http://localhost:3000/admin/orders", {
       headers: { host: "localhost:3000" },
     });
@@ -77,8 +77,23 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
       headers: { host: "localhost:3000", cookie: `d19_token=${customerToken}` },
     });
     const custRes = await middleware(custReq);
-    expect(custRes.status).toBe(307);
-    expect(custRes.headers.get("location")).toContain("/admin/login");
+    expect(custRes.status).toBe(403);
+    expect(await custRes.text()).toContain("403 Forbidden");
+
+    const oldSubdomainRes = await middleware(
+      new NextRequest("http://admin.district19.in/login", {
+        headers: { host: "admin.district19.in" },
+      })
+    );
+    expect(oldSubdomainRes.status).toBe(404);
+
+    const wwwRes = await middleware(
+      new NextRequest("http://www.district19.in/admin/orders?tab=1", {
+        headers: { host: "www.district19.in" },
+      })
+    );
+    expect(wwwRes.status).toBe(308);
+    expect(wwwRes.headers.get("location")).toBe("https://district19.in/admin/orders?tab=1");
 
     const staffToken = signToken({
       userId: adminUser.id,
@@ -87,8 +102,8 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
       role: "SUPER_ADMIN",
       tokenVersion: adminUser.tokenVersion,
     });
-    const adminReq = new NextRequest("http://localhost:3000/admin/orders", {
-      headers: { host: "localhost:3000", cookie: `d19_token=${staffToken}` },
+    const adminReq = new NextRequest("https://district19.in/admin/orders", {
+      headers: { host: "district19.in", cookie: `d19_token=${staffToken}` },
     });
     const adminRes = await middleware(adminReq);
     expect(adminRes.status).toBe(200);

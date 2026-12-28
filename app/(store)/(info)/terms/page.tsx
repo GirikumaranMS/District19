@@ -1,5 +1,5 @@
 import React from "react";
-import siteConfig, { getWhatsAppLink } from "@/config/site";
+import siteConfig from "@/config/site";
 
 export const metadata = {
   title: "Terms & Conditions",
@@ -51,12 +51,10 @@ export default function TermsPage() {
             {siteConfig.policies.cancellationAndDefectsNotice}
           </p>
           <p className="pt-2 text-xs text-neutral-400">
-            For defective claims or support, please reach out directly via WhatsApp at{" "}
+            For defective claims or support, please reach out directly at{" "}
             <a
-              href={getWhatsAppLink()}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Chat with District19 on WhatsApp, opens in a new tab"
+              href={`tel:${siteConfig.contact.phone.replace(/\s+/g, "")}`}
+              aria-label={`Call District19 at ${siteConfig.contact.phoneFormatted}`}
               className="text-amber-400 hover:underline"
             >
               {siteConfig.contact.phoneFormatted}

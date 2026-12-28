@@ -8,7 +8,6 @@ function getAllowedOrigins(): string[] {
     process.env.NEXT_PUBLIC_APP_URL,
     process.env.NEXTAUTH_URL,
     process.env.AUTH_REDIRECT_URL,
-    process.env.NEXT_PUBLIC_ADMIN_URL,
     process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
     process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : undefined,
     process.env.VERCEL_PROJECT_PRODUCTION_URL
@@ -26,14 +25,11 @@ function getAllowedOrigins(): string[] {
 
   const defaultProdOrigins = [
     "https://district19.in",
-    "https://www.district19.in",
-    "https://admin.district19.in",
   ];
 
   const defaultDevOrigins = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-    "http://admin.localhost:3000",
   ];
 
   const isProd = process.env.NODE_ENV === "production";

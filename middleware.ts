@@ -19,18 +19,22 @@ function getEdgeSecret(): string | null {
   return raw || "district19-streetwear-super-secret-jwt-key-2026-fallback-dev";
 }
 
-async function verifyAdminJwtEdge(token: string | undefined): Promise<boolean> {
-  if (!token) return false;
+type EdgeAuthResult =
+  | { status: "unauthenticated" }
+  | { status: "authenticated"; role: string };
+
+async function verifyJwtEdge(token: string | undefined): Promise<EdgeAuthResult> {
+  if (!token) return { status: "unauthenticated" };
   const secret = getEdgeSecret();
-  if (!secret) return false;
+  if (!secret) return { status: "unauthenticated" };
 
   const parts = token.split(".");
-  if (parts.length !== 3) return false;
+  if (parts.length !== 3) return { status: "unauthenticated" };
   const [headerB64, payloadB64, sigB64] = parts;
 
   try {
     const subtle = globalThis.crypto?.subtle;
-    if (!subtle) return false;
+    if (!subtle) return { status: "unauthenticated" };
     const key = await subtle.importKey(
       "raw",
       new TextEncoder().encode(secret),
@@ -47,7 +51,7 @@ async function verifyAdminJwtEdge(token: string | undefined): Promise<boolean> {
       sigCopy,
       new TextEncoder().encode(`${headerB64}.${payloadB64}`)
     );
-    if (!valid) return false;
+    if (!valid) return { status: "unauthenticated" };
 
     const payloadJson = new TextDecoder().decode(decodeBase64UrlToUint8Array(payloadB64));
     const payload = JSON.parse(payloadJson) as {
@@ -56,13 +60,51 @@ async function verifyAdminJwtEdge(token: string | undefined): Promise<boolean> {
       type?: string;
       userId?: string;
     };
-    if (!payload.userId || payload.type) return false;
-    if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) return false;
-    if (!payload.role || !ADMIN_ROLES.has(payload.role)) return false;
-    return true;
+    if (!payload.userId || payload.type) return { status: "unauthenticated" };
+    if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) {
+      return { status: "unauthenticated" };
+    }
+    if (!payload.role) return { status: "unauthenticated" };
+    return { status: "authenticated", role: payload.role };
   } catch {
-    return false;
+    return { status: "unauthenticated" };
   }
+}
+
+function forbiddenHtmlResponse() {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>403 Forbidden — District19</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #070707; color: #f5f5f5; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; padding: 24px; }
+    .card { max-width: 440px; width: 100%; background: #0f0f0f; border: 1px solid rgba(239,68,68,0.4); border-radius: 8px; padding: 32px; text-align: center; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 4px; background: rgba(239,68,68,0.12); color: #f87171; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 12px; }
+    h1 { margin: 0 0 10px; font-size: 22px; text-transform: uppercase; letter-spacing: -0.01em; color: #fff; }
+    p { margin: 0 0 22px; font-size: 13px; line-height: 1.5; color: #a3a3a3; font-family: system-ui, -apple-system, sans-serif; }
+    a { display: inline-block; padding: 10px 18px; border-radius: 4px; background: #fbbf24; color: #0a0a0a; font-weight: 700; font-size: 12px; text-decoration: none; text-transform: uppercase; letter-spacing: 0.08em; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="badge">Access Denied</div>
+    <h1>403 Forbidden</h1>
+    <p>This area is restricted to authorized District19 administrators. Customer accounts do not have permission to access /admin.</p>
+    <a href="/">Return to Storefront</a>
+  </main>
+</body>
+</html>`;
+
+  return new NextResponse(html, {
+    status: 403,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "X-Robots-Tag": "noindex, nofollow",
+      "Cache-Control": "no-store",
+    },
+  });
 }
 
 export async function middleware(request: NextRequest) {
@@ -72,11 +114,28 @@ export async function middleware(request: NextRequest) {
     request.headers.get("host") ||
     "";
 
-  // Clean host (strip port number e.g. admin.localhost:3000 -> admin.localhost)
-  const host = rawHost.split(":")[0].toLowerCase();
+  const host = rawHost.split(",")[0].split(":")[0].trim().toLowerCase();
   const { pathname, search } = url;
 
-  // 1. Skip internal paths, static assets, and Next.js internal calls
+  // 1. Decommission admin subdomain completely (admin.district19.in, admin.localhost, etc.) -> 404
+  if (host === "admin.district19.in" || host.startsWith("admin.")) {
+    return new NextResponse("404 Not Found", {
+      status: 404,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Robots-Tag": "noindex, nofollow",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  // 2. Canonicalize www.district19.in -> https://district19.in preserving path & query
+  if (host === "www.district19.in") {
+    const canonicalUrl = new URL(`https://district19.in${pathname}${search}`);
+    return NextResponse.redirect(canonicalUrl, { status: 308 });
+  }
+
+  // 3. Skip internal paths, static assets, and Next.js internal calls
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
@@ -85,7 +144,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Check for legacy /returns or /refund paths and permanently redirect (301) to home
+  // Legacy /returns or /refund paths permanently redirect (301) to home
   if (
     pathname === "/returns" ||
     pathname === "/return" ||
@@ -101,99 +160,26 @@ export async function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", pathname);
 
-  // Detect admin subdomain (e.g. admin.district19.in, admin.localhost)
-  const isAdminSubdomain = host.startsWith("admin.");
+  // 4. Protect /admin/* on district19.in, localhost, and Vercel preview deployments
+  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isAdminLogin =
+    pathname === "/admin/login" || pathname.startsWith("/admin/login/");
 
-  // Detect dev / PR preview subdomain (e.g. dev.district19.in, pr-*.district19.in)
-  const isDevSubdomain =
-    host.startsWith("dev.") ||
-    host.includes(".dev.") ||
-    host.startsWith("pr-");
-
-  // Detect localhost development
-  const isLocalhost =
-    host === "localhost" ||
-    host === "127.0.0.1" ||
-    host.endsWith(".localhost");
-
-  // Helper to verify Edge JWT signature + admin role on protected /admin pages before SSR/rendering
-  const requireAdminCookieOrRedirect = async (loginPath: string) => {
+  if (isAdminRoute && !isAdminLogin) {
     const token = request.cookies.get("d19_token")?.value;
-    const ok = await verifyAdminJwtEdge(token);
-    if (!ok) {
-      url.pathname = loginPath;
+    const auth = await verifyJwtEdge(token);
+
+    if (auth.status === "unauthenticated") {
+      url.pathname = "/admin/login";
       url.search = "";
       return NextResponse.redirect(url);
     }
-    return null;
-  };
 
-  // -------------------------------------------------------------
-  // Scenario 1: User is on the Admin Subdomain (admin.district19.in / admin.localhost)
-  // -------------------------------------------------------------
-  if (isAdminSubdomain) {
-    // Keep authentication routes accessible (route /login on admin subdomain to /admin/login)
-    if (pathname === "/login") {
-      url.pathname = "/admin/login";
-      requestHeaders.set("x-pathname", "/admin/login");
-      return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+    if (!ADMIN_ROLES.has(auth.role)) {
+      return forbiddenHtmlResponse();
     }
-    if (pathname === "/admin/login" || pathname.startsWith("/admin/login")) {
-      return NextResponse.next({ request: { headers: requestHeaders } });
-    }
-
-    const blocked = await requireAdminCookieOrRedirect("/login");
-    if (blocked) return blocked;
-
-    // Visiting "/" on admin subdomain directly renders the admin dashboard
-    if (pathname === "/" || pathname === "") {
-      url.pathname = "/admin";
-      requestHeaders.set("x-pathname", "/admin");
-      return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
-    }
-
-    // If path already starts with /admin or /admin/...
-    if (pathname === "/admin" || pathname.startsWith("/admin/")) {
-      return NextResponse.next({ request: { headers: requestHeaders } });
-    }
-
-    // Any other admin path (e.g. /products, /orders, /customers, /settings, /inventory)
-    // rewrites to /admin/products, /admin/orders, etc.
-    url.pathname = `/admin${pathname}`;
-    requestHeaders.set("x-pathname", url.pathname);
-    return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
   }
 
-  // -------------------------------------------------------------
-  // Scenario 2: Main Storefront in Production (e.g. district19.in)
-  // If someone explicitly navigates to /admin on the main storefront,
-  // redirect them to the dedicated admin subdomain in production.
-  // (In localhost, we keep /admin accessible so developers can test either way!)
-  // -------------------------------------------------------------
-  if (!isLocalhost && !isDevSubdomain && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
-    const rootDomain = process.env.ROOT_DOMAIN || host.replace(/^www\./, "");
-    const adminDomain = process.env.ADMIN_DOMAIN || `admin.${rootDomain}`;
-    const proto = request.headers.get("x-forwarded-proto") || "https";
-
-    const adminRedirectUrl = new URL(
-      `${proto}://${adminDomain}${pathname}${search}`
-    );
-    return NextResponse.redirect(adminRedirectUrl, { status: 308 });
-  }
-
-  // Enforce fast server-side admin cookie guard on localhost / dev /admin routes
-  if (
-    (pathname === "/admin" || pathname.startsWith("/admin/")) &&
-    pathname !== "/admin/login" &&
-    !pathname.startsWith("/admin/login/")
-  ) {
-    const blocked = await requireAdminCookieOrRedirect("/admin/login");
-    if (blocked) return blocked;
-  }
-
-  // -------------------------------------------------------------
-  // Scenario 3: Storefront (localhost:3000, district19.in, dev.district19.in)
-  // -------------------------------------------------------------
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
@@ -201,11 +187,10 @@ export const config = {
   matcher: [
     /*
      * Match all request paths except for:
-     * - api routes
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - static files (favicon.ico, robots.txt, images, etc.)
      */
-    "/((?!api|_next/static|_next/image|.*\\..*).*)",
+    "/((?!_next/static|_next/image|.*\\..*).*)",
   ],
 };

@@ -151,7 +151,7 @@ export function getOrderConfirmationEmailHtml({
     <tr>
       <td style="padding-top: 40px; text-align: center; color: #737373; font-size: 11px;">
         © 2026 District19. All rights reserved.<br/>
-        Need help? Contact ${escapeHtml(process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@district19.in")}
+        Need help? Contact ${escapeHtml(process.env.NEXT_PUBLIC_CONTACT_EMAIL || "district19official@gmail.com")}
       </td>
     </tr>
   </table>

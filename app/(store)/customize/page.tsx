@@ -23,8 +23,9 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useCart } from "@/lib/store/cart-context";
-import { siteConfig, getWhatsAppLink } from "@/config/site";
+import { siteConfig, getInstagramDmLink, getWhatsAppLink } from "@/config/site";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
 import { Button } from "@/components/ui/Button";
 import DesignOverlay from "@/components/customize/DesignOverlay";
 import type { GarmentMockupHandle } from "@/components/customize/GarmentMockup";
@@ -42,7 +43,6 @@ import {
   garmentKindFromSlug,
   getPlacementPreset,
   getSidePrintRegion,
-  getTextFont,
   isSleevePlacement,
   resolveDeepLinkPlacements,
   round1,
@@ -185,6 +185,7 @@ export default function CustomizeStudioPage() {
   // Database-driven options
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [loadErrorMessage, setLoadErrorMessage] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [options, setOptions] = useState<CustomizerOptionsResponse>({
     success: false,
@@ -251,12 +252,20 @@ export default function CustomizeStudioPage() {
 
   // ------------------------------------------------------------------ load
   useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+
     async function loadOptions() {
       try {
         setLoading(true);
         setLoadError(false);
-        const res = await fetch("/api/customizer/options", { cache: "no-store" });
+        setLoadErrorMessage("");
+        const res = await fetch("/api/customizer/options", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         const data: CustomizerOptionsResponse = await res.json();
+        if (cancelled) return;
         if (!res.ok || !data.success || !Array.isArray(data.garments)) {
           throw new Error(data.message || `Custom Studio options request failed (${res.status}).`);
         }
@@ -490,14 +499,26 @@ export default function CustomizeStudioPage() {
             }
           }
       } catch (err) {
+        if (cancelled || (err instanceof Error && err.name === "AbortError")) return;
         console.error("Failed to load customizer DB options:", err);
         setLoadError(true);
+        setLoadErrorMessage(
+          err instanceof Error && err.message
+            ? err.message
+            : "We couldn't reach the garment catalog. Check your connection and try again."
+        );
       } finally {
-        draftReadyRef.current = true;
-        setLoading(false);
+        if (!cancelled) {
+          draftReadyRef.current = true;
+          setLoading(false);
+        }
       }
     }
     loadOptions();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [loadAttempt]);
 
   const buildStudioDraftState = useCallback((): StudioDraftState | null => {
@@ -1263,34 +1284,6 @@ export default function CustomizeStudioPage() {
     }
   };
 
-  // WhatsApp formatted inquiry
-  const handleWhatsAppOrder = () => {
-    if (!selectedGarment || !selectedColor) return;
-    const printLines = activePrints
-      .map((p) => {
-        const preset = getPlacementPreset(p.key, garmentKind);
-        const what =
-          p.artwork?.kind === "text"
-            ? `text "${p.artwork.text}" (${getTextFont(p.artwork.fontKey).name}, ${p.artwork.color})`
-            : p.artwork?.kind === "image"
-              ? `artwork "${p.artwork.fileName}"`
-              : "design to be shared";
-        return `   – ${preset.label}: ${what}, ${round1(p.widthCm)} × ${round1(p.heightCm)} cm`;
-      })
-      .join("\n");
-    const message =
-      `Hi District19 Team!\n\nI want to place an inquiry regarding a Custom Streetwear Order:\n` +
-      `• Garment: ${selectedGarment.name}\n` +
-      `• Fabric Weight: ${selectedGsm} GSM (${getWeightTierLabel(selectedGsm, selectedGarment?.slug)})\n` +
-      `• Color: ${selectedColor.name}\n` +
-      `• Prints:\n${printLines}\n` +
-      `• Size: ${selectedSize}\n` +
-      `• Quantity: ${quantity} pcs\n` +
-      `• Estimated Total: ₹${finalTotal}\n\n` +
-      `Please confirm artwork proof and production timeline.`;
-    window.open(getWhatsAppLink(message), "_blank", "noopener,noreferrer");
-  };
-
   const openPreview360 = () => {
     if (selectedPrintKey === "left_sleeve") setControlled360Angle(90);
     else if (selectedPrintKey === "right_sleeve") setControlled360Angle(270);
@@ -1304,10 +1297,10 @@ export default function CustomizeStudioPage() {
   // Loading State
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FBFBFB] text-neutral-900 flex items-center justify-center font-sans">
+      <div className="min-h-screen bg-[#0A0A0A] text-[#F5F5F5] flex items-center justify-center font-sans">
         <div className="space-y-4 text-center">
-          <div className="w-8 h-8 border-2 border-black border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs uppercase tracking-widest text-neutral-500 font-bold">LOADING CUSTOM STUDIO...</p>
+          <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs uppercase tracking-widest text-amber-400 font-bold">LOADING CUSTOM STUDIO...</p>
         </div>
       </div>
     );
@@ -1315,20 +1308,21 @@ export default function CustomizeStudioPage() {
 
   if (loadError) {
     return (
-      <div className="min-h-screen bg-[#FBFBFB] text-neutral-900 flex items-center justify-center p-6 text-center font-sans">
-        <div className="max-w-md space-y-4 bg-white border border-neutral-200 p-8 rounded-2xl shadow-sm" role="alert">
-          <AlertCircle className="w-8 h-8 text-neutral-800 mx-auto" />
-          <h2 className="text-lg font-bold uppercase tracking-wide">CUSTOM STUDIO COULDN&apos;T LOAD</h2>
-          <p className="text-xs text-neutral-500 leading-relaxed">
-            We couldn&apos;t reach the garment catalog. Check your connection and try again.
+      <div className="min-h-screen bg-[#0A0A0A] text-[#F5F5F5] flex items-center justify-center p-6 text-center font-sans">
+        <div className="max-w-md space-y-4 bg-[#141414] border border-white/15 p-8 rounded-2xl shadow-xl" role="alert">
+          <AlertCircle className="w-8 h-8 text-amber-400 mx-auto" />
+          <h2 className="text-lg font-bold uppercase tracking-wide text-white">CUSTOM STUDIO COULDN&apos;T LOAD</h2>
+          <p className="text-xs text-[#A3A3A3] leading-relaxed">
+            {loadErrorMessage || "We couldn't reach the garment catalog. Check your connection and try again."}
           </p>
           <button
             type="button"
             onClick={() => {
               setLoading(true);
+              setLoadError(false);
               setLoadAttempt((attempt) => attempt + 1);
             }}
-            className="inline-flex items-center justify-center gap-2 mt-2 px-6 py-2.5 bg-black text-white font-bold text-xs uppercase rounded-full"
+            className="inline-flex items-center justify-center gap-2 mt-2 px-6 py-2.5 bg-amber-400 hover:bg-amber-300 text-[#0A0A0A] font-bold text-xs uppercase rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
             <RefreshCw className="w-4 h-4" />
             RETRY
@@ -1341,23 +1335,46 @@ export default function CustomizeStudioPage() {
   // An empty response means the request succeeded but no blank garments are configured.
   if (!selectedGarment || options.garments.length === 0) {
     return (
-      <div className="min-h-screen bg-[#FBFBFB] text-neutral-900 flex items-center justify-center p-6 text-center font-sans">
-        <div className="max-w-md space-y-4 bg-white border border-neutral-200 p-8 rounded-2xl shadow-sm">
-          <AlertCircle className="w-8 h-8 text-neutral-800 mx-auto" />
-          <h2 className="text-lg font-bold uppercase tracking-wide">NO CUSTOM GARMENTS AVAILABLE</h2>
-          <p className="text-xs text-neutral-500 leading-relaxed">
+      <div className="min-h-screen bg-[#0A0A0A] text-[#F5F5F5] flex items-center justify-center p-6 text-center font-sans">
+        <div className="max-w-md space-y-4 bg-[#141414] border border-white/15 p-8 rounded-2xl shadow-xl">
+          <AlertCircle className="w-8 h-8 text-amber-400 mx-auto" />
+          <h2 className="text-lg font-bold uppercase tracking-wide text-white">NO CUSTOM GARMENTS AVAILABLE</h2>
+          <p className="text-xs text-[#A3A3A3] leading-relaxed">
             Our custom blank garments are currently being prepared. Please check back shortly or connect with our team on
             WhatsApp for bespoke orders.
           </p>
-          <a
-            href={getWhatsAppLink()}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Chat with District19 on WhatsApp, opens in a new tab"
-            className="inline-block mt-2 px-6 py-2.5 bg-black text-white font-bold text-xs uppercase rounded-full"
-          >
-            CHAT ON WHATSAPP
-          </a>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <a
+              href={getWhatsAppLink()}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat with District19 on WhatsApp, opens in a new tab"
+              className="inline-flex items-center justify-center px-6 py-2.5 bg-amber-400 hover:bg-amber-300 text-[#0A0A0A] font-bold text-xs uppercase rounded-full transition-colors"
+            >
+              CHAT ON WHATSAPP
+            </a>
+            <a
+              href={getInstagramDmLink()}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="DM District19 on Instagram, opens in a new tab"
+              className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-[#1a1a1a] border border-white/25 hover:border-amber-400 text-white font-bold text-xs uppercase rounded-full transition-colors"
+            >
+              <InstagramGlyph className="w-3.5 h-3.5" />
+              DM ON INSTAGRAM
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setLoadAttempt((attempt) => attempt + 1);
+              }}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-transparent border border-white/25 hover:border-amber-400 text-white font-bold text-xs uppercase rounded-full transition-colors"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              REFRESH
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -2076,6 +2093,10 @@ export default function CustomizeStudioPage() {
                   Need help with your artwork?{" "}
                   <a href={getWhatsAppLink()} target="_blank" rel="noopener noreferrer" className="underline font-semibold">
                     Message us on WhatsApp
+                  </a>{" "}
+                  or{" "}
+                  <a href={getInstagramDmLink()} target="_blank" rel="noopener noreferrer" className="underline font-semibold">
+                    DM us on Instagram
                   </a>
                   .
                 </p>
@@ -2092,7 +2113,7 @@ export default function CustomizeStudioPage() {
                   Size {selectedSize} • {stockQty} in stock
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-5 gap-2">
                 {selectedGarment.sizes.map((s) => {
                   const isSelected = selectedSize === s.size;
                   return (
@@ -2259,15 +2280,26 @@ export default function CustomizeStudioPage() {
                   <Rotate3d className="w-4 h-4" />
                   <span>SEE IT IN 360°</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={handleWhatsAppOrder}
+                <a
+                  href={getWhatsAppLink()}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label="Submit proof via WhatsApp, opens in a new tab"
                   className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3.5 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors"
                 >
                   <WhatsAppIcon variant="solid" size={16} className="text-emerald-600" />
                   <span>SUBMIT PROOF VIA WHATSAPP</span>
-                </button>
+                </a>
+                <a
+                  href={getInstagramDmLink()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="DM District19 on Instagram, opens in a new tab"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors"
+                >
+                  <InstagramGlyph className="w-4 h-4 text-neutral-900" />
+                  <span>DM ON INSTAGRAM</span>
+                </a>
                 {quantity >= 20 && (
                   <p className="text-[11px] text-neutral-500 text-center">
                     Ordering 20+ pieces? Message us on WhatsApp for bulk pricing.

@@ -505,7 +505,7 @@ export default function CheckoutPage() {
                     label="Phone Number"
                     type="tel"
                     name="phone"
-                    placeholder="+91 90033 60328"
+                    placeholder="+91 94453 77955"
                     value={formData.phone}
                     onChange={handleChange}
                     required

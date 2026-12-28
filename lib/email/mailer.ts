@@ -28,7 +28,7 @@ export async function resolveSmtpConfig(): Promise<SmtpConfigResolved | null> {
     settings?.mailFromAddress ||
     process.env.SMTP_USER ||
     process.env.NEXT_PUBLIC_CONTACT_EMAIL ||
-    "hello@district19.in"
+    "district19official@gmail.com"
   ).trim();
   const from =
     process.env.EMAIL_FROM ||

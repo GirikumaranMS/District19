@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Package, Search, Truck, CheckCircle2, ArrowRight, ShieldCheck } from "lucide-react";
-import siteConfig, { getWhatsAppLink } from "@/config/site";
+import siteConfig, { getInstagramDmLink, getWhatsAppLink } from "@/config/site";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
@@ -199,15 +200,26 @@ export default function TrackOrderPage() {
           )}
 
           <div className="border-t border-neutral-800 pt-5 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <a
-              href={getWhatsAppLink()}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-neutral-300 hover:text-white font-mono"
-            >
-              <WhatsAppIcon variant="outline" size={16} />
-              <span>WhatsApp Support ({siteConfig.contact.phoneFormatted})</span>
-            </a>
+            <div className="flex flex-wrap items-center gap-4">
+              <a
+                href={getWhatsAppLink()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-neutral-300 hover:text-white font-mono"
+              >
+                <WhatsAppIcon variant="outline" size={16} />
+                <span>WhatsApp Support ({siteConfig.contact.phoneFormatted})</span>
+              </a>
+              <a
+                href={getInstagramDmLink()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-neutral-300 hover:text-amber-400 font-mono"
+              >
+                <InstagramGlyph className="w-4 h-4" />
+                <span>DM on Instagram</span>
+              </a>
+            </div>
             <Link
               href="/account/orders"
               className="inline-flex items-center gap-1.5 text-amber-400 hover:text-amber-300 font-mono uppercase"

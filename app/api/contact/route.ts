@@ -48,7 +48,7 @@ export async function POST(req: Request) {
       },
     });
 
-    const supportInbox = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@district19.in";
+    const supportInbox = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "district19official@gmail.com";
     void sendTransactionalEmail({
       to: supportInbox,
       subject: `[District19 Support] ${d.subject}`,

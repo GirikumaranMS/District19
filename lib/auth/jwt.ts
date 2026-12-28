@@ -80,12 +80,10 @@ export function isSuperAdmin(role: string): boolean {
  * Standard hardened cookie configuration
  */
 export function getAuthCookieOptions(maxAgeSeconds: number = 60 * 60 * 24) {
-  const cookieDomain = process.env.COOKIE_DOMAIN || undefined;
   return {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax" as const,
-    domain: cookieDomain,
     path: "/",
     maxAge: maxAgeSeconds,
   };

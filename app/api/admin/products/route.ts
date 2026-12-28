@@ -5,7 +5,7 @@ import { slugify } from "@/lib/utils";
 import { requireStaff, requireManager } from "@/lib/auth/guards";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
-import { PRODUCT_SIZES } from "@/config/sizes";
+import { PRODUCT_SIZES, compareProductSizes } from "@/config/sizes";
 
 const createProductSchema = z.object({
   name: z.string().trim().min(2, "Product name is required").max(160),
@@ -36,7 +36,7 @@ export async function GET(req: Request) {
     const auth = await requireStaff(req);
     if (auth.errorResponse) return auth.errorResponse;
 
-    const products = await prisma.product.findMany({
+    const rawProducts = await prisma.product.findMany({
       orderBy: { createdAt: "desc" },
       include: {
         category: true,
@@ -46,6 +46,12 @@ export async function GET(req: Request) {
         _count: { select: { reviews: true } },
       },
     });
+    const products = rawProducts.map((p) => ({
+      ...p,
+      variants: [...p.variants].sort(
+        (a, b) => a.colorName.localeCompare(b.colorName) || compareProductSizes(a.size, b.size)
+      ),
+    }));
 
     return NextResponse.json({ products });
   } catch (error) {

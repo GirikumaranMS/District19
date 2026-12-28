@@ -53,14 +53,12 @@ export async function POST(req: Request) {
     message: "Logged out successfully. Server session invalidated.",
   });
 
-  const cookieDomain = process.env.COOKIE_DOMAIN || undefined;
   response.cookies.set("d19_token", "", {
     httpOnly: true,
     expires: new Date(0),
     path: "/",
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-    ...(cookieDomain ? { domain: cookieDomain } : {}),
   });
 
   return response;

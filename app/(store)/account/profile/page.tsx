@@ -289,7 +289,7 @@ export default function AccountProfilePage() {
             label="Phone Number"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="+91 90033 60328"
+            placeholder="+91 94453 77955"
             helperText="Used for automated courier dispatch and tracking updates via WhatsApp/SMS."
           />
 

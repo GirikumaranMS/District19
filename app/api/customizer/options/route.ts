@@ -120,13 +120,14 @@ export async function GET() {
             const bi = COLOR_ORDER.indexOf(b.name);
             return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
           }),
-          sizes: Array.from(g.sizes.values()).sort((a, b) => {
-            const ai = PRODUCT_SIZES.indexOf(a.size as (typeof PRODUCT_SIZES)[number]);
-            const bi = PRODUCT_SIZES.indexOf(b.size as (typeof PRODUCT_SIZES)[number]);
-            if (ai === -1 && bi === -1) return a.size.localeCompare(b.size);
-            if (ai === -1) return 1;
-            if (bi === -1) return -1;
-            return ai - bi;
+          sizes: PRODUCT_SIZES.map((sz) => {
+            const existing = g.sizes.get(sz);
+            const available = existing?.available ?? 0;
+            return {
+              size: sz,
+              available,
+              inStock: available > 0,
+            };
           }),
           gsms:
             fabricWeights.length > 0

@@ -4,6 +4,7 @@ import prisma from "@/lib/db/prisma";
 import { requireStaff, requireManager } from "@/lib/auth/guards";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
+import { compareProductSizes } from "@/config/sizes";
 
 const updateStockSchema = z.object({
   variantId: z.string().min(1, "Variant ID is required"),
@@ -16,12 +17,19 @@ export async function GET(req: Request) {
     const auth = await requireStaff(req);
     if (auth.errorResponse) return auth.errorResponse;
 
-    const variants = await prisma.productVariant.findMany({
+    const rawVariants = await prisma.productVariant.findMany({
       include: {
         product: { select: { id: true, name: true, sku: true, slug: true, isPublished: true } },
       },
       orderBy: [{ stock: "asc" }, { sku: "asc" }],
     });
+
+    const variants = [...rawVariants].sort(
+      (a, b) =>
+        (a.product?.name || a.sku).localeCompare(b.product?.name || b.sku) ||
+        a.colorName.localeCompare(b.colorName) ||
+        compareProductSizes(a.size, b.size)
+    );
 
     return NextResponse.json({ variants });
   } catch (error) {

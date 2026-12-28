@@ -6,7 +6,7 @@ import {
   Truck,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
-import { siteConfig, getWhatsAppLink } from "@/config/site";
+import { siteConfig, getInstagramDmLink, getWhatsAppLink } from "@/config/site";
 import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -37,9 +37,7 @@ export function HowItWorks() {
     },
   ];
 
-  const whatsappHref = getWhatsAppLink(
-    "Hi District19, I'd like help with a bulk or custom order."
-  );
+  const whatsappHref = getWhatsAppLink();
 
   return (
     <section
@@ -139,11 +137,11 @@ export function HowItWorks() {
                 </a>
 
                 <a
-                  href={siteConfig.social.instagram}
+                  href={getInstagramDmLink()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${siteConfig.social.instagramHandle} on Instagram, opens in a new tab`}
-                  className="group w-full min-h-16 flex items-center gap-3 px-3.5 bg-[#151515] hover:bg-[#1d1d1d] border border-[#454545] text-[#F5F5F5] font-sans rounded-[8px] transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111111]"
+                  aria-label={`DM ${siteConfig.social.instagramHandle} on Instagram, opens in a new tab`}
+                  className="group w-full min-h-16 flex items-center gap-3 px-3.5 bg-[#151515] hover:bg-[#1d1d1d] border border-[#454545] hover:border-white/40 text-[#F5F5F5] font-sans rounded-[8px] transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111111]"
                 >
                   <span className="w-10 h-10 shrink-0 rounded-[6px] bg-gradient-to-br from-[#F9CE34] via-[#EE2A7B] to-[#6228D7] p-px flex items-center justify-center">
                     <span className="w-full h-full rounded-[5px] bg-[#151515] flex items-center justify-center">

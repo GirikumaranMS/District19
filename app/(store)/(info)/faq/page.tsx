@@ -38,7 +38,7 @@ export default function FAQPage() {
     },
     {
       q: "What is your return and cancellation policy?",
-      a: "Because all District19 items are produced to order, orders cannot be cancelled once in production and returns or size exchanges are not accepted. If your order arrives damaged, defective or with a printing error, contact us on WhatsApp +91 90033 60328 or district19@gmail.com with photos and your order ID, and we will review it.",
+      a: "Because all District19 items are produced to order, orders cannot be cancelled once in production and returns or size exchanges are not accepted. If your order arrives damaged, defective or with a printing error, contact us on WhatsApp +91 94453 77955 or district19official@gmail.com with photos and your order ID, and we will review it.",
     },
     {
       q: "How do I care for my printed tees?",
