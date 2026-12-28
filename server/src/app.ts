@@ -13,16 +13,24 @@ import { AuthService } from "./modules/auth/auth.service.js";
 import { SupabaseCatalogRepository } from "./modules/products/products.repository.js";
 import { buildCatalogRouters } from "./modules/products/products.routes.js";
 import { CatalogService } from "./modules/products/products.service.js";
+import { SupabaseStorageProvider } from "./integrations/storage/storage.service.js";
+import { SupabaseDesignRepository } from "./modules/designs/designs.repository.js";
+import { buildDesignsRouter } from "./modules/designs/designs.routes.js";
+import { DesignService } from "./modules/designs/designs.service.js";
 import { sendSuccess } from "./utils/api-response.js";
 
 export interface AppDependencies {
   authService?: AuthService;
   catalogService?: CatalogService;
+  designService?: DesignService;
 }
 
 export function createApp(deps: AppDependencies = {}) {
   const authService = deps.authService ?? new AuthService(new SupabaseAuthRepository());
   const catalogService = deps.catalogService ?? new CatalogService(new SupabaseCatalogRepository());
+  const designService =
+    deps.designService ??
+    new DesignService(new SupabaseDesignRepository(), new SupabaseStorageProvider());
   const authMiddleware = createAuthMiddleware(authService);
 
   const app = express();
@@ -37,10 +45,10 @@ export function createApp(deps: AppDependencies = {}) {
     })
   );
 
-  // Raw body preserved cleanly on Razorpay webhooks while parsing JSON elsewhere
+  // Raw body preserved cleanly on Razorpay webhooks while supporting studio export payloads
   app.use(
     express.json({
-      limit: "2mb",
+      limit: "15mb",
       verify: (req, _res, buf) => {
         (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
       },
@@ -72,6 +80,7 @@ export function createApp(deps: AppDependencies = {}) {
   v1.use("/categories", catalogRouters.categoriesRouter);
   v1.use("/products", catalogRouters.productsRouter);
   v1.use("/variants", catalogRouters.variantsRouter);
+  v1.use("/designs", buildDesignsRouter(designService, authMiddleware));
 
   app.use("/api/v1", v1);
 

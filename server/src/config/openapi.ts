@@ -65,6 +65,24 @@ export function getOpenApiSpec(baseUrl = "/api/v1") {
       "/variants/{variantId}": {
         patch: { summary: "Update variant attributes or price override (Admin)" },
       },
+      "/designs/upload": {
+        post: { summary: "Upload & sanitize PNG, JPG, or SVG artwork into customer-uploads bucket" },
+      },
+      "/designs": {
+        get: { summary: "List current user's saved designs" },
+        post: { summary: "Create a new design with initial version v1" },
+      },
+      "/designs/{designId}": {
+        get: { summary: "Get design + version history (owner or staff)" },
+        patch: { summary: "Update design metadata (title, color, size, archive)" },
+        delete: { summary: "Delete saved design (owner or admin)" },
+      },
+      "/designs/{designId}/versions": {
+        post: { summary: "Append immutable Fabric.js canvas design version" },
+      },
+      "/designs/{designId}/export": {
+        post: { summary: "Generate and store separate high-res transparent production print PNGs" },
+      },
     },
   };
 }

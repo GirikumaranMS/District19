@@ -30,8 +30,9 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<A
     : `${clientEnv.apiUrl}${path.startsWith("/") ? path : `/${path}`}`;
 
   const token = accessTokenGetter();
+  const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(init?.headers as Record<string, string> | undefined),
   };
@@ -134,3 +135,121 @@ export const authApi = {
     });
   },
 };
+
+export interface DesignVersionDto {
+  id: string;
+  designId: string;
+  versionNumber: number;
+  schemaVersion: number;
+  canvasJson: Record<string, unknown>;
+  viewConfigs: Record<string, unknown>;
+  assetRefs: Array<{
+    path: string;
+    bucket: string;
+    url: string;
+    mimeType: string;
+    width: number | null;
+    height: number | null;
+    originalName: string;
+  }>;
+  printExports: Record<string, unknown> | null;
+  previewUrl: string | null;
+  dpiWarnings: Array<{
+    objectId: string;
+    surface: string;
+    effectiveDpi: number;
+    recommendedDpi: number;
+    severity: "warning" | "critical";
+    message: string;
+  }>;
+  isValidated: boolean;
+  createdAt: string;
+}
+
+export interface DesignDto {
+  id: string;
+  userId: string;
+  productId: string;
+  title: string;
+  garmentColor: string;
+  garmentSize: string;
+  currentVersionId: string | null;
+  previewUrl: string | null;
+  isArchived: boolean;
+  createdAt: string;
+  updatedAt: string;
+  currentVersion?: DesignVersionDto | null;
+}
+
+export const designsApi = {
+  uploadArtwork(file: File) {
+    const formData = new FormData();
+    formData.append("file", file);
+    return apiRequest<{
+      asset: {
+        bucket: string;
+        path: string;
+        signedUrl: string;
+        mimeType: string;
+        byteSize: number;
+        width: number | null;
+        height: number | null;
+        hasAlpha: boolean;
+        originalName: string;
+      };
+    }>("/designs/upload", {
+      method: "POST",
+      body: formData,
+    });
+  },
+  listDesigns() {
+    return apiRequest<{ designs: DesignDto[] }>("/designs");
+  },
+  getDesign(designId: string) {
+    return apiRequest<{ design: DesignDto; versions: DesignVersionDto[] }>(
+      `/designs/${encodeURIComponent(designId)}`
+    );
+  },
+  createDesign(payload: Record<string, unknown>) {
+    return apiRequest<{ design: DesignDto; version: DesignVersionDto }>("/designs", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  saveVersion(designId: string, payload: Record<string, unknown>) {
+    return apiRequest<{ design: DesignDto; version: DesignVersionDto }>(
+      `/designs/${encodeURIComponent(designId)}/versions`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+  exportProduction(
+    designId: string,
+    payload: {
+      versionId?: string;
+      surfaces: Array<{
+        surface: string;
+        pngDataUrl: string;
+        widthCm: number;
+        heightCm: number;
+        dpi: number;
+      }>;
+    }
+  ) {
+    return apiRequest<{ version: DesignVersionDto; exports: Record<string, unknown> }>(
+      `/designs/${encodeURIComponent(designId)}/export`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+  deleteDesign(designId: string) {
+    return apiRequest<{ deleted: boolean }>(`/designs/${encodeURIComponent(designId)}`, {
+      method: "DELETE",
+    });
+  },
+};
+

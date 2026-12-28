@@ -14,6 +14,8 @@ import { ModuleRoutePlaceholder } from "@/pages/NotFoundPage";
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const ShopPage = lazy(() => import("@/pages/ShopPage"));
 const ProductDetailPage = lazy(() => import("@/pages/ProductDetailPage"));
+const DesignStudioPage = lazy(() => import("@/pages/DesignStudioPage"));
+const SavedDesignsPage = lazy(() => import("@/pages/SavedDesignsPage"));
 
 export function App() {
   return (
@@ -25,7 +27,7 @@ export function App() {
             <Route path="/shop" element={<ShopPage />} />
             <Route path="/collections/:slug" element={<ShopPage />} />
             <Route path="/product/:slug" element={<ProductDetailPage />} />
-            <Route path="/design/:productId" element={<ModuleRoutePlaceholder title="Fabric.js Design Studio" phase="Phase 6" />} />
+            <Route path="/design/:productId" element={<DesignStudioPage />} />
             <Route path="/cart" element={<ModuleRoutePlaceholder title="Shopping Bag" phase="Phase 7" />} />
             <Route path="/checkout" element={<ModuleRoutePlaceholder title="Razorpay Checkout" phase="Phase 7–8" />} />
             <Route path="/login" element={<LoginPage />} />
@@ -36,7 +38,7 @@ export function App() {
             <Route path="/account/addresses" element={<AddressesPage />} />
             <Route path="/account/orders" element={<ModuleRoutePlaceholder title="Order History" phase="Phase 7–8" />} />
             <Route path="/account/orders/:orderId" element={<ModuleRoutePlaceholder title="Order Details" phase="Phase 7–8" />} />
-            <Route path="/account/designs" element={<ModuleRoutePlaceholder title="Saved Designs" phase="Phase 6" />} />
+            <Route path="/account/designs" element={<SavedDesignsPage />} />
             <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route

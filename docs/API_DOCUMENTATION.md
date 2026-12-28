@@ -29,3 +29,13 @@ Live OpenAPI 3.1 JSON schema is served at `GET /api/v1/docs.json`.
 - `GET /api/v1/products/:slugOrId` — Full product details, variants with live `stockAvailable`, images, and related products.
 - `POST /api/v1/products`, `PATCH /api/v1/products/:id`, `PATCH /api/v1/products/:id/publish`, `DELETE /api/v1/products/:id` *(Admin only)*.
 - `POST /api/v1/products/:id/variants`, `PATCH /api/v1/variants/:variantId` *(Admin only)*.
+
+
+### Design Studio (`/api/v1/designs`)
+- `POST /api/v1/designs/upload` *(Auth, multipart `file`)* — Validates PNG/JPG magic bytes via Sharp and sanitizes SVG XML before uploading to private `customer-uploads` storage.
+- `GET /api/v1/designs` *(Auth)* — Lists non-archived custom designs belonging to the authenticated user.
+- `POST /api/v1/designs` *(Auth)* — Creates a design record alongside immutable version `v1`.
+- `GET /api/v1/designs/:designId` *(Auth, owner or admin/production_staff)* — Fetches design details and version history.
+- `PATCH /api/v1/designs/:designId`, `DELETE /api/v1/designs/:designId` *(Auth, owner or admin)* — Updates metadata or deletes draft.
+- `POST /api/v1/designs/:designId/versions` *(Auth, owner or admin)* — Stores an immutable incremented Fabric.js design version (`schema_version`, `canvas_json`, `view_configs`, `asset_refs`, `dpi_warnings`).
+- `POST /api/v1/designs/:designId/export` *(Auth, owner or staff)* — Verifies print-ready PNG exports per surface and saves separate high-resolution transparent files in `production-exports`.
