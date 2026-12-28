@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --d19-bg-page: #0a0a0a;
+  --d19-bg-card: #111111;
+  --d19-bg-elevated: #1a1a1a;
+  --d19-accent: #fbbf24;
+  --d19-text-primary: #f5f5f5;
+  --d19-text-muted: #a3a3a3;
+  --d19-border: rgba(255, 255, 255, 0.12);
+}
+
+html,
+body {
+  background-color: var(--d19-bg-page);
+  color: var(--d19-text-primary);
+  overflow-x: clip;
+}
+
+.d19-container {
+  max-width: 80rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: clamp(16px, 4vw, 48px);
+  padding-right: clamp(16px, 4vw, 48px);
+}

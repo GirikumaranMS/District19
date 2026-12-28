@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="20" viewBox="0 0 64 20" role="img" aria-label="RuPay">
+  <text x="5" y="14.5" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="900" font-style="italic" fill="#1E3A8A">RuPay</text>
+  <polygon points="49,4 56,10 49,16" fill="#EA580C"/>
+  <polygon points="53,4 60,10 53,16" fill="#16A34A"/>
+</svg>
