@@ -54,3 +54,18 @@ Live OpenAPI 3.1 JSON schema is served at `GET /api/v1/docs.json`.
 - `POST /api/v1/payments/verify` *(Auth)* — Constant-time HMAC-SHA256 verification triggering idempotent `d19_confirm_paid_order`.
 - `POST /api/v1/payments/webhook` *(Public HMAC-verified)* — Verifies `x-razorpay-signature` over raw payload bytes and deduplicates `x-razorpay-event-id` via `payment_webhook_events`.
 - `POST /api/v1/payments/:orderId/refund` *(Admin / Order Staff)* — Executes Razorpay refund and audits refund details.
+
+### Inventory & Raw Materials (`/api/v1/inventory`, `/api/v1/materials`) *(Staff)*
+- `GET /api/v1/inventory`, `GET /api/v1/inventory/:inventoryId/movements` — Blank & variant stock levels plus movement ledger.
+- `POST /api/v1/inventory/:inventoryId/adjust` *(Admin / Production Staff)* — Restock, adjustment, or damage write-off preventing `onHand < reserved`.
+- `GET / POST /api/v1/materials`, `POST /api/v1/materials/:materialId/adjust` *(Admin / Production Staff)* — DTG inks, films, and packaging supplies.
+
+### Manufacturing Queue (`/api/v1/production`) *(Staff)*
+- `GET /api/v1/production/jobs`, `GET /api/v1/production/jobs/:jobId` — Active print jobs with print files, event log, and material usage.
+- `PATCH /api/v1/production/jobs/:jobId/transition` *(Admin / Production Staff)* — Enforces valid state transitions (`DESIGN_REVIEW` → `ALLOCATED` → `PRINTING` → `QUALITY_CHECK` → `APPROVED` / `REPRINT_REQUIRED` → `PACKING` → `DISPATCHED` → `DELIVERED`) and syncs parent order status.
+- `POST /api/v1/production/jobs/:jobId/materials` *(Admin / Production Staff)* — Deducts consumed materials and records `material_movements`.
+
+### Shipments & Operations Reports (`/api/v1/shipments`, `/api/v1/reports`)
+- `GET /api/v1/shipments`, `GET /api/v1/shipments/order/:orderId` — Order fulfillment tracking.
+- `POST /api/v1/shipments`, `PATCH /api/v1/shipments/:shipmentId/status` *(Admin / Order Staff)* — Creates MANUAL or SHIPROCKET dispatches and marks delivered orders.
+- `GET /api/v1/reports/dashboard`, `GET /api/v1/reports/customers`, `GET /api/v1/reports/audit-logs` — Live revenue KPIs, customer order spend, and admin audit history.

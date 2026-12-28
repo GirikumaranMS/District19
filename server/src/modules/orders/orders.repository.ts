@@ -461,11 +461,11 @@ export class SupabaseOrderRepository implements OrderRepository {
     }
 
     await supabase.from("audit_logs").insert({
-      actor_user_id: actorId,
+      actor_id: actorId,
       action: "ORDER_STATUS_UPDATED",
       entity_type: "ORDER",
       entity_id: orderId,
-      new_values: { status, note: note ?? null },
+      after_state: { status, note: note ?? null },
     });
 
     const itemsRaw = ((data as Record<string, unknown>).order_items as Record<string, unknown>[]) ?? [];

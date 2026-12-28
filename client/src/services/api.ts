@@ -404,4 +404,159 @@ export const paymentsApi = {
   },
 };
 
+export interface AdminDashboardDto {
+  kpis: {
+    totalOrders: number;
+    paidOrders: number;
+    totalRevenueInr: number;
+    activeProductionJobs: number;
+    lowStockSkuCount: number;
+    lowStockMaterialCount: number;
+  };
+  ordersByStatus: Record<string, number>;
+  lowStockSkus: Array<Record<string, unknown>>;
+  lowStockMaterials: Array<Record<string, unknown>>;
+}
+
+export const adminApi = {
+  getDashboard() {
+    return apiRequest<AdminDashboardDto>("/reports/dashboard");
+  },
+  getCustomers() {
+    return apiRequest<{
+      customers: Array<{
+        id: string;
+        email: string;
+        fullName: string;
+        phone: string | null;
+        role: string;
+        isActive: boolean;
+        createdAt: string;
+        orderCount: number;
+        spentInr: number;
+      }>;
+    }>("/reports/customers");
+  },
+  getAuditLogs() {
+    return apiRequest<{ logs: Array<Record<string, unknown>> }>("/reports/audit-logs");
+  },
+  listInventory() {
+    return apiRequest<{
+      items: Array<{
+        id: string;
+        variantId: string;
+        sku: string;
+        productName: string;
+        colorName: string;
+        size: string;
+        onHand: number;
+        reserved: number;
+        available: number;
+        damaged: number;
+        reorderLevel: number;
+        lowStock: boolean;
+      }>;
+    }>("/inventory");
+  },
+  adjustInventory(inventoryId: string, payload: { movementType: string; quantityDelta: number; notes: string }) {
+    return apiRequest<{ item: Record<string, unknown> }>(
+      `/inventory/${encodeURIComponent(inventoryId)}/adjust`,
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  },
+  listMaterials() {
+    return apiRequest<{
+      materials: Array<{
+        id: string;
+        sku: string;
+        name: string;
+        category: string;
+        unit: string;
+        onHand: number;
+        reserved: number;
+        reorderLevel: number;
+        unitCostInr: number;
+        lowStock: boolean;
+      }>;
+    }>("/materials");
+  },
+  listProductionJobs(status?: string) {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+    return apiRequest<{
+      jobs: Array<{
+        id: string;
+        jobNumber: string;
+        orderId: string;
+        sku: string;
+        size: string;
+        colorName: string;
+        quantity: number;
+        printMethod: string;
+        frontPrintFile: string | null;
+        backPrintFile: string | null;
+        status: string;
+        qualityStatus: string;
+        createdAt: string;
+      }>;
+    }>(`/production/jobs${qs}`);
+  },
+  transitionJob(jobId: string, payload: { toStatus: string; notes?: string }) {
+    return apiRequest<{ job: Record<string, unknown> }>(
+      `/production/jobs/${encodeURIComponent(jobId)}/transition`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    );
+  },
+  listShipments() {
+    return apiRequest<{
+      shipments: Array<{
+        id: string;
+        orderId: string;
+        provider: string;
+        carrierName: string | null;
+        trackingNumber: string | null;
+        status: string;
+        trackingUrl: string | null;
+        createdAt: string;
+      }>;
+    }>("/shipments");
+  },
+  createShipment(payload: {
+    orderId: string;
+    provider: "MANUAL" | "SHIPROCKET";
+    carrierName: string;
+    trackingNumber?: string;
+    trackingUrl?: string;
+  }) {
+    return apiRequest<{ shipment: Record<string, unknown> }>("/shipments", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  updateOrderStatus(orderId: string, status: string, note?: string) {
+    return apiRequest<{ order: OrderDto }>(
+      `/orders/${encodeURIComponent(orderId)}/status`,
+      { method: "PATCH", body: JSON.stringify({ status, note }) }
+    );
+  },
+  refundOrder(orderId: string, reason: string) {
+    return apiRequest<{ payment: Record<string, unknown> }>(
+      `/payments/${encodeURIComponent(orderId)}/refund`,
+      { method: "POST", body: JSON.stringify({ reason }) }
+    );
+  },
+  togglePublishProduct(id: string, isPublished: boolean) {
+    return apiRequest<{ product: Product }>(`/products/${encodeURIComponent(id)}/publish`, {
+      method: "PATCH",
+      body: JSON.stringify({ isPublished }),
+    });
+  },
+  updateUserRole(userId: string, role: string) {
+    return apiRequest<{ user: UserProfile }>(`/auth/users/${encodeURIComponent(userId)}/role`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    });
+  },
+};
+
+
 

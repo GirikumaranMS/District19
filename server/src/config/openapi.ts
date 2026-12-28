@@ -114,6 +114,32 @@ export function getOpenApiSpec(baseUrl = "/api/v1") {
       "/payments/{orderId}/refund": {
         post: { summary: "Process Razorpay refund (Admin / Order Staff)" },
       },
+      "/inventory": {
+        get: { summary: "List variant SKU inventory levels (Staff)" },
+      },
+      "/inventory/{inventoryId}/adjust": {
+        post: { summary: "Adjust variant stock and append inventory_movements audit row" },
+      },
+      "/materials": {
+        get: { summary: "List raw inks, packaging & blank materials (Staff)" },
+        post: { summary: "Create raw material SKU" },
+      },
+      "/production/jobs": {
+        get: { summary: "List manufacturing jobs filtered by status" },
+      },
+      "/production/jobs/{jobId}/transition": {
+        patch: { summary: "Advance manufacturing stage with state-machine guard & event log" },
+      },
+      "/shipments": {
+        get: { summary: "List order shipments" },
+        post: { summary: "Create MANUAL or SHIPROCKET dispatch" },
+      },
+      "/reports/dashboard": {
+        get: { summary: "Live revenue, order & low-stock KPIs" },
+      },
+      "/reports/customers": {
+        get: { summary: "Customer accounts & order spend overview" },
+      },
     },
   };
 }

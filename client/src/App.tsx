@@ -11,6 +11,7 @@ import {
 import { ContactPage, InfoPage } from "@/pages/InfoPages";
 import { ModuleRoutePlaceholder } from "@/pages/NotFoundPage";
 import { OrderDetailPage, OrderHistoryPage } from "@/pages/OrdersPage";
+import { AdminLayout } from "@/admin/layout/AdminLayout";
 
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const ShopPage = lazy(() => import("@/pages/ShopPage"));
@@ -19,6 +20,13 @@ const DesignStudioPage = lazy(() => import("@/pages/DesignStudioPage"));
 const SavedDesignsPage = lazy(() => import("@/pages/SavedDesignsPage"));
 const CartPage = lazy(() => import("@/pages/CartPage"));
 const CheckoutPage = lazy(() => import("@/pages/CheckoutPage"));
+const AdminDashboardPage = lazy(() => import("@/admin/dashboard/AdminDashboardPage"));
+const AdminOrdersPage = lazy(() => import("@/admin/orders/AdminOrdersPage"));
+const AdminProductionPage = lazy(() => import("@/admin/production/AdminProductionPage"));
+const AdminInventoryPage = lazy(() => import("@/admin/inventory/AdminInventoryPage"));
+const AdminProductsPage = lazy(() => import("@/admin/products/AdminProductsPage"));
+const AdminShippingPage = lazy(() => import("@/admin/shipping/AdminShippingPage"));
+const AdminCustomersPage = lazy(() => import("@/admin/customers/AdminCustomersPage"));
 
 export function App() {
   return (
@@ -119,8 +127,17 @@ export function App() {
                 />
               }
             />
-            <Route path="/admin/*" element={<ModuleRoutePlaceholder title="Admin & Manufacturing Console" phase="Phase 9–10" />} />
             <Route path="*" element={<ModuleRoutePlaceholder title="Page Not Found" phase="404" />} />
+          </Route>
+
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboardPage />} />
+            <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="production" element={<AdminProductionPage />} />
+            <Route path="inventory" element={<AdminInventoryPage />} />
+            <Route path="products" element={<AdminProductsPage />} />
+            <Route path="shipping" element={<AdminShippingPage />} />
+            <Route path="customers" element={<AdminCustomersPage />} />
           </Route>
         </Routes>
       </Suspense>

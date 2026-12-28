@@ -202,11 +202,11 @@ export class SupabasePaymentRepository implements PaymentRepository {
       .eq("id", input.orderId);
 
     await supabase.from("audit_logs").insert({
-      actor_user_id: input.actorId,
+      actor_id: input.actorId,
       action: "PAYMENT_REFUNDED",
       entity_type: "PAYMENT",
       entity_id: input.paymentId,
-      new_values: {
+      after_state: {
         orderId: input.orderId,
         refundId: input.refundId,
         refundAmountInr: input.refundAmountInr,

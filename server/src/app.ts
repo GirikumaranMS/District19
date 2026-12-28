@@ -24,6 +24,22 @@ import { OrderService } from "./modules/orders/orders.service.js";
 import { SupabasePaymentRepository } from "./modules/payments/payments.repository.js";
 import { buildPaymentsRouter } from "./modules/payments/payments.routes.js";
 import { PaymentService } from "./modules/payments/payments.service.js";
+import {
+  InventoryService,
+  SupabaseInventoryRepository,
+} from "./modules/inventory/inventory.service.js";
+import { buildInventoryRouters } from "./modules/inventory/inventory.routes.js";
+import {
+  ProductionService,
+  SupabaseProductionRepository,
+} from "./modules/production/production.service.js";
+import { buildProductionRouter } from "./modules/production/production.routes.js";
+import {
+  ShipmentService,
+  SupabaseShipmentRepository,
+  buildShipmentsRouter,
+} from "./modules/shipments/shipments.routes.js";
+import { buildReportsRouter } from "./modules/reports/reports.routes.js";
 import { sendSuccess } from "./utils/api-response.js";
 
 export interface AppDependencies {
@@ -32,6 +48,9 @@ export interface AppDependencies {
   designService?: DesignService;
   orderService?: OrderService;
   paymentService?: PaymentService;
+  inventoryService?: InventoryService;
+  productionService?: ProductionService;
+  shipmentService?: ShipmentService;
 }
 
 export function createApp(deps: AppDependencies = {}) {
@@ -45,6 +64,12 @@ export function createApp(deps: AppDependencies = {}) {
   const paymentService =
     deps.paymentService ??
     new PaymentService(new SupabasePaymentRepository(), orderRepo, new LiveRazorpayGateway());
+  const inventoryService =
+    deps.inventoryService ?? new InventoryService(new SupabaseInventoryRepository());
+  const productionService =
+    deps.productionService ?? new ProductionService(new SupabaseProductionRepository());
+  const shipmentService =
+    deps.shipmentService ?? new ShipmentService(new SupabaseShipmentRepository());
   const authMiddleware = createAuthMiddleware(authService);
 
   const app = express();
@@ -91,6 +116,7 @@ export function createApp(deps: AppDependencies = {}) {
 
   const catalogRouters = buildCatalogRouters(catalogService, authMiddleware);
   const orderRouters = buildOrderRouters(orderService, authMiddleware);
+  const inventoryRouters = buildInventoryRouters(inventoryService, authMiddleware);
   v1.use("/auth", buildAuthRouter(authService, authMiddleware));
   v1.use("/categories", catalogRouters.categoriesRouter);
   v1.use("/products", catalogRouters.productsRouter);
@@ -99,6 +125,11 @@ export function createApp(deps: AppDependencies = {}) {
   v1.use("/orders", orderRouters.ordersRouter);
   v1.use("/coupons", orderRouters.couponsRouter);
   v1.use("/payments", buildPaymentsRouter(paymentService, authMiddleware));
+  v1.use("/inventory", inventoryRouters.inventoryRouter);
+  v1.use("/materials", inventoryRouters.materialsRouter);
+  v1.use("/production", buildProductionRouter(productionService, authMiddleware));
+  v1.use("/shipments", buildShipmentsRouter(shipmentService, authMiddleware));
+  v1.use("/reports", buildReportsRouter(authMiddleware));
 
   app.use("/api/v1", v1);
 
