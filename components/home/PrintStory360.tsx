@@ -11,6 +11,49 @@ import { getWhatsAppLink } from "@/config/site";
 
 const SCROLL_LERP = 0.16;
 
+interface StoryStep {
+  id: string;
+  title: string;
+  description: string;
+}
+
+const STORY_STEPS: readonly StoryStep[] = [
+  {
+    id: "step-1",
+    title: "01 | Pick Your Design",
+    description: "Choose from our designs or upload your own artwork.",
+  },
+  {
+    id: "step-2",
+    title: "02 | Choose Your Colour",
+    description: "Find the shade that matches your style.",
+  },
+  {
+    id: "step-3",
+    title: "03 | Select Material & Fit",
+    description: "Pick your fabric weight and size, from regular to oversized.",
+  },
+  {
+    id: "step-4",
+    title: "04 | Choose Print & Placement",
+    description: "Print or embroidery, on the front, back or sleeve.",
+  },
+  {
+    id: "step-5",
+    title: "05 | Place Your Order",
+    description: "Review your design and send us your enquiry.",
+  },
+];
+
+function getStepIndexForProgress(progress01: number): number {
+  const pct = clamp01(progress01) * 100;
+  if (pct >= 80) return 4;
+  if (pct >= 60) return 3;
+  if (pct >= 40) return 2;
+  if (pct >= 20) return 1;
+  return 0;
+}
+
 export function PrintStory360() {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -125,6 +168,8 @@ export function PrintStory360() {
     };
   }, [reducedMotion]);
 
+  const activeStepIndex = getStepIndexForProgress(scrollProgressPct / 100);
+
   return (
     <section
       id="know-your-print"
@@ -157,102 +202,141 @@ export function PrintStory360() {
           data-testid="print-story-stage"
           className={
             reducedMotion
-              ? "relative w-full flex flex-col items-center justify-center px-4"
-              : "sticky top-[var(--header-h)] h-[calc(100svh-var(--header-h))] w-full flex flex-col items-center justify-center px-4 overflow-x-clip touch-pan-y select-none"
+              ? "relative w-full flex flex-col items-center justify-center px-4 sm:px-6"
+              : "sticky top-[var(--header-h)] h-[calc(100svh-var(--header-h))] w-full flex items-center justify-center px-4 sm:px-6 overflow-x-clip touch-pan-y select-none"
           }
         >
-          {/* Large Centred White Oversized 3D Tee */}
-          <div
-            data-testid="print-story-oversized-model"
-            className="relative w-[min(86vw,380px)] sm:w-[min(78vw,440px)] md:w-[min(64svh,560px)] lg:w-[min(74svh,640px)] aspect-square flex items-center justify-center shrink-0"
-          >
-            {/* Soft Studio Floor Contact Shadow */}
+          <div className="d19-container w-full grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center justify-items-center gap-3 md:gap-x-6 md:gap-y-2 lg:gap-x-8">
+            {/* Step Caption Overlay: Left empty space on desktop, directly below tee on mobile */}
             <div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-[6%] left-1/2 -translate-x-1/2 w-[54%] h-5 rounded-full blur-md"
-              style={{
-                background:
-                  "radial-gradient(ellipse at center, rgba(0,0,0,0.24) 0%, rgba(0,0,0,0.08) 45%, rgba(0,0,0,0) 78%)",
-              }}
-            />
-
-            <GarmentModelViewer
-              modelUrl="/models/district19-oversized-tee-cc0.glb"
-              colorHex="#FAF8F4"
-              logoTone="dark"
-              foldContrast
-              restSwayAmplitudeDeg={reducedMotion ? 0 : 2.4}
-              angle={displayAngle}
-              surface="light"
-              interactive={false}
-              showControls={false}
-            />
-          </div>
-
-          {/* Minimal Footer Controls: Thin Progress Line + "SCROLL TO TURN" Hint */}
-          {!reducedMotion ? (
-            <div className="mt-2 flex flex-col items-center gap-3">
-              <div
-                ref={progressTrackRef}
-                data-testid="turn-progress-track"
-                role="progressbar"
-                aria-label="Tee rotation progress"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={scrollProgressPct}
-                className="w-40 sm:w-56 h-[2px] rounded-full bg-black/15 overflow-hidden"
-              >
-                <div
-                  ref={progressFillRef}
-                  data-testid="turn-progress-fill"
-                  className="h-full bg-[#111111] origin-left"
-                  style={{ width: `${scrollProgressPct}%` }}
-                />
-              </div>
-
-              <span
-                data-testid="scroll-to-turn-hint"
-                aria-hidden={!showScrollHint}
-                className={`font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#262626] transition-opacity duration-300 ${
-                  showScrollHint ? "opacity-100" : "opacity-0"
-                }`}
-              >
-                SCROLL TO TURN
-              </span>
-            </div>
-          ) : (
-            <div
-              data-testid="reduced-motion-controls"
-              className="mt-4 flex items-center gap-2 rounded-full bg-black/10 border border-black/15 p-1"
+              data-testid="print-story-step-text"
+              className="relative z-20 order-2 md:col-start-1 md:row-start-1 md:justify-self-start w-full max-w-md md:max-w-[260px] lg:max-w-[340px] text-center md:text-left"
+              aria-live="polite"
             >
-              {[
-                { label: "Front", deg: 0 },
-                { label: "Side", deg: 90 },
-                { label: "Back", deg: 180 },
-              ].map((view) => {
-                const active = Math.abs((Math.round(displayAngle) % 360) - view.deg) < 5;
-                return (
-                  <button
-                    key={view.label}
-                    type="button"
-                    onClick={() => {
-                      smoothedProgressRef.current = view.deg / 360;
-                      targetProgressRef.current = view.deg / 360;
-                      setScrollProgressPct(Math.round((view.deg / 360) * 100));
-                      setDisplayAngle(view.deg);
-                    }}
-                    className={`min-h-[40px] px-4 rounded-full font-mono text-xs font-bold uppercase tracking-wider transition-colors ${
-                      active
-                        ? "bg-[#111111] text-white"
-                        : "text-[#262626] hover:bg-black/10"
+              <div className="grid grid-cols-1 grid-rows-1 items-center">
+                {STORY_STEPS.map((step, idx) => {
+                  const isActive = idx === activeStepIndex;
+                  return (
+                    <div
+                      key={step.id}
+                      data-testid={`print-story-${step.id}`}
+                      aria-hidden={!isActive}
+                      className={`col-start-1 row-start-1 space-y-2 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
+                        isActive
+                          ? "opacity-100 translate-y-0 pointer-events-auto"
+                          : "opacity-0 translate-y-2 pointer-events-none"
+                      }`}
+                    >
+                      <h3 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-[#0A0A0A] leading-[1.12]">
+                        {step.title}
+                      </h3>
+                      <p className="text-base sm:text-lg lg:text-xl font-medium text-[#1F1F1F] leading-snug">
+                        {step.description}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Center Column: Large White Oversized 3D Tee */}
+            <div
+              data-testid="print-story-oversized-model"
+              className="relative z-10 order-1 md:col-start-2 md:row-start-1 w-[min(74vw,290px)] sm:w-[min(66vw,340px)] md:w-[min(42vw,400px)] lg:w-[min(56svh,520px)] xl:w-[min(64svh,590px)] aspect-square flex items-center justify-center shrink-0"
+            >
+              {/* Soft Studio Floor Contact Shadow */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-[6%] left-1/2 -translate-x-1/2 w-[54%] h-5 rounded-full blur-md"
+                style={{
+                  background:
+                    "radial-gradient(ellipse at center, rgba(0,0,0,0.24) 0%, rgba(0,0,0,0.08) 45%, rgba(0,0,0,0) 78%)",
+                }}
+              />
+
+              <GarmentModelViewer
+                modelUrl="/models/district19-oversized-tee-cc0.glb"
+                colorHex="#FAF8F4"
+                logoTone="dark"
+                foldContrast
+                restSwayAmplitudeDeg={reducedMotion ? 0 : 2.4}
+                angle={displayAngle}
+                surface="light"
+                interactive={false}
+                showControls={false}
+              />
+            </div>
+
+            {/* Minimal Footer Controls: Thin Progress Line + "SCROLL TO TURN" Hint */}
+            <div className="relative z-20 order-3 md:col-start-2 md:row-start-2 flex flex-col items-center">
+              {!reducedMotion ? (
+                <div className="mt-1 flex flex-col items-center gap-3">
+                  <div
+                    ref={progressTrackRef}
+                    data-testid="turn-progress-track"
+                    role="progressbar"
+                    aria-label="Tee rotation progress"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={scrollProgressPct}
+                    className="w-40 sm:w-56 h-[2px] rounded-full bg-black/15 overflow-hidden"
+                  >
+                    <div
+                      ref={progressFillRef}
+                      data-testid="turn-progress-fill"
+                      className="h-full bg-[#111111] origin-left"
+                      style={{ width: `${scrollProgressPct}%` }}
+                    />
+                  </div>
+
+                  <span
+                    data-testid="scroll-to-turn-hint"
+                    aria-hidden={!showScrollHint}
+                    className={`font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#262626] transition-opacity duration-300 ${
+                      showScrollHint ? "opacity-100" : "opacity-0"
                     }`}
                   >
-                    {view.label}
-                  </button>
-                );
-              })}
+                    SCROLL TO TURN
+                  </span>
+                </div>
+              ) : (
+                <div
+                  data-testid="reduced-motion-controls"
+                  className="mt-3 flex items-center gap-2 rounded-full bg-black/10 border border-black/15 p-1"
+                >
+                  {[
+                    { label: "Front", deg: 0 },
+                    { label: "Side", deg: 90 },
+                    { label: "Back", deg: 180 },
+                  ].map((view) => {
+                    const active = Math.abs((Math.round(displayAngle) % 360) - view.deg) < 5;
+                    return (
+                      <button
+                        key={view.label}
+                        type="button"
+                        onClick={() => {
+                          smoothedProgressRef.current = view.deg / 360;
+                          targetProgressRef.current = view.deg / 360;
+                          setScrollProgressPct(Math.round((view.deg / 360) * 100));
+                          setDisplayAngle(view.deg);
+                        }}
+                        className={`min-h-[40px] px-4 rounded-full font-mono text-xs font-bold uppercase tracking-wider transition-colors ${
+                          active
+                            ? "bg-[#111111] text-white"
+                            : "text-[#262626] hover:bg-black/10"
+                        }`}
+                      >
+                        {view.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          )}
+
+            {/* Right Spacer so centered 3D Tee stays dead-center on desktop */}
+            <div className="hidden md:block md:col-start-3 md:row-start-1" aria-hidden="true" />
+          </div>
         </div>
       </div>
 

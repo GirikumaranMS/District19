@@ -6,8 +6,9 @@ import {
   Truck,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
-import { siteConfig, getInstagramDmLink, getWhatsAppLink } from "@/config/site";
+import { siteConfig, getWhatsAppLink } from "@/config/site";
 import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
+import { InstagramDmLink } from "@/components/ui/InstagramDmProvider";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { staggerDelay } from "@/lib/motion";
@@ -136,10 +137,7 @@ export function HowItWorks() {
                   <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-[3px] motion-reduce:transition-none" aria-hidden="true" />
                 </a>
 
-                <a
-                  href={getInstagramDmLink()}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <InstagramDmLink
                   aria-label={`DM ${siteConfig.social.instagramHandle} on Instagram, opens in a new tab`}
                   className="group w-full min-h-16 flex items-center gap-3 px-3.5 bg-[#151515] hover:bg-[#1d1d1d] border border-[#454545] hover:border-white/40 text-[#F5F5F5] font-sans rounded-[8px] transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111111]"
                 >
@@ -153,7 +151,7 @@ export function HowItWorks() {
                     <span className="block text-xs text-neutral-400 leading-4">See our latest work</span>
                   </span>
                   <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-[3px] motion-reduce:transition-none" aria-hidden="true" />
-                </a>
+                </InstagramDmLink>
               </div>
             </article>
           </Reveal>

@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import siteConfig, { getInstagramDmLink } from "@/config/site";
+import siteConfig from "@/config/site";
 import { useCart } from "@/lib/store/cart-context";
 import { useAuth } from "@/lib/store/auth-context";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
+import { InstagramDmLink } from "@/components/ui/InstagramDmProvider";
 
 export function WhatsAppWidget() {
   const { isOpen: isCartOpen } = useCart();
@@ -64,7 +65,6 @@ export function WhatsAppWidget() {
   if (!isEnabled || isCartOpen || isAuthModalOpen) return null;
 
   const waHref = siteConfig.contact.whatsappLink;
-  const igDmHref = getInstagramDmLink();
   const shouldHide = !isVisibleOnScroll;
 
   return (
@@ -75,16 +75,13 @@ export function WhatsAppWidget() {
         shouldHide ? "translate-y-4 opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
       }`}
     >
-      <a
-        href={igDmHref}
-        target="_blank"
-        rel="noopener noreferrer"
+      <InstagramDmLink
         aria-label="DM us on Instagram"
         title="DM us on Instagram"
         className="w-[52px] h-[52px] md:w-14 md:h-14 rounded-full bg-gradient-to-br from-[#F9CE34] via-[#EE2A7B] to-[#6228D7] text-white shadow-lg shadow-black/50 inline-flex items-center justify-center transition-transform duration-200 ease-out hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A]"
       >
         <InstagramGlyph className="w-6 h-6" />
-      </a>
+      </InstagramDmLink>
       <a
         href={waHref}
         target="_blank"

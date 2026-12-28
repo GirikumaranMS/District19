@@ -23,9 +23,10 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useCart } from "@/lib/store/cart-context";
-import { siteConfig, getInstagramDmLink, getWhatsAppLink } from "@/config/site";
+import { siteConfig, getWhatsAppLink } from "@/config/site";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
+import { InstagramDmLink } from "@/components/ui/InstagramDmProvider";
 import { Button } from "@/components/ui/Button";
 import DesignOverlay from "@/components/customize/DesignOverlay";
 import type { GarmentMockupHandle } from "@/components/customize/GarmentMockup";
@@ -1353,16 +1354,13 @@ export default function CustomizeStudioPage() {
             >
               CHAT ON WHATSAPP
             </a>
-            <a
-              href={getInstagramDmLink()}
-              target="_blank"
-              rel="noopener noreferrer"
+            <InstagramDmLink
               aria-label="DM District19 on Instagram, opens in a new tab"
               className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-[#1a1a1a] border border-white/25 hover:border-amber-400 text-white font-bold text-xs uppercase rounded-full transition-colors"
             >
               <InstagramGlyph className="w-3.5 h-3.5" />
               DM ON INSTAGRAM
-            </a>
+            </InstagramDmLink>
             <button
               type="button"
               onClick={() => {
@@ -2095,9 +2093,9 @@ export default function CustomizeStudioPage() {
                     Message us on WhatsApp
                   </a>{" "}
                   or{" "}
-                  <a href={getInstagramDmLink()} target="_blank" rel="noopener noreferrer" className="underline font-semibold">
+                  <InstagramDmLink className="underline font-semibold">
                     DM us on Instagram
-                  </a>
+                  </InstagramDmLink>
                   .
                 </p>
               </div>
@@ -2290,16 +2288,13 @@ export default function CustomizeStudioPage() {
                   <WhatsAppIcon variant="solid" size={16} className="text-emerald-600" />
                   <span>SUBMIT PROOF VIA WHATSAPP</span>
                 </a>
-                <a
-                  href={getInstagramDmLink()}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <InstagramDmLink
                   aria-label="DM District19 on Instagram, opens in a new tab"
                   className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors"
                 >
                   <InstagramGlyph className="w-4 h-4 text-neutral-900" />
                   <span>DM ON INSTAGRAM</span>
-                </a>
+                </InstagramDmLink>
                 {quantity >= 20 && (
                   <p className="text-[11px] text-neutral-500 text-center">
                     Ordering 20+ pieces? Message us on WhatsApp for bulk pricing.

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
-import siteConfig, { getInstagramDmLink, getWhatsAppUrl } from "@/config/site";
+import siteConfig, { getInstagramDmLink, getWhatsAppUrl, INSTAGRAM_DM_MESSAGE } from "@/config/site";
 import {
   signToken,
   verifyToken,
@@ -53,6 +53,9 @@ describe("Phase 1: Foundation & Site Configuration", () => {
     expect(siteConfig.social.instagramHandle).toBe("@district19_official_2");
     expect(siteConfig.social.instagramDm).toBe("https://ig.me/m/district19_official_2");
     expect(getInstagramDmLink()).toBe("https://ig.me/m/district19_official_2");
+    expect(INSTAGRAM_DM_MESSAGE).toBe(
+      "I'm interested in your T-shirts and have an enquiry regarding an order. Could you please help me?"
+    );
 
     expect(siteConfig.shipping.minDays).toBe(7);
     expect(siteConfig.shipping.maxDays).toBe(10);

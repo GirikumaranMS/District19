@@ -199,6 +199,9 @@ export function getWhatsAppLink(message?: string, phoneOverride?: string): strin
   return `https://wa.me/${digits}?text=${encoded}`;
 }
 
+export const INSTAGRAM_DM_MESSAGE =
+  "I'm interested in your T-shirts and have an enquiry regarding an order. Could you please help me?";
+
 export const getWhatsAppUrl = getWhatsAppLink;
 
 /**

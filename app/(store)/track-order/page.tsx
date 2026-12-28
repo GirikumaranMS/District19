@@ -3,9 +3,10 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Package, Search, Truck, CheckCircle2, ArrowRight, ShieldCheck } from "lucide-react";
-import siteConfig, { getInstagramDmLink, getWhatsAppLink } from "@/config/site";
+import siteConfig, { getWhatsAppLink } from "@/config/site";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
+import { InstagramDmLink } from "@/components/ui/InstagramDmProvider";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
@@ -210,15 +211,12 @@ export default function TrackOrderPage() {
                 <WhatsAppIcon variant="outline" size={16} />
                 <span>WhatsApp Support ({siteConfig.contact.phoneFormatted})</span>
               </a>
-              <a
-                href={getInstagramDmLink()}
-                target="_blank"
-                rel="noopener noreferrer"
+              <InstagramDmLink
                 className="inline-flex items-center gap-2 text-neutral-300 hover:text-amber-400 font-mono"
               >
                 <InstagramGlyph className="w-4 h-4" />
                 <span>DM on Instagram</span>
-              </a>
+              </InstagramDmLink>
             </div>
             <Link
               href="/account/orders"

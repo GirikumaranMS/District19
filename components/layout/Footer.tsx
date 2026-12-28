@@ -10,10 +10,11 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
-import siteConfig, { getInstagramDmLink, getWhatsAppLink } from "@/config/site";
+import siteConfig, { getWhatsAppLink } from "@/config/site";
 import { FOOTER_COLUMNS } from "@/config/navigation";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { FacebookGlyph, InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
+import { InstagramDmLink } from "@/components/ui/InstagramDmProvider";
 
 const PAYMENT_ASSET_META: Record<
   "gpay" | "paytm" | "phonepe" | "upi" | "visa" | "mastercard" | "rupay",
@@ -226,16 +227,13 @@ export function Footer() {
                 </li>
 
                 <li>
-                  <a
-                    href={getInstagramDmLink()}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <InstagramDmLink
                     aria-label={`DM ${siteConfig.name} on Instagram, opens in a new tab`}
                     className="min-h-[44px] inline-flex items-center gap-2.5 text-sm text-[#F5F5F5] hover:text-amber-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-[4px]"
                   >
                     <InstagramGlyph className="w-5 h-5 shrink-0" />
                     <span>DM on Instagram</span>
-                  </a>
+                  </InstagramDmLink>
                 </li>
 
                 {siteConfig.social.facebook && (

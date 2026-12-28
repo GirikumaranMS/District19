@@ -4,9 +4,10 @@ import React, { useState } from "react";
 import { Mail, MapPin, Check, Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import siteConfig, { getInstagramDmLink, getWhatsAppLink } from "@/config/site";
+import siteConfig, { getWhatsAppLink } from "@/config/site";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
+import { InstagramDmLink } from "@/components/ui/InstagramDmProvider";
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -175,26 +176,20 @@ export default function ContactPage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <a
-                  href={getInstagramDmLink()}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <InstagramDmLink
                   aria-label="DM District19 on Instagram, opens in a new tab"
                   className="text-pink-400 hover:text-pink-300 mt-0.5 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
                 >
                   <InstagramGlyph className="w-4 h-4" />
-                </a>
+                </InstagramDmLink>
                 <div>
                   <span className="text-neutral-500 block">Instagram Direct:</span>
-                  <a
-                    href={getInstagramDmLink()}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <InstagramDmLink
                     aria-label="DM District19 on Instagram, opens in a new tab"
                     className="min-h-[44px] inline-flex items-center text-white hover:text-amber-400 hover:underline font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
                   >
                     DM {siteConfig.social.instagramHandle}
-                  </a>
+                  </InstagramDmLink>
                 </div>
               </div>
 
@@ -231,16 +226,13 @@ export default function ContactPage() {
                 <WhatsAppIcon variant="solid" size={16} />
                 <span>Chat on WhatsApp</span>
               </a>
-              <a
-                href={getInstagramDmLink()}
-                target="_blank"
-                rel="noopener noreferrer"
+              <InstagramDmLink
                 aria-label="DM District19 on Instagram, opens in a new tab"
                 className="min-h-[44px] inline-flex items-center gap-2 text-xs font-bold text-white bg-[#1a1a1a] hover:bg-[#242424] border border-white/20 hover:border-amber-400 px-3.5 py-2 uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               >
                 <InstagramGlyph className="w-4 h-4" />
                 <span>DM on Instagram</span>
-              </a>
+              </InstagramDmLink>
             </div>
           </div>
         </div>

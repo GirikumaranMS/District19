@@ -4,6 +4,7 @@ import siteConfig from "@/config/site";
 import { AuthProvider } from "@/lib/store/auth-context";
 import { CartProvider } from "@/lib/store/cart-context";
 import { WishlistProvider } from "@/lib/store/wishlist-context";
+import { InstagramDmProvider } from "@/components/ui/InstagramDmProvider";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -58,7 +59,9 @@ export default function RootLayout({
       <body className="min-h-screen bg-[#0A0A0A] text-white antialiased selection:bg-white selection:text-black">
         <AuthProvider>
           <CartProvider>
-            <WishlistProvider>{children}</WishlistProvider>
+            <WishlistProvider>
+              <InstagramDmProvider>{children}</InstagramDmProvider>
+            </WishlistProvider>
           </CartProvider>
         </AuthProvider>
       </body>
