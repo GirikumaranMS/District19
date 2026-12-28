@@ -69,3 +69,7 @@ Live OpenAPI 3.1 JSON schema is served at `GET /api/v1/docs.json`.
 - `GET /api/v1/shipments`, `GET /api/v1/shipments/order/:orderId` — Order fulfillment tracking.
 - `POST /api/v1/shipments`, `PATCH /api/v1/shipments/:shipmentId/status` *(Admin / Order Staff)* — Creates MANUAL or SHIPROCKET dispatches and marks delivered orders.
 - `GET /api/v1/reports/dashboard`, `GET /api/v1/reports/customers`, `GET /api/v1/reports/audit-logs` — Live revenue KPIs, customer order spend, and admin audit history.
+
+### Notifications (`/api/v1/notifications`)
+- `GET /api/v1/notifications` *(Auth)* — Lists recent notifications belonging to the authenticated user.
+- `PATCH /api/v1/notifications/:id/read` *(Auth)* — Marks a user-owned notification as read.

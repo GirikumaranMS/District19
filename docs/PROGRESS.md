@@ -154,3 +154,19 @@ The following operational values have been centralized in `/config/site.ts` as e
 - [ ] Complete documentation: `README.md`, `docs/admin-guide.md`, `docs/image-prompts.md`, `docs/ASSET-LICENSES.md`, `docs/seo-launch-checklist.md`
 - **Files**: `app/sitemap.ts`, `app/robots.ts`, `app/llms.txt/route.ts`, `app/llms-full.txt/route.ts`, `docs/*`
 - **Acceptance Test**: Lighthouse mobile score >= 90 on Home, Shop, Product, Customize; schema passes Google Rich Results test; full Playwright test suite passes.
+
+
+---
+
+## Full-Stack Modular Monolith Architecture (React + Express + Supabase PostgreSQL)
+
+All 13 implementation phases of the modular monolith (`client/`, `server/`, `database/`) have been completed and verified:
+
+| Phase | Deliverables | Status |
+|---|---|---|
+| **Phase 1–2** | `client/`, `server/`, `database/migrations/001`–`006`, `seed.sql`, `schema-and-rls.sql` | **Complete & Tested** |
+| **Phase 3–5** | Supabase Auth & RBAC API, Storefront (`HomePage`, `ShopPage`, `ProductDetailPage`, Account), Catalog API | **Complete & Tested** |
+| **Phase 6** | Fabric.js v6 Design Studio (`client/src/editor/*`), SVG/Sharp sanitization & versioned Design API | **Complete & Tested** |
+| **Phase 7–8** | Authoritative INR pricing, Coupons, Stock-locked Orders (`d19_reserve_order_stock`), Razorpay HMAC verify & idempotent webhooks (`d19_confirm_paid_order`) | **Complete & Tested** |
+| **Phase 9–10** | Blank & Material inventory ledgers, Production Queue state machine, Shiprocket/Manual dispatch adapter, `/admin/*` Operations SPA | **Complete & Tested** |
+| **Phase 11–13** | Transactional Email service, Notification API, SEO meta tags, `render.yaml`, `client/vercel.json`, `.github/workflows/ci-v2.yml`, `docs/TESTING.md`, `docs/DEPLOYMENT.md` | **Complete & Tested** |

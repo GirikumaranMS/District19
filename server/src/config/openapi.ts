@@ -140,6 +140,12 @@ export function getOpenApiSpec(baseUrl = "/api/v1") {
       "/reports/customers": {
         get: { summary: "Customer accounts & order spend overview" },
       },
+      "/notifications": {
+        get: { summary: "List authenticated user's notifications" },
+      },
+      "/notifications/{id}/read": {
+        patch: { summary: "Mark a notification as read" },
+      },
     },
   };
 }

@@ -40,6 +40,7 @@ import {
   buildShipmentsRouter,
 } from "./modules/shipments/shipments.routes.js";
 import { buildReportsRouter } from "./modules/reports/reports.routes.js";
+import { buildNotificationsRouter } from "./modules/notifications/notifications.routes.js";
 import { sendSuccess } from "./utils/api-response.js";
 
 export interface AppDependencies {
@@ -130,6 +131,7 @@ export function createApp(deps: AppDependencies = {}) {
   v1.use("/production", buildProductionRouter(productionService, authMiddleware));
   v1.use("/shipments", buildShipmentsRouter(shipmentService, authMiddleware));
   v1.use("/reports", buildReportsRouter(authMiddleware));
+  v1.use("/notifications", buildNotificationsRouter(authMiddleware));
 
   app.use("/api/v1", v1);
 
