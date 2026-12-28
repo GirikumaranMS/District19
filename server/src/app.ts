@@ -13,24 +13,38 @@ import { AuthService } from "./modules/auth/auth.service.js";
 import { SupabaseCatalogRepository } from "./modules/products/products.repository.js";
 import { buildCatalogRouters } from "./modules/products/products.routes.js";
 import { CatalogService } from "./modules/products/products.service.js";
+import { LiveRazorpayGateway } from "./integrations/razorpay/razorpay.client.js";
 import { SupabaseStorageProvider } from "./integrations/storage/storage.service.js";
 import { SupabaseDesignRepository } from "./modules/designs/designs.repository.js";
 import { buildDesignsRouter } from "./modules/designs/designs.routes.js";
 import { DesignService } from "./modules/designs/designs.service.js";
+import { SupabaseOrderRepository } from "./modules/orders/orders.repository.js";
+import { buildOrderRouters } from "./modules/orders/orders.routes.js";
+import { OrderService } from "./modules/orders/orders.service.js";
+import { SupabasePaymentRepository } from "./modules/payments/payments.repository.js";
+import { buildPaymentsRouter } from "./modules/payments/payments.routes.js";
+import { PaymentService } from "./modules/payments/payments.service.js";
 import { sendSuccess } from "./utils/api-response.js";
 
 export interface AppDependencies {
   authService?: AuthService;
   catalogService?: CatalogService;
   designService?: DesignService;
+  orderService?: OrderService;
+  paymentService?: PaymentService;
 }
 
 export function createApp(deps: AppDependencies = {}) {
   const authService = deps.authService ?? new AuthService(new SupabaseAuthRepository());
   const catalogService = deps.catalogService ?? new CatalogService(new SupabaseCatalogRepository());
+  const designRepo = new SupabaseDesignRepository();
   const designService =
-    deps.designService ??
-    new DesignService(new SupabaseDesignRepository(), new SupabaseStorageProvider());
+    deps.designService ?? new DesignService(designRepo, new SupabaseStorageProvider());
+  const orderRepo = new SupabaseOrderRepository();
+  const orderService = deps.orderService ?? new OrderService(orderRepo, designRepo);
+  const paymentService =
+    deps.paymentService ??
+    new PaymentService(new SupabasePaymentRepository(), orderRepo, new LiveRazorpayGateway());
   const authMiddleware = createAuthMiddleware(authService);
 
   const app = express();
@@ -76,11 +90,15 @@ export function createApp(deps: AppDependencies = {}) {
   });
 
   const catalogRouters = buildCatalogRouters(catalogService, authMiddleware);
+  const orderRouters = buildOrderRouters(orderService, authMiddleware);
   v1.use("/auth", buildAuthRouter(authService, authMiddleware));
   v1.use("/categories", catalogRouters.categoriesRouter);
   v1.use("/products", catalogRouters.productsRouter);
   v1.use("/variants", catalogRouters.variantsRouter);
   v1.use("/designs", buildDesignsRouter(designService, authMiddleware));
+  v1.use("/orders", orderRouters.ordersRouter);
+  v1.use("/coupons", orderRouters.couponsRouter);
+  v1.use("/payments", buildPaymentsRouter(paymentService, authMiddleware));
 
   app.use("/api/v1", v1);
 

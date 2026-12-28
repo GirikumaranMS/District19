@@ -83,6 +83,37 @@ export function getOpenApiSpec(baseUrl = "/api/v1") {
       "/designs/{designId}/export": {
         post: { summary: "Generate and store separate high-res transparent production print PNGs" },
       },
+      "/orders/quote": {
+        post: { summary: "Server-authoritative cart pricing quote + coupon evaluation" },
+      },
+      "/orders": {
+        get: { summary: "List customer orders (or all orders for staff)" },
+        post: { summary: "Create order and atomically reserve variant stock" },
+      },
+      "/orders/{orderId}": {
+        get: { summary: "Fetch order details and snapshots (owner or staff)" },
+      },
+      "/orders/{orderId}/cancel": {
+        post: { summary: "Cancel order and release reserved stock" },
+      },
+      "/orders/{orderId}/status": {
+        patch: { summary: "Update order status (Admin / Order Staff)" },
+      },
+      "/coupons/validate": {
+        post: { summary: "Validate discount coupon against subtotal" },
+      },
+      "/payments/create-order": {
+        post: { summary: "Initialize Razorpay order in INR paise" },
+      },
+      "/payments/verify": {
+        post: { summary: "Verify Razorpay checkout HMAC-SHA256 signature and confirm order" },
+      },
+      "/payments/webhook": {
+        post: { summary: "Idempotent Razorpay webhook listener with raw-body signature verification" },
+      },
+      "/payments/{orderId}/refund": {
+        post: { summary: "Process Razorpay refund (Admin / Order Staff)" },
+      },
     },
   };
 }

@@ -253,3 +253,155 @@ export const designsApi = {
   },
 };
 
+export interface QuoteSummaryDto {
+  items: Array<{
+    productId: string;
+    variantId: string;
+    productName: string;
+    slug: string;
+    sku: string;
+    colorName: string;
+    colorHex: string;
+    size: string;
+    itemType: "READY_MADE" | "CUSTOM";
+    quantity: number;
+    availableStock: number;
+    unitPriceInr: number;
+    lineTotalInr: number;
+    designId: string | null;
+    designVersionId: string | null;
+    customizationSurchargeInr: number;
+    imageUrl: string | null;
+  }>;
+  subtotalInr: number;
+  discountInr: number;
+  shippingInr: number;
+  taxInr: number;
+  totalInr: number;
+  couponCode: string | null;
+  couponMessage?: string | null;
+}
+
+export interface OrderDto {
+  id: string;
+  orderNumber: string;
+  userId: string | null;
+  status: string;
+  paymentStatus: string;
+  subtotalInr: number;
+  discountInr: number;
+  shippingInr: number;
+  taxInr: number;
+  totalInr: number;
+  couponCode: string | null;
+  shippingAddress: {
+    fullName: string;
+    phone: string;
+    addressLine1: string;
+    addressLine2?: string | null;
+    city: string;
+    state: string;
+    postalCode: string;
+    country: string;
+  };
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  items?: Array<{
+    id: string;
+    productId: string;
+    variantId: string;
+    designId: string | null;
+    designVersionId: string | null;
+    itemType: "READY_MADE" | "CUSTOM";
+    quantity: number;
+    unitPriceInr: number;
+    lineTotalInr: number;
+    productSnapshot: Record<string, unknown>;
+    designSnapshot: Record<string, unknown> | null;
+  }>;
+}
+
+export const ordersApi = {
+  quote(payload: {
+    items: Array<{
+      variantId: string;
+      quantity: number;
+      itemType: "READY_MADE" | "CUSTOM";
+      designId?: string;
+      designVersionId?: string;
+    }>;
+    couponCode?: string | null;
+  }) {
+    return apiRequest<{ quote: QuoteSummaryDto }>("/orders/quote", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  validateCoupon(code: string, subtotalInr: number) {
+    return apiRequest<{ valid: boolean; code: string; discountInr: number }>("/coupons/validate", {
+      method: "POST",
+      body: JSON.stringify({ code, subtotalInr }),
+    });
+  },
+  createOrder(payload: Record<string, unknown>) {
+    return apiRequest<{ order: OrderDto }>("/orders", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  listOrders(params: { scope?: "mine" | "all"; status?: string; page?: number; limit?: number } = {}) {
+    const sp = new URLSearchParams();
+    if (params.scope) sp.set("scope", params.scope);
+    if (params.status) sp.set("status", params.status);
+    if (params.page) sp.set("page", String(params.page));
+    if (params.limit) sp.set("limit", String(params.limit));
+    const qs = sp.toString();
+    return apiRequest<OrderDto[]>(`/orders${qs ? `?${qs}` : ""}`);
+  },
+  getOrder(orderId: string) {
+    return apiRequest<{ order: OrderDto }>(`/orders/${encodeURIComponent(orderId)}`);
+  },
+  cancelOrder(orderId: string, reason?: string) {
+    return apiRequest<{ order: OrderDto }>(`/orders/${encodeURIComponent(orderId)}/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    });
+  },
+};
+
+export const paymentsApi = {
+  createRazorpayOrder(orderId: string) {
+    return apiRequest<{
+      keyId: string;
+      orderId: string;
+      orderNumber: string;
+      razorpayOrderId: string;
+      amountPaise: number;
+      amountInr: number;
+      currency: string;
+    }>("/payments/create-order", {
+      method: "POST",
+      body: JSON.stringify({ orderId }),
+    });
+  },
+  verifyPayment(payload: {
+    orderId: string;
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+  }) {
+    return apiRequest<{
+      verified: boolean;
+      orderId: string;
+      orderNumber: string;
+      alreadyProcessed: boolean;
+      productionJobsCreated: number;
+    }>("/payments/verify", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+};
+
+

@@ -39,3 +39,18 @@ Live OpenAPI 3.1 JSON schema is served at `GET /api/v1/docs.json`.
 - `PATCH /api/v1/designs/:designId`, `DELETE /api/v1/designs/:designId` *(Auth, owner or admin)* — Updates metadata or deletes draft.
 - `POST /api/v1/designs/:designId/versions` *(Auth, owner or admin)* — Stores an immutable incremented Fabric.js design version (`schema_version`, `canvas_json`, `view_configs`, `asset_refs`, `dpi_warnings`).
 - `POST /api/v1/designs/:designId/export` *(Auth, owner or staff)* — Verifies print-ready PNG exports per surface and saves separate high-resolution transparent files in `production-exports`.
+
+### Cart Pricing, Coupons & Orders (`/api/v1/orders`, `/api/v1/coupons`)
+- `POST /api/v1/orders/quote` — Authoritative server-side INR quote (`subtotalInr`, `discountInr`, `shippingInr`, `taxInr`, `totalInr`) verifying live stock and coupons.
+- `POST /api/v1/coupons/validate` — Evaluates coupon rules without consuming a redemption.
+- `GET / POST /api/v1/coupons` *(Admin / Order Staff)* — Manage promo codes.
+- `POST /api/v1/orders` *(Auth)* — Creates order & immutable snapshots and invokes `d19_reserve_order_stock`.
+- `GET /api/v1/orders`, `GET /api/v1/orders/:orderId` *(Auth)* — Customer sees own orders; staff can pass `scope=all`.
+- `POST /api/v1/orders/:orderId/cancel` *(Auth)* — Cancels eligible order and releases reserved inventory.
+- `PATCH /api/v1/orders/:orderId/status` *(Admin / Order Staff)* — Updates status with audit logging.
+
+### Razorpay Payments & Webhooks (`/api/v1/payments`)
+- `POST /api/v1/payments/create-order` *(Auth)* — Creates Razorpay order in INR paise for payable balance.
+- `POST /api/v1/payments/verify` *(Auth)* — Constant-time HMAC-SHA256 verification triggering idempotent `d19_confirm_paid_order`.
+- `POST /api/v1/payments/webhook` *(Public HMAC-verified)* — Verifies `x-razorpay-signature` over raw payload bytes and deduplicates `x-razorpay-event-id` via `payment_webhook_events`.
+- `POST /api/v1/payments/:orderId/refund` *(Admin / Order Staff)* — Executes Razorpay refund and audits refund details.

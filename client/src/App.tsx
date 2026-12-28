@@ -10,12 +10,15 @@ import {
 } from "@/pages/AccountPages";
 import { ContactPage, InfoPage } from "@/pages/InfoPages";
 import { ModuleRoutePlaceholder } from "@/pages/NotFoundPage";
+import { OrderDetailPage, OrderHistoryPage } from "@/pages/OrdersPage";
 
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const ShopPage = lazy(() => import("@/pages/ShopPage"));
 const ProductDetailPage = lazy(() => import("@/pages/ProductDetailPage"));
 const DesignStudioPage = lazy(() => import("@/pages/DesignStudioPage"));
 const SavedDesignsPage = lazy(() => import("@/pages/SavedDesignsPage"));
+const CartPage = lazy(() => import("@/pages/CartPage"));
+const CheckoutPage = lazy(() => import("@/pages/CheckoutPage"));
 
 export function App() {
   return (
@@ -28,16 +31,16 @@ export function App() {
             <Route path="/collections/:slug" element={<ShopPage />} />
             <Route path="/product/:slug" element={<ProductDetailPage />} />
             <Route path="/design/:productId" element={<DesignStudioPage />} />
-            <Route path="/cart" element={<ModuleRoutePlaceholder title="Shopping Bag" phase="Phase 7" />} />
-            <Route path="/checkout" element={<ModuleRoutePlaceholder title="Razorpay Checkout" phase="Phase 7–8" />} />
+            <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/account" element={<AccountOverviewPage />} />
             <Route path="/account/profile" element={<ProfilePage />} />
             <Route path="/account/addresses" element={<AddressesPage />} />
-            <Route path="/account/orders" element={<ModuleRoutePlaceholder title="Order History" phase="Phase 7–8" />} />
-            <Route path="/account/orders/:orderId" element={<ModuleRoutePlaceholder title="Order Details" phase="Phase 7–8" />} />
+            <Route path="/account/orders" element={<OrderHistoryPage />} />
+            <Route path="/account/orders/:orderId" element={<OrderDetailPage />} />
             <Route path="/account/designs" element={<SavedDesignsPage />} />
             <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/contact" element={<ContactPage />} />
