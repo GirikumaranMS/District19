@@ -48,6 +48,23 @@ export function getOpenApiSpec(baseUrl = "/api/v1") {
       "/auth/users/{userId}/role": {
         patch: { summary: "Admin-only role assignment (customer, admin, production_staff, order_staff)" },
       },
+      "/categories": {
+        get: { summary: "List active categories" },
+        post: { summary: "Create category (Admin)" },
+      },
+      "/products": {
+        get: { summary: "Paginated catalog listing with category, size, color, price, search & sort filters" },
+        post: { summary: "Create product (Admin)" },
+      },
+      "/products/{slugOrId}": {
+        get: { summary: "Get product detail, variants, images & related products" },
+      },
+      "/products/{id}/variants": {
+        post: { summary: "Add variant and opening stock (Admin)" },
+      },
+      "/variants/{variantId}": {
+        patch: { summary: "Update variant attributes or price override (Admin)" },
+      },
     },
   };
 }

@@ -21,3 +21,11 @@ Live OpenAPI 3.1 JSON schema is served at `GET /api/v1/docs.json`.
 - `PATCH /api/v1/auth/me` *(Auth)* — Updates `fullName`, `phone`, `avatarUrl`.
 - `GET / POST / PATCH /:id / DELETE /:id /api/v1/auth/addresses` *(Auth)* — Customer-owned address book.
 - `PATCH /api/v1/auth/users/:userId/role` *(Admin only)* — Role assignment with audit log.
+
+### Catalog & Variants (`/api/v1/categories`, `/api/v1/products`, `/api/v1/variants`)
+- `GET /api/v1/categories` — Lists active categories.
+- `POST /api/v1/categories` *(Admin only)* — Creates a new category.
+- `GET /api/v1/products` — Paginated catalog (`page`, `limit`, `search`, `category`, `collection`, `productType`, `size`, `color`, `minPrice`, `maxPrice`, `sort`, `featured`, `isNew`, `bestSeller`). Public requests see only `isPublished = true`.
+- `GET /api/v1/products/:slugOrId` — Full product details, variants with live `stockAvailable`, images, and related products.
+- `POST /api/v1/products`, `PATCH /api/v1/products/:id`, `PATCH /api/v1/products/:id/publish`, `DELETE /api/v1/products/:id` *(Admin only)*.
+- `POST /api/v1/products/:id/variants`, `PATCH /api/v1/variants/:variantId` *(Admin only)*.

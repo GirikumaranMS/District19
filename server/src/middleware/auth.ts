@@ -48,5 +48,17 @@ export function createAuthMiddleware(authService: AuthService) {
     };
   };
 
-  return { requireAuth, requireRole };
+  const optionalAuth = async (req: AuthenticatedRequest, _res: Response, next: NextFunction) => {
+    const token = extractBearerToken(req);
+    if (token) {
+      try {
+        req.user = await authService.authenticateToken(token);
+      } catch {
+        req.user = undefined;
+      }
+    }
+    next();
+  };
+
+  return { requireAuth, requireRole, optionalAuth };
 }

@@ -10,14 +10,19 @@ import { apiRateLimiter, buildCorsMiddleware, securityHelmet } from "./middlewar
 import { SupabaseAuthRepository } from "./modules/auth/auth.repository.js";
 import { buildAuthRouter } from "./modules/auth/auth.routes.js";
 import { AuthService } from "./modules/auth/auth.service.js";
+import { SupabaseCatalogRepository } from "./modules/products/products.repository.js";
+import { buildCatalogRouters } from "./modules/products/products.routes.js";
+import { CatalogService } from "./modules/products/products.service.js";
 import { sendSuccess } from "./utils/api-response.js";
 
 export interface AppDependencies {
   authService?: AuthService;
+  catalogService?: CatalogService;
 }
 
 export function createApp(deps: AppDependencies = {}) {
   const authService = deps.authService ?? new AuthService(new SupabaseAuthRepository());
+  const catalogService = deps.catalogService ?? new CatalogService(new SupabaseCatalogRepository());
   const authMiddleware = createAuthMiddleware(authService);
 
   const app = express();
@@ -62,7 +67,11 @@ export function createApp(deps: AppDependencies = {}) {
     return res.status(200).json(getOpenApiSpec("/api/v1"));
   });
 
+  const catalogRouters = buildCatalogRouters(catalogService, authMiddleware);
   v1.use("/auth", buildAuthRouter(authService, authMiddleware));
+  v1.use("/categories", catalogRouters.categoriesRouter);
+  v1.use("/products", catalogRouters.productsRouter);
+  v1.use("/variants", catalogRouters.variantsRouter);
 
   app.use("/api/v1", v1);
 
