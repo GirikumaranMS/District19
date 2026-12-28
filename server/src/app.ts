@@ -1,21 +1,32 @@
 import express from "express";
-import { pinoHttp } from "pino-http";
+import pinoHttp from "pino-http"; // checked next line
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { getOpenApiSpec } from "./config/openapi.js";
 import { isSupabaseConfigured } from "./config/supabase.js";
+import { createAuthMiddleware } from "./middleware/auth.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { apiRateLimiter, buildCorsMiddleware, securityHelmet } from "./middleware/security.js";
+import { SupabaseAuthRepository } from "./modules/auth/auth.repository.js";
+import { buildAuthRouter } from "./modules/auth/auth.routes.js";
+import { AuthService } from "./modules/auth/auth.service.js";
 import { sendSuccess } from "./utils/api-response.js";
 
-export function createApp() {
+export interface AppDependencies {
+  authService?: AuthService;
+}
+
+export function createApp(deps: AppDependencies = {}) {
+  const authService = deps.authService ?? new AuthService(new SupabaseAuthRepository());
+  const authMiddleware = createAuthMiddleware(authService);
+
   const app = express();
 
   app.disable("x-powered-by");
   app.use(securityHelmet);
   app.use(buildCorsMiddleware());
   app.use(
-    pinoHttp({
+    (pinoHttp as unknown as (opts: unknown) => express.RequestHandler)({
       logger,
       autoLogging: env.NODE_ENV !== "test",
     })
@@ -50,6 +61,8 @@ export function createApp() {
   v1.get("/docs.json", (_req, res) => {
     return res.status(200).json(getOpenApiSpec("/api/v1"));
   });
+
+  v1.use("/auth", buildAuthRouter(authService, authMiddleware));
 
   app.use("/api/v1", v1);
 

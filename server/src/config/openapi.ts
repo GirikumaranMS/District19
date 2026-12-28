@@ -29,6 +29,25 @@ export function getOpenApiSpec(baseUrl = "/api/v1") {
           },
         },
       },
+      "/auth/register": { post: { summary: "Register a new customer account" } },
+      "/auth/login": { post: { summary: "Authenticate customer or staff via Supabase Auth" } },
+      "/auth/logout": { post: { summary: "Sign out current session" } },
+      "/auth/forgot-password": { post: { summary: "Send password reset email" } },
+      "/auth/me": {
+        get: { summary: "Fetch current authenticated user profile" },
+        patch: { summary: "Update allowed profile fields (fullName, phone, avatarUrl)" },
+      },
+      "/auth/addresses": {
+        get: { summary: "List authenticated user's addresses" },
+        post: { summary: "Create new address" },
+      },
+      "/auth/addresses/{addressId}": {
+        patch: { summary: "Update own address" },
+        delete: { summary: "Delete own address" },
+      },
+      "/auth/users/{userId}/role": {
+        patch: { summary: "Admin-only role assignment (customer, admin, production_staff, order_staff)" },
+      },
     },
   };
 }

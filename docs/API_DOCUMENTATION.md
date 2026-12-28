@@ -1,0 +1,23 @@
+# DISTRICT19 — REST API Documentation (`/api/v1`)
+
+Live OpenAPI 3.1 JSON schema is served at `GET /api/v1/docs.json`.
+
+## Core Envelope
+- Success: `{ "success": true, "data": ..., "meta?": ... }`
+- Error: `{ "success": false, "error": { "code": "...", "message": "...", "details?": ... } }`
+
+## Implemented Endpoints
+
+### System
+- `GET /api/v1/health` — Service readiness, environment, and integration status.
+- `GET /api/v1/docs.json` — OpenAPI 3.1 document.
+
+### Auth & Account (`/api/v1/auth`)
+- `POST /api/v1/auth/register` — Registers a customer (`role` locked to `customer`).
+- `POST /api/v1/auth/login` — Email/password login returning Supabase session + profile.
+- `POST /api/v1/auth/logout` — Signs out current session.
+- `POST /api/v1/auth/forgot-password` — Sends reset email safely.
+- `GET /api/v1/auth/me` *(Auth)* — Returns verified profile & role.
+- `PATCH /api/v1/auth/me` *(Auth)* — Updates `fullName`, `phone`, `avatarUrl`.
+- `GET / POST / PATCH /:id / DELETE /:id /api/v1/auth/addresses` *(Auth)* — Customer-owned address book.
+- `PATCH /api/v1/auth/users/:userId/role` *(Admin only)* — Role assignment with audit log.
