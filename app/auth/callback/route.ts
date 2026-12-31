@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sanitizeReturnUrl } from "@/lib/auth/safe-redirect";
+import { getAppBaseUrl } from "@/lib/auth/oauth";
 import { createSupabaseServerClient, isStaffRole, syncSupabaseUserToPrisma } from "@/lib/auth/supabase";
 import { attachSessionCookie, createAuthenticatedSession } from "@/lib/auth/session-server";
 import { createAuditLog } from "@/lib/audit/logger";
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
   const code = url.searchParams.get("code");
   const errorParam = url.searchParams.get("error");
   const nextPath = sanitizeReturnUrl(url.searchParams.get("next") || url.searchParams.get("redirect"), "/account");
-  const baseUrl = url.origin;
+  const baseUrl = getAppBaseUrl(req);
 
   if (errorParam) {
     return NextResponse.redirect(

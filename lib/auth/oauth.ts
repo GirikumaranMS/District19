@@ -113,22 +113,27 @@ export function sanitizeReturnUrl(rawUrl: string | null | undefined, fallback = 
 }
 
 export function getAppBaseUrl(req?: Request): string {
-  if (process.env.AUTH_REDIRECT_URL) {
-    return process.env.AUTH_REDIRECT_URL.replace(/\/$/, "");
-  }
   if (req) {
     const url = new URL(req.url);
-    const forwardedHost = req.headers.get("x-forwarded-host");
-    const forwardedProto = req.headers.get("x-forwarded-proto") || url.protocol.replace(":", "");
-    if (forwardedHost) {
-      return `${forwardedProto}://${forwardedHost}`.replace(/\/$/, "");
+    const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+    const hostHeader = req.headers.get("host")?.split(",")[0]?.trim();
+    const resolvedHost = forwardedHost || hostHeader;
+    const forwardedProto =
+      req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
+      url.protocol.replace(":", "") ||
+      "https";
+
+    if (resolvedHost && !resolvedHost.startsWith("0.0.0.0")) {
+      return `${forwardedProto}://${resolvedHost}`.replace(/\/$/, "");
     }
     return url.origin.replace(/\/$/, "");
   }
-  return (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "http://localhost:3000").replace(
-    /\/$/,
-    ""
-  );
+  return (
+    process.env.AUTH_REDIRECT_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXTAUTH_URL ||
+    "http://localhost:3000"
+  ).replace(/\/$/, "");
 }
 
 export function generatePkcePair(): { codeVerifier: string; codeChallenge: string } {

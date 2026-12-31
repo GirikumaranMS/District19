@@ -27,6 +27,7 @@ vi.mock("@supabase/ssr", () => ({
 
 import { GET as authCallbackGet } from "@/app/auth/callback/route";
 import { isSupabaseAuthConfigured, isStaffRole } from "@/lib/auth/supabase";
+import { getAppBaseUrl } from "@/lib/auth/oauth";
 
 describe("Supabase Auth & Google OAuth Callback Flow", () => {
   const uniqueSuffix = Date.now();
@@ -119,6 +120,23 @@ describe("Supabase Auth & Google OAuth Callback Flow", () => {
     expect(isStaffRole("SUPER_ADMIN")).toBe(true);
     expect(isStaffRole("ADMIN")).toBe(true);
     expect(isStaffRole("CUSTOMER")).toBe(false);
+  });
+
+  it("prefers the active request host over a stale AUTH_REDIRECT_URL for OAuth redirects", () => {
+    const prevRedirectUrl = process.env.AUTH_REDIRECT_URL;
+    process.env.AUTH_REDIRECT_URL = "https://district19.vercel.app";
+    try {
+      const req = new Request("http://127.0.0.1:3000/api/auth/oauth/google", {
+        headers: {
+          "x-forwarded-host": "district19-git-main.vercel.app",
+          "x-forwarded-proto": "https",
+        },
+      });
+      expect(getAppBaseUrl(req)).toBe("https://district19-git-main.vercel.app");
+    } finally {
+      if (prevRedirectUrl === undefined) delete process.env.AUTH_REDIRECT_URL;
+      else process.env.AUTH_REDIRECT_URL = prevRedirectUrl;
+    }
   });
 
   it("redirects safely when OAuth returns an error query param", async () => {
