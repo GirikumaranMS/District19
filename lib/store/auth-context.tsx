@@ -17,6 +17,10 @@ import {
   saveReturnUrl,
   type PendingIntent,
 } from "@/lib/store/intent-storage";
+import {
+  createSupabaseBrowserClient,
+  isSupabaseBrowserConfigured,
+} from "@/lib/auth/supabase-browser";
 
 const LazyAuthModal = dynamic(
   () => import("@/components/auth/AuthModal").then((m) => m.AuthModal),
@@ -76,7 +80,10 @@ interface AuthContextType {
   }>;
   refreshUser: () => Promise<void>;
   refreshPolicy: () => Promise<void>;
-  startOAuthLogin: (provider: "google" | "facebook", returnUrl?: string) => void;
+  startOAuthLogin: (
+    provider: "google" | "facebook",
+    returnUrl?: string
+  ) => Promise<{ success: boolean; message?: string }>;
   register: (
     name: string,
     email: string,
@@ -317,14 +324,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const startOAuthLogin = (provider: "google" | "facebook", returnUrl?: string) => {
-    if (typeof window === "undefined") return;
+  const startOAuthLogin = async (
+    provider: "google" | "facebook",
+    returnUrl?: string
+  ): Promise<{ success: boolean; message?: string }> => {
+    if (typeof window === "undefined") {
+      return { success: false, message: "Browser environment required." };
+    }
     const rawTarget = returnUrl || `${window.location.pathname}${window.location.search}`;
     const safeTarget =
       rawTarget.startsWith("/") && !rawTarget.startsWith("//") && !rawTarget.startsWith("/\\")
         ? rawTarget
         : "/account";
+
+    if (isSupabaseBrowserConfigured()) {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeTarget)}`,
+          ...(provider === "google"
+            ? { queryParams: { access_type: "offline", prompt: "select_account" } }
+            : {}),
+        },
+      });
+      if (!error) {
+        return { success: true };
+      }
+      console.error(`Supabase ${provider} OAuth error:`, error.message);
+      const label = provider === "google" ? "Google" : "Facebook";
+      const message = `Could not launch ${label} sign-in: ${error.message}`;
+      setToastMessage(message);
+      return { success: false, message };
+    }
+
     window.location.assign(`/api/auth/oauth/${provider}?redirect=${encodeURIComponent(safeTarget)}`);
+    return { success: true };
   };
 
   const logout = async (redirectTo: string = "/") => {
@@ -333,6 +368,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ? redirectTo
         : "/";
     try {
+      if (isSupabaseBrowserConfigured()) {
+        const supabase = createSupabaseBrowserClient();
+        await supabase.auth.signOut().catch(() => {});
+      }
       await fetch("/api/auth/logout", {
         method: "POST",
         headers: { "x-district19-client": "web" },

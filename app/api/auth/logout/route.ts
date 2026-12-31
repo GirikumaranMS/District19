@@ -4,6 +4,7 @@ import prisma from "@/lib/db/prisma";
 import { revokeAllUserSessions, revokeSessionByJti } from "@/lib/auth/session-server";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
+import { createSupabaseServerClient } from "@/lib/auth/supabase";
 
 export async function POST(req: Request) {
   const csrf = validateCsrf(req);
@@ -46,6 +47,11 @@ export async function POST(req: Request) {
         console.error("Error invalidating user session in logout:", err);
       }
     }
+  }
+
+  const supabase = createSupabaseServerClient();
+  if (supabase) {
+    await supabase.auth.signOut().catch(() => {});
   }
 
   const response = NextResponse.json({

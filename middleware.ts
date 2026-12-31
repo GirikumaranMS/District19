@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextFetchEvent, NextRequest } from "next/server";
-import { clerkMiddleware } from "@clerk/nextjs/server";
+import { createServerClient } from "@supabase/ssr";
 
 const ADMIN_ROLES = new Set(["SUPER_ADMIN", "MANAGER", "STAFF"]);
 
@@ -108,7 +108,7 @@ function forbiddenHtmlResponse() {
   });
 }
 
-async function runCoreMiddleware(request: NextRequest, clerkUserId?: string | null) {
+async function runCoreMiddleware(request: NextRequest) {
   const url = request.nextUrl.clone();
   const rawHost =
     request.headers.get("x-forwarded-host") ||
@@ -160,12 +160,43 @@ async function runCoreMiddleware(request: NextRequest, clerkUserId?: string | nu
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", pathname);
 
+  // Refresh Supabase Auth SSR session cookies if configured (non-API storefront/account routes)
+  let supabaseUserPresent = false;
+  let supabaseResponse = NextResponse.next({ request: { headers: requestHeaders } });
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (supabaseUrl && supabaseAnonKey) {
+    try {
+      const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll();
+          },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+            supabaseResponse = NextResponse.next({ request: { headers: requestHeaders } });
+            cookiesToSet.forEach(({ name, value, options }) =>
+              supabaseResponse.cookies.set(name, value, options)
+            );
+          },
+        },
+      });
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      supabaseUserPresent = Boolean(user);
+    } catch {
+      supabaseUserPresent = false;
+    }
+  }
+
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const isAdminLogin =
     pathname === "/admin/login" || pathname.startsWith("/admin/login/");
   const isAccountRoute = pathname === "/account" || pathname.startsWith("/account/");
 
-  if (isAccountRoute && !clerkUserId) {
+  if (isAccountRoute && !supabaseUserPresent) {
     const token = request.cookies.get("d19_token")?.value;
     const auth = await verifyJwtEdge(token);
     if (auth.status === "unauthenticated") {
@@ -175,41 +206,29 @@ async function runCoreMiddleware(request: NextRequest, clerkUserId?: string | nu
     }
   }
 
-  if (isAdminRoute && !isAdminLogin && !clerkUserId) {
+  if (isAdminRoute && !isAdminLogin) {
     const token = request.cookies.get("d19_token")?.value;
     const auth = await verifyJwtEdge(token);
 
-    if (auth.status === "unauthenticated") {
+    if (auth.status === "unauthenticated" && !supabaseUserPresent) {
       url.pathname = "/admin/login";
       url.search = "";
       return NextResponse.redirect(url);
     }
 
-    if (!ADMIN_ROLES.has(auth.role)) {
+    if (auth.status === "authenticated" && !ADMIN_ROLES.has(auth.role)) {
       return forbiddenHtmlResponse();
     }
   }
 
-  return NextResponse.next({ request: { headers: requestHeaders } });
+  return supabaseResponse;
 }
-
-const clerkHandler = clerkMiddleware(async (auth, request) => {
-  const session = await auth();
-  return runCoreMiddleware(request, session.userId);
-});
 
 export async function middleware(
   request: NextRequest,
-  event?: NextFetchEvent
+  _event?: NextFetchEvent
 ): Promise<NextResponse> {
-  const hasClerkKeys = Boolean(
-    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY
-  );
-  if (hasClerkKeys && event) {
-    const res = await clerkHandler(request, event);
-    return (res as NextResponse) ?? NextResponse.next();
-  }
-  return runCoreMiddleware(request, null);
+  return runCoreMiddleware(request);
 }
 
 export const config = {

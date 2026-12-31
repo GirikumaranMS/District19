@@ -1,6 +1,6 @@
 # DISTRICT19 — Phase 5 Testing & Deployment Checklist
 
-Target Stack: **Next.js 14 (App Router, TypeScript) · Tailwind CSS · PostgreSQL + Prisma · Clerk Auth · Stripe Checkout & Webhooks · Cloudflare R2**
+Target Stack: **Next.js 14 (App Router, TypeScript) · Tailwind CSS · PostgreSQL + Prisma · Supabase Auth (Google/Facebook OAuth) · Stripe Checkout & Webhooks · Cloudflare R2**
 
 ---
 
@@ -8,13 +8,13 @@ Target Stack: **Next.js 14 (App Router, TypeScript) · Tailwind CSS · PostgreSQ
 Run locally before deploying:
 ```bash
 npm run typecheck
-npx vitest run tests/stripe-checkout.test.ts tests/phase5-clerk-migration.test.ts tests/auth-rbac.test.ts tests/backend-parity.test.ts
+npx vitest run --fileParallelism=false --testTimeout=30000 --hookTimeout=30000 tests/supabase-auth.test.ts tests/stripe-checkout.test.ts tests/auth-rbac.test.ts tests/backend-parity.test.ts
 npm run build
 ```
 
 ---
 
-## 2. Step-by-Step Local Verification (Stripe CLI + Clerk + R2)
+## 2. Step-by-Step Local Verification (Stripe CLI + Supabase Auth + R2)
 
 ### A. Local Stripe CLI Webhook Testing
 1. Install Stripe CLI (`stripe --version`) and log in (`stripe login`).
@@ -30,13 +30,16 @@ npm run build
    - PostgreSQL `Order.status` is `PROCESSING`, `Payment.status` is `COMPLETED` with `stripeSessionId` + `stripePaymentIntentId`, `ProductVariant.stock` decremented cleanly, and `CartItem` rows cleared.
    - Re-sending the same event (`stripe events resend evt_...`) returns `{ received: true, duplicate: true }` with zero double stock deduction.
 
-### B. Clerk Auth & Admin Role Testing
-1. Set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `CLERK_WEBHOOK_SECRET` in `.env`.
-2. In Clerk Dashboard -> Webhooks, add endpoint `https://<your-domain>/api/webhooks/clerk` subscribing to `user.created`, `user.updated`, and `user.deleted`.
-3. Sign in at `/login`:
-   - Confirm Prisma `User` row is created/linked via `clerkId` and `/account/orders` renders order history server-side.
+### B. Supabase Auth (Google Login) & Admin Role Testing
+1. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env` (from **Supabase Dashboard -> Project Settings -> API**).
+2. In **Supabase Dashboard -> Authentication -> URL Configuration**:
+   - Set Site URL to `https://district19.in` (or `http://localhost:3000` locally)
+   - Add Redirect URLs: `http://localhost:3000/auth/callback` and `https://district19.in/auth/callback`.
+3. Enable **Google** (and optionally **Facebook**) under **Authentication -> Sign In / Providers** with your OAuth Client ID and Secret.
+4. Click **Continue with Google** at `/login`:
+   - Confirm `/auth/callback` exchanges the PKCE code, creates/links Prisma `User` via `supabaseUserId`, attaches the session cookie, and renders `/account/orders`.
    - Visit `/admin` as a `CUSTOMER`: confirm `403 Forbidden` is rendered cleanly.
-   - Set `"role": "SUPER_ADMIN"` in Clerk User `publicMetadata` (or update `User.role` in Supabase), re-open `/admin`: confirm full Admin Console access.
+   - Promote the user's `User.role` in Prisma/Supabase to `SUPER_ADMIN` or `ADMIN`, sign in again, and confirm `/admin` access.
 
 ### C. Cloudflare R2 Presigned Uploads
 1. Set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, and `STORAGE_PROVIDER="r2"`.
@@ -54,7 +57,7 @@ npm run build
 2. **Vercel Deployment:**
    - Framework Preset: `Next.js` (Root Directory `.`).
    - Build Command: `npm run build` (`prisma generate && next build`).
-   - Add all keys from `.env.example` (`NEXT_PUBLIC_CLERK_*`, `CLERK_*`, `NEXT_PUBLIC_STRIPE_*`, `STRIPE_*`, `R2_*`, `STORAGE_PROVIDER="r2"`, `NEXT_PUBLIC_APP_URL`).
-3. **Production Webhooks:**
+   - Add all keys from `.env.example` (`NEXT_PUBLIC_SUPABASE_*`, `NEXT_PUBLIC_STRIPE_*`, `STRIPE_*`, `R2_*`, `STORAGE_PROVIDER="r2"`, `NEXT_PUBLIC_APP_URL`).
+3. **Production Webhooks & OAuth:**
    - Stripe Dashboard -> Developers -> Webhooks -> Add `https://district19.in/api/webhooks/stripe` (events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`).
-   - Clerk Dashboard -> Webhooks -> Add `https://district19.in/api/webhooks/clerk` (events: `user.created`, `user.updated`, `user.deleted`).
+   - Supabase Dashboard -> Authentication -> URL Configuration -> Ensure `https://district19.in/auth/callback` is whitelisted.

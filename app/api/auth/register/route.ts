@@ -6,6 +6,7 @@ import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
 import { getClientIp, checkEndpointRateLimit } from "@/lib/auth/rate-limiter";
 import { claimGuestOrdersForUser } from "@/lib/auth/claim-guest-orders";
+import { createSupabaseAdminClient, isSupabaseAuthConfigured } from "@/lib/auth/supabase";
 import { sendTransactionalEmail } from "@/lib/email/mailer";
 import { getEmailVerificationHtml, getWelcomeEmailHtml } from "@/lib/email/templates";
 import { z } from "zod";
@@ -62,12 +63,34 @@ export async function POST(req: Request) {
 
     const passwordHash = await hashPassword(password);
 
+    let supabaseUserId: string | null = null;
+    if (isSupabaseAuthConfigured() && process.env.NODE_ENV !== "test") {
+      try {
+        const sbAdmin = createSupabaseAdminClient();
+        if (sbAdmin) {
+          const { data: sbCreated } = await sbAdmin.auth.admin.createUser({
+            email: cleanEmail,
+            password,
+            email_confirm: false,
+            user_metadata: {
+              full_name: name.trim(),
+              ...(phone?.trim() ? { phone: phone.trim() } : {}),
+            },
+          });
+          supabaseUserId = sbCreated?.user?.id ?? null;
+        }
+      } catch {
+        // Non-blocking sync: Prisma registration proceeds cleanly even if Supabase admin sync skips
+      }
+    }
+
     // Hardcoded to strictly CUSTOMER role
     const user = await prisma.user.create({
       data: {
         name: name.trim(),
         email: cleanEmail,
         passwordHash,
+        supabaseUserId,
         phone: phone?.trim() || null,
         role: "CUSTOMER",
         tokenVersion: 1,

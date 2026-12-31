@@ -226,10 +226,14 @@ export function CustomerAuthForm({
     }
   };
 
-  const handleSocialClick = (provider: "google" | "facebook") => {
+  const handleSocialClick = async (provider: "google" | "facebook") => {
     setSocialLoading(provider);
     setError("");
-    startOAuthLogin(provider, returnUrl);
+    const res = await startOAuthLogin(provider, returnUrl);
+    if (!res.success) {
+      setSocialLoading(null);
+      setError(res.message || `Could not launch ${provider} sign-in.`);
+    }
   };
 
   if (needsEmailCompletion) {

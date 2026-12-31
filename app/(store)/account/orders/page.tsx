@@ -1,7 +1,7 @@
 import React from "react";
 import prisma from "@/lib/db/prisma";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
-import { syncClerkUserToPrisma } from "@/lib/auth/clerk";
+import { syncSupabaseUserToPrisma } from "@/lib/auth/supabase";
 import { AccountOrdersClient } from "@/components/account/AccountOrdersClient";
 
 export const dynamic = "force-dynamic";
@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic";
 export default async function AccountOrdersPage() {
   let userId: string | null = null;
   try {
-    const clerkUser = await syncClerkUserToPrisma().catch(() => null);
-    if (clerkUser) {
-      userId = clerkUser.id;
+    const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
+    if (supabaseUser) {
+      userId = supabaseUser.id;
     } else {
       const legacyUser = await getActiveSessionUser();
       userId = legacyUser?.id ?? null;

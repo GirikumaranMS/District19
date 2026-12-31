@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db/prisma";
 import { siteConfig } from "@/config/site";
-import { syncClerkUserToPrisma } from "@/lib/auth/clerk";
+import { syncSupabaseUserToPrisma } from "@/lib/auth/supabase";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
 import { validateCsrf } from "@/lib/security/csrf";
 import { getCustomerAccessPolicy } from "@/lib/db/policy-service";
@@ -55,10 +55,10 @@ export async function POST(req: Request) {
 
     const { items, couponCode, clientTotal, notes, shippingAddress } = parsed.data;
 
-    // Resolve signed-in user (Clerk or legacy cookie)
-    const clerkUser = await syncClerkUserToPrisma().catch(() => null);
-    const legacyUser = clerkUser ? null : await getActiveSessionUser(req);
-    const authUser = clerkUser ?? legacyUser;
+    // Resolve signed-in user (Supabase Auth or session cookie)
+    const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
+    const legacyUser = supabaseUser ? null : await getActiveSessionUser(req);
+    const authUser = supabaseUser ?? legacyUser;
     const policy = await getCustomerAccessPolicy();
 
     if (!authUser) {
@@ -161,7 +161,7 @@ export async function POST(req: Request) {
         guestEmail: shippingAddress.email,
         guestName: shippingAddress.fullName,
         guestPhone: shippingAddress.phone,
-        loginMethod: authUser ? "clerk" : "guest_otp",
+        loginMethod: authUser ? (authUser.lastLoginMethod || "supabase") : "guest_otp",
         status: "PENDING",
         subtotal,
         discount,

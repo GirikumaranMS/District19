@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
-import { syncClerkUserToPrisma, isStaffRole } from "@/lib/auth/clerk";
+import { syncSupabaseUserToPrisma, isStaffRole } from "@/lib/auth/supabase";
 import { buildR2ObjectKey, createR2PresignedUploadUrl, isR2Configured } from "@/lib/storage/r2";
 import { r2PresignSchema } from "@/lib/validations/commerce";
 
@@ -11,8 +11,8 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: Request) {
   try {
-    const clerkUser = await syncClerkUserToPrisma().catch(() => null);
-    const sessionUser = clerkUser ?? (await getActiveSessionUser(req));
+    const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
+    const sessionUser = supabaseUser ?? (await getActiveSessionUser(req));
     if (!sessionUser) {
       return NextResponse.json({ message: "Authentication required" }, { status: 401 });
     }

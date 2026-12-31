@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyToken, UserRole, hasRequiredRole, isStaffOrAbove, TokenPayload, Role } from "@/lib/auth/jwt";
-import { syncClerkUserToPrisma } from "@/lib/auth/clerk";
+import { syncSupabaseUserToPrisma } from "@/lib/auth/supabase";
 import prisma from "@/lib/db/prisma";
 
 export interface AuthenticatedUser extends TokenPayload {
@@ -45,9 +45,9 @@ export async function requireAuth(
   }
 
   if (!token) {
-    const clerkUser = await syncClerkUserToPrisma().catch(() => null);
-    if (clerkUser) {
-      if (!clerkUser.isActive) {
+    const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
+    if (supabaseUser) {
+      if (!supabaseUser.isActive) {
         return {
           errorResponse: NextResponse.json(
             { error: "Forbidden: Account has been deactivated.", code: "USER_DEACTIVATED" },
@@ -55,7 +55,7 @@ export async function requireAuth(
           ),
         };
       }
-      const liveRole = clerkUser.role as Role;
+      const liveRole = supabaseUser.role as Role;
       if (!hasRequiredRole(liveRole, requiredRole)) {
         return {
           errorResponse: NextResponse.json(
@@ -71,11 +71,11 @@ export async function requireAuth(
       }
       return {
         user: {
-          userId: clerkUser.id,
-          email: clerkUser.email,
-          name: clerkUser.name,
-          role: clerkUser.role,
-          tokenVersion: clerkUser.tokenVersion,
+          userId: supabaseUser.id,
+          email: supabaseUser.email,
+          name: supabaseUser.name,
+          role: supabaseUser.role,
+          tokenVersion: supabaseUser.tokenVersion,
         },
       };
     }

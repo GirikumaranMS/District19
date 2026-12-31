@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { validateCsrf } from "@/lib/security/csrf";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
-import { syncClerkUserToPrisma } from "@/lib/auth/clerk";
+import { syncSupabaseUserToPrisma } from "@/lib/auth/supabase";
 import {
   getOrCreateUserCart,
   mergeItemsIntoUserCart,
@@ -13,8 +13,8 @@ import { verifyAndPriceLineItem, loadPrintPricing } from "@/lib/db/pricing-serve
 export const dynamic = "force-dynamic";
 
 async function resolveCartUser(req: Request) {
-  const clerkUser = await syncClerkUserToPrisma().catch(() => null);
-  return clerkUser ?? (await getActiveSessionUser(req));
+  const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
+  return supabaseUser ?? (await getActiveSessionUser(req));
 }
 
 export async function GET(req: Request) {

@@ -1,7 +1,7 @@
 "use server";
 
 import prisma from "@/lib/db/prisma";
-import { syncClerkUserToPrisma } from "@/lib/auth/clerk";
+import { syncSupabaseUserToPrisma } from "@/lib/auth/supabase";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
 import { verifyAndPriceLineItem, loadPrintPricing } from "@/lib/db/pricing-server";
 
@@ -65,8 +65,8 @@ export async function checkCartInventoryAction(
  * Clears the signed-in user's PostgreSQL Cart row after checkout completion.
  */
 export async function clearUserCartAction(): Promise<{ cleared: boolean }> {
-  const clerkUser = await syncClerkUserToPrisma().catch(() => null);
-  const user = clerkUser ?? (await getActiveSessionUser());
+  const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
+  const user = supabaseUser ?? (await getActiveSessionUser());
   if (!user) return { cleared: false };
 
   const cart = await prisma.cart.findUnique({ where: { userId: user.id } });
