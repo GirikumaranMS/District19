@@ -2,6 +2,7 @@
 
 import React, { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { SignUp } from "@clerk/nextjs";
 import { AuthCard } from "@/components/auth/AuthPrimitives";
 import { CustomerAuthForm } from "@/components/auth/CustomerAuthForm";
 import { sanitizeReturnUrl } from "@/lib/auth/safe-redirect";
@@ -16,6 +17,14 @@ function SignupView() {
   const [activeTab, setActiveTab] = useState<"login" | "register">("register");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  if (process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
+    return (
+      <div className="w-full max-w-md flex justify-center">
+        <SignUp routing="hash" fallbackRedirectUrl={redirectUrl} signInUrl="/login" />
+      </div>
+    );
+  }
 
   return (
     <AuthCard

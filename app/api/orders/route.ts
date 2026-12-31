@@ -11,7 +11,6 @@ import { getCustomerAccessPolicy } from "@/lib/db/policy-service";
 import { verifyAndPriceLineItem, type VerifiedLineItem } from "@/lib/db/pricing-server";
 import { verifyGuestOtpCookie } from "@/lib/auth/guest-otp";
 import { claimGuestOrdersForUser } from "@/lib/auth/claim-guest-orders";
-import { razorpayClient } from "@/lib/payments/razorpay";
 import { sendTransactionalEmail } from "@/lib/email/mailer";
 import { getOrderConfirmationEmailHtml } from "@/lib/email/templates";
 
@@ -308,11 +307,7 @@ export async function POST(req: Request) {
           },
           payment: {
             create: {
-              paymentProvider: isCodOrder
-                ? "cod"
-                : razorpayClient.getIsLive()
-                  ? "razorpay"
-                  : "mock",
+              paymentProvider: isCodOrder ? "cod" : "stripe",
               transactionId: isCodOrder ? `COD_${orderNumber}_${Date.now()}` : null,
               status: "PENDING",
               amount: total,
@@ -442,7 +437,7 @@ export async function POST(req: Request) {
       }
 
       return newOrder;
-    });
+    }, { maxWait: 10000, timeout: 15000 });
 
     await createAuditLog({
       actorId: payload?.userId || undefined,

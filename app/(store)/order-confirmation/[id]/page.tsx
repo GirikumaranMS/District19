@@ -85,7 +85,9 @@ export default async function OrderConfirmationPage({ params }: Props) {
 
         <div className="space-y-1">
           <span className="text-xs font-mono font-bold tracking-widest text-emerald-400 uppercase">
-            Order Confirmed & Paid
+            {order.payment?.status === "COMPLETED"
+              ? "Order Confirmed & Paid"
+              : "Order Received"}
           </span>
           <h1 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-white">
             WEAR YOUR DISTRICT

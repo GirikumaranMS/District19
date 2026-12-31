@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Metadata } from "next";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
+import { syncClerkUserToPrisma } from "@/lib/auth/clerk";
 import { isManagerOrAbove, isStaffOrAbove, isSuperAdmin } from "@/lib/auth/jwt";
 import { AdminShell } from "@/components/admin/AdminShell";
 
@@ -46,7 +47,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const isLoginPage = pathname === "/admin/login" || pathname.startsWith("/admin/login");
 
   if (!isLoginPage) {
-    const sessionUser = await getActiveSessionUser();
+    const clerkUser = await syncClerkUserToPrisma().catch(() => null);
+    const sessionUser = clerkUser ?? (await getActiveSessionUser());
     if (!sessionUser) {
       redirect("/admin/login");
     }

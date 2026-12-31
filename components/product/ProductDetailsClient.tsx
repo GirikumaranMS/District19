@@ -90,8 +90,13 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
     product.variants?.find((v: any) => typeof v.gsm === "number")?.gsm ??
     (materialGsmMatch ? Number(materialGsmMatch[1]) : null);
 
-  const availableStock = currentVariant ? currentVariant.stock : 0;
+  const availableStock = currentVariant ? Math.max(0, currentVariant.stock - (currentVariant.reservedStock || 0)) : 0;
   const isOutOfStock = availableStock <= 0;
+  const activeVariantImageUrl =
+    currentVariant?.imageUrl ||
+    product.variants?.find((v: any) => v.colorName === selectedColor && v.imageUrl)?.imageUrl ||
+    product.images[0]?.url ||
+    null;
 
   // Save to Recently Viewed in localStorage
   useEffect(() => {
@@ -137,7 +142,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
       compareAtPrice: pricing.priorPrice || undefined,
       color: selectedColor,
       size: selectedSize,
-      imageUrl: product.images[0]?.url || "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&q=80",
+      imageUrl: activeVariantImageUrl || "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&q=80",
       quantity,
       stock: availableStock,
     });
@@ -182,7 +187,11 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
         {/* Left Column: Image Gallery (7 cols on desktop) */}
         <div className="lg:col-span-7">
-          <ImageGallery images={product.images} productName={product.name} />
+          <ImageGallery
+            images={product.images}
+            productName={product.name}
+            activeVariantImageUrl={activeVariantImageUrl}
+          />
         </div>
 
         {/* Right Column: Product Info & Actions (5 cols on desktop) */}
@@ -306,7 +315,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                 </span>
               ) : availableStock > 5 ? (
                 <span className="text-emerald-400">
-                  ✓ In Stock & Ready to Dispatch
+                  ✓ In Stock ({availableStock} ready){currentVariant?.sku ? ` · SKU ${currentVariant.sku}` : ""}
                 </span>
               ) : (
                 <span className="text-red-400 font-bold">

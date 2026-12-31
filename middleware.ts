@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import type { NextFetchEvent, NextRequest } from "next/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 
 const ADMIN_ROLES = new Set(["SUPER_ADMIN", "MANAGER", "STAFF"]);
 
@@ -107,7 +108,7 @@ function forbiddenHtmlResponse() {
   });
 }
 
-export async function middleware(request: NextRequest) {
+async function runCoreMiddleware(request: NextRequest, clerkUserId?: string | null) {
   const url = request.nextUrl.clone();
   const rawHost =
     request.headers.get("x-forwarded-host") ||
@@ -156,16 +157,25 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url, { status: 301 });
   }
 
-  // Forward normalized pathname header for Server Component layout guards
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", pathname);
 
-  // 4. Protect /admin/* on district19.in, localhost, and Vercel preview deployments
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const isAdminLogin =
     pathname === "/admin/login" || pathname.startsWith("/admin/login/");
+  const isAccountRoute = pathname === "/account" || pathname.startsWith("/account/");
 
-  if (isAdminRoute && !isAdminLogin) {
+  if (isAccountRoute && !clerkUserId) {
+    const token = request.cookies.get("d19_token")?.value;
+    const auth = await verifyJwtEdge(token);
+    if (auth.status === "unauthenticated") {
+      url.pathname = "/login";
+      url.search = `?redirect=${encodeURIComponent(pathname)}`;
+      return NextResponse.redirect(url);
+    }
+  }
+
+  if (isAdminRoute && !isAdminLogin && !clerkUserId) {
     const token = request.cookies.get("d19_token")?.value;
     const auth = await verifyJwtEdge(token);
 
@@ -181,6 +191,25 @@ export async function middleware(request: NextRequest) {
   }
 
   return NextResponse.next({ request: { headers: requestHeaders } });
+}
+
+const clerkHandler = clerkMiddleware(async (auth, request) => {
+  const session = await auth();
+  return runCoreMiddleware(request, session.userId);
+});
+
+export async function middleware(
+  request: NextRequest,
+  event?: NextFetchEvent
+): Promise<NextResponse> {
+  const hasClerkKeys = Boolean(
+    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY
+  );
+  if (hasClerkKeys && event) {
+    const res = await clerkHandler(request, event);
+    return (res as NextResponse) ?? NextResponse.next();
+  }
+  return runCoreMiddleware(request, null);
 }
 
 export const config = {

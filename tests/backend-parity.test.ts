@@ -20,7 +20,7 @@ import { GET as trackOrderGet } from "@/app/api/orders/track/route";
 import { POST as contactPost } from "@/app/api/contact/route";
 import { GET as adminCouponsGet, POST as adminCouponsPost } from "@/app/api/admin/coupons/route";
 import { POST as settingsPost, GET as settingsGet } from "@/app/api/admin/settings/route";
-import { RazorpayClient } from "@/lib/payments/razorpay";
+import { isStripeConfigured, toStripePaise } from "@/lib/stripe/client";
 import { POST as ordersPost } from "@/app/api/orders/route";
 
 describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => {
@@ -275,16 +275,10 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
     expect(check?.userId).toBe(customerUser.id);
   });
 
-  it("Razorpay blocks order_sim_* signatures in production", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    const rzp = new RazorpayClient();
-    expect(
-      rzp.verifyPaymentSignature({
-        razorpayOrderId: "order_sim_fake",
-        razorpayPaymentId: "pay_123",
-        razorpaySignature: "sig_123",
-      })
-    ).toBe(false);
+  it("Stripe INR helper converts rupees to integer paise cleanly and checks key prefix", () => {
+    expect(toStripePaise(1299.5)).toBe(129950);
+    vi.stubEnv("STRIPE_SECRET_KEY", "");
+    expect(isStripeConfigured()).toBe(false);
     vi.unstubAllEnvs();
   });
 

@@ -12,17 +12,31 @@ interface ImageGalleryProps {
     viewType?: string;
   }>;
   productName: string;
+  activeVariantImageUrl?: string | null;
 }
 
-export function ImageGallery({ images, productName }: ImageGalleryProps) {
+export function ImageGallery({ images, productName, activeVariantImageUrl }: ImageGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const mergedImages = React.useMemo(() => {
+    if (!activeVariantImageUrl) return images;
+    const exists = images.findIndex((img) => img.url === activeVariantImageUrl);
+    if (exists >= 0) {
+      return [images[exists], ...images.filter((_, i) => i !== exists)];
+    }
+    return [{ url: activeVariantImageUrl, alt: productName, viewType: "variant" }, ...images];
+  }, [images, activeVariantImageUrl, productName]);
+
+  React.useEffect(() => {
+    setSelectedIndex(0);
+  }, [activeVariantImageUrl]);
 
   const fallbackImages = [
     { url: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=1200&q=85", alt: productName, viewType: "front" },
   ];
 
-  const galleryList = images.length > 0 ? images : fallbackImages;
+  const galleryList = mergedImages.length > 0 ? mergedImages : fallbackImages;
   const currentImage = galleryList[selectedIndex] || galleryList[0];
 
   return (

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyToken, UserRole, hasRequiredRole, isStaffOrAbove, TokenPayload, Role } from "@/lib/auth/jwt";
+import { syncClerkUserToPrisma } from "@/lib/auth/clerk";
 import prisma from "@/lib/db/prisma";
 
 export interface AuthenticatedUser extends TokenPayload {
@@ -44,6 +45,41 @@ export async function requireAuth(
   }
 
   if (!token) {
+    const clerkUser = await syncClerkUserToPrisma().catch(() => null);
+    if (clerkUser) {
+      if (!clerkUser.isActive) {
+        return {
+          errorResponse: NextResponse.json(
+            { error: "Forbidden: Account has been deactivated.", code: "USER_DEACTIVATED" },
+            { status: 403 }
+          ),
+        };
+      }
+      const liveRole = clerkUser.role as Role;
+      if (!hasRequiredRole(liveRole, requiredRole)) {
+        return {
+          errorResponse: NextResponse.json(
+            {
+              error: `Forbidden: Current account role '${liveRole}' lacks required '${requiredRole}' permission.`,
+              code: "FORBIDDEN",
+              requiredRole,
+              currentRole: liveRole,
+            },
+            { status: 403 }
+          ),
+        };
+      }
+      return {
+        user: {
+          userId: clerkUser.id,
+          email: clerkUser.email,
+          name: clerkUser.name,
+          role: clerkUser.role,
+          tokenVersion: clerkUser.tokenVersion,
+        },
+      };
+    }
+
     return {
       errorResponse: NextResponse.json(
         {

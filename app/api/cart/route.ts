@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { validateCsrf } from "@/lib/security/csrf";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
+import { syncClerkUserToPrisma } from "@/lib/auth/clerk";
 import {
   getOrCreateUserCart,
   mergeItemsIntoUserCart,
@@ -11,8 +12,13 @@ import { verifyAndPriceLineItem, loadPrintPricing } from "@/lib/db/pricing-serve
 
 export const dynamic = "force-dynamic";
 
+async function resolveCartUser(req: Request) {
+  const clerkUser = await syncClerkUserToPrisma().catch(() => null);
+  return clerkUser ?? (await getActiveSessionUser(req));
+}
+
 export async function GET(req: Request) {
-  const user = await getActiveSessionUser(req);
+  const user = await resolveCartUser(req);
   if (!user) {
     return NextResponse.json({ message: "Authentication required" }, { status: 401 });
   }
@@ -87,7 +93,7 @@ export async function POST(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const user = await getActiveSessionUser(req);
+  const user = await resolveCartUser(req);
   if (!user) {
     return NextResponse.json({ message: "Authentication required" }, { status: 401 });
   }
@@ -111,7 +117,7 @@ export async function PATCH(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const user = await getActiveSessionUser(req);
+  const user = await resolveCartUser(req);
   if (!user) {
     return NextResponse.json({ message: "Authentication required" }, { status: 401 });
   }
@@ -145,7 +151,7 @@ export async function DELETE(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const user = await getActiveSessionUser(req);
+  const user = await resolveCartUser(req);
   if (!user) {
     return NextResponse.json({ message: "Authentication required" }, { status: 401 });
   }

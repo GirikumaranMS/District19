@@ -662,12 +662,12 @@ async function main() {
         },
         payment: {
           create: {
-            paymentProvider: "mock",
+            paymentProvider: "stripe",
             transactionId: "TXN_D19_TEST_981042",
             status: "COMPLETED",
             amount: p1.price,
             currency: "INR",
-            paymentMethod: "UPI",
+            paymentMethod: "CARD",
           },
         },
         events: {
@@ -698,6 +698,48 @@ async function main() {
       },
     });
     console.log(`Sample order created with event history: ${order.orderNumber}`);
+
+    // Seed sample saved Address & active Cart + CartItem for the demo customer
+    const existingAddr = await prisma.address.findFirst({ where: { userId: demoCustomer.id } });
+    if (!existingAddr) {
+      await prisma.address.create({
+        data: {
+          userId: demoCustomer.id,
+          fullName: "Girikumaran MS",
+          phone: "+91 94453 77955",
+          addressLine1: "19 District Avenue, Cyber City",
+          city: "Bengaluru",
+          state: "Karnataka",
+          postalCode: "560100",
+          country: "India",
+          isDefault: true,
+        },
+      });
+    }
+
+    await prisma.cart.upsert({
+      where: { userId: demoCustomer.id },
+      update: {},
+      create: {
+        userId: demoCustomer.id,
+        items: {
+          create: [
+            {
+              productId: p1.id,
+              variantId: v1.id,
+              productName: p1.name,
+              slug: p1.slug,
+              color: v1.colorName,
+              size: v1.size,
+              gsm: v1.gsm || 245,
+              imageUrl: v1.imageUrl || p1.images[0]?.url,
+              quantity: 1,
+              price: v1.price,
+            },
+          ],
+        },
+      },
+    });
   }
 
   // 10. Coupons

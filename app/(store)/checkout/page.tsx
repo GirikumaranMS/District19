@@ -20,7 +20,6 @@ import { useAuth } from "@/lib/store/auth-context";
 import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { loadRazorpayScript } from "@/lib/payments/load-razorpay";
 import siteConfig from "@/config/site";
 
 export default function CheckoutPage() {
@@ -59,6 +58,15 @@ export default function CheckoutPage() {
     paymentMethod: "UPI", // UPI, CARD, NETBANKING, COD
     notes: "",
   });
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get("cancelled") === "1") {
+        setErrorMessage("Stripe payment was cancelled. Your bag is saved — retry whenever ready.");
+      }
+    }
+  }, []);
 
   // Prefill if logged in
   useEffect(() => {
@@ -187,178 +195,85 @@ export default function CheckoutPage() {
     setIsSubmitting(true);
     setErrorMessage("");
 
+    const serializedItems = items.map((i) => {
+      const { previewUrl: _previewUrl, backPreviewUrl: _backPreviewUrl, ...design } =
+        i.customDesign ?? {};
+      return {
+        productId: i.productId,
+        variantId: i.variantId,
+        name: i.name,
+        color: i.color,
+        size: i.size,
+        sku: `${i.productId}-${i.size}`,
+        price: i.price,
+        expectedUnitPrice: i.price,
+        quantity: i.quantity,
+        imageUrl: i.imageUrl?.startsWith("data:") ? undefined : i.imageUrl,
+        ...(i.isCustom ? { isCustom: true, customDesign: design } : {}),
+      };
+    });
+
+    const addressPayload = {
+      fullName: formData.fullName,
+      email: formData.email,
+      phone: formData.phone,
+      addressLine1: formData.addressLine1,
+      addressLine2: formData.addressLine2,
+      city: formData.city,
+      state: formData.state,
+      postalCode: formData.postalCode,
+      country: formData.country,
+      shippingMethod: formData.shippingMethod,
+    };
+
     try {
-      const res = await fetch("/api/orders", {
+      // 1. Cash on Delivery (COD)
+      if (formData.paymentMethod === "COD") {
+        const res = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: serializedItems,
+            clientTotal: finalTotal,
+            shippingAddress: addressPayload,
+            paymentMethod: "COD",
+            couponCode: appliedCoupon?.code,
+            notes: formData.notes,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          setErrorMessage(data.message || "Failed to process COD order.");
+          setIsSubmitting(false);
+          return;
+        }
+        clearCart();
+        router.push(`/order-confirmation/${data.orderNumber}`);
+        return;
+      }
+
+      // 2. Online Payment via Stripe Checkout Session (/api/checkout)
+      const stripeRes = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: items.map((i) => {
-            // Strip local mockup previews (data: URLs); the server stores structured design data instead.
-            const { previewUrl: _previewUrl, backPreviewUrl: _backPreviewUrl, ...design } = i.customDesign ?? {};
-            return {
-              productId: i.productId,
-              variantId: i.variantId,
-              name: i.name,
-              color: i.color,
-              size: i.size,
-              sku: `${i.productId}-${i.size}`,
-              price: i.price,
-              expectedUnitPrice: i.price,
-              quantity: i.quantity,
-              imageUrl: i.imageUrl?.startsWith("data:") ? undefined : i.imageUrl,
-              ...(i.isCustom ? { isCustom: true, customDesign: design } : {}),
-            };
-          }),
+          items: serializedItems,
           clientTotal: finalTotal,
-          shippingAddress: {
-            fullName: formData.fullName,
-            email: formData.email,
-            phone: formData.phone,
-            addressLine1: formData.addressLine1,
-            addressLine2: formData.addressLine2,
-            city: formData.city,
-            state: formData.state,
-            postalCode: formData.postalCode,
-            country: formData.country,
-            shippingMethod: formData.shippingMethod,
-          },
-          paymentMethod: formData.paymentMethod,
+          shippingAddress: addressPayload,
           couponCode: appliedCoupon?.code,
           notes: formData.notes,
         }),
       });
-
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        setErrorMessage(data.message || "Failed to process order. Please check details.");
-        setIsSubmitting(false);
-        return;
-      }
-
-      const orderNumber = data.orderNumber;
-
-      // 1. Cash on Delivery (COD) -> Complete immediately
-      if (formData.paymentMethod === "COD") {
-        clearCart();
-        router.push(`/order-confirmation/${orderNumber}`);
-        return;
-      }
-
-      // 2. Online Payment (UPI, CARD, NETBANKING) via Razorpay
-      const rzpOrderRes = await fetch("/api/payments/razorpay/create-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          orderNumber,
-          amount: finalTotal,
-          notes: {
-            customerName: formData.fullName,
-            customerEmail: formData.email,
-            customerPhone: formData.phone,
-          },
-        }),
-      });
-
-      const rzpData = await rzpOrderRes.json().catch(() => ({}));
-      if (!rzpOrderRes.ok || !rzpData?.order) {
+      const stripeData = await stripeRes.json().catch(() => ({}));
+      if (!stripeRes.ok || !stripeData?.url) {
         setErrorMessage(
-          rzpData?.message || "Failed to initialize payment gateway. Please retry from your orders."
+          stripeData?.message || "Could not initialize Stripe Checkout. Please try again."
         );
         setIsSubmitting(false);
         return;
       }
 
-      // If in Simulator / Local Mock Mode (no live keys active yet)
-      if (rzpData.order.isMock) {
-        // Automatically verify simulated payment
-        const verifyRes = await fetch("/api/payments/razorpay/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            orderNumber,
-            razorpayOrderId: rzpData.order.id,
-            razorpayPaymentId: `sim_pay_${Date.now()}`,
-            razorpaySignature: "simulated_signature",
-          }),
-        });
-        const verifyData = await verifyRes.json().catch(() => ({}));
-        if (!verifyRes.ok || !verifyData.success) {
-          setErrorMessage(
-            verifyData.message || "Payment verification failed. Please retry from your orders."
-          );
-          setIsSubmitting(false);
-          return;
-        }
-
-        clearCart();
-        router.push(`/order-confirmation/${orderNumber}`);
-        return;
-      }
-
-      // Live Razorpay Mode: Load official Checkout SDK modal
-      const scriptLoaded = await loadRazorpayScript();
-      if (!scriptLoaded || !(window as any).Razorpay) {
-        setErrorMessage("Could not load secure payment gateway. Please check your internet connection.");
-        setIsSubmitting(false);
-        return;
-      }
-
-      const options = {
-        key: rzpData.keyId,
-        amount: rzpData.order.amount,
-        currency: rzpData.order.currency || "INR",
-        name: "District19 Streetwear",
-        description: `Order #${orderNumber}`,
-        image: "/images/logo.png",
-        order_id: rzpData.order.id,
-        handler: async function (paymentResponse: any) {
-          try {
-            const verifyRes = await fetch("/api/payments/razorpay/verify", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                orderNumber,
-                razorpayOrderId: paymentResponse.razorpay_order_id,
-                razorpayPaymentId: paymentResponse.razorpay_payment_id,
-                razorpaySignature: paymentResponse.razorpay_signature,
-              }),
-            });
-
-            const verifyData = await verifyRes.json();
-            if (verifyRes.ok && verifyData.success) {
-              clearCart();
-              router.push(`/order-confirmation/${orderNumber}`);
-            } else {
-              setErrorMessage(verifyData.message || "Payment verification failed. Please contact support.");
-              setIsSubmitting(false);
-            }
-          } catch (err: any) {
-            setErrorMessage("Payment verification failed. Please reach out with reference #" + orderNumber);
-            setIsSubmitting(false);
-          }
-        },
-        prefill: {
-          name: formData.fullName,
-          email: formData.email,
-          contact: formData.phone,
-        },
-        theme: {
-          color: "#0A0A0A",
-        },
-        modal: {
-          ondismiss: function () {
-            setIsSubmitting(false);
-          },
-        },
-      };
-
-      const rzpInstance = new (window as any).Razorpay(options);
-      rzpInstance.on("payment.failed", function (response: any) {
-        setErrorMessage(response.error?.description || "Payment was declined by your bank.");
-        setIsSubmitting(false);
-      });
-      rzpInstance.open();
+      window.location.assign(stripeData.url);
     } catch (err: any) {
       setErrorMessage(err.message || "Network error. Please try again.");
       setIsSubmitting(false);

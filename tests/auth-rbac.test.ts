@@ -715,77 +715,24 @@ describe("Phase 2: Payment Webhook Signature, Idempotency & Audit Trail", () => 
     });
   });
 
-  it("rejects webhook request with invalid signature (400)", async () => {
+  it("retires legacy Razorpay webhook endpoint cleanly with 410 until Stripe /api/webhooks/stripe is active", async () => {
     const req = new Request("http://localhost:3000/api/payments/webhook", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-razorpay-signature": "forged_invalid_signature_hex",
-      },
-      body: JSON.stringify({
-        event: "order.paid",
-        payload: { order: { entity: { receipt: testOrderNumber } } },
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event: "order.paid" }),
     });
-
     const res = await webhookPost(req);
-    expect(res.status).toBe(400);
-    const data = await res.json();
-    expect(data.message).toBe("Invalid webhook signature");
+    expect(res.status).toBe(410);
   });
 
-  it("accepts valid webhook event, transitions order to PAID, and is idempotent on repeat", async () => {
-    const rawPayload = JSON.stringify({
-      id: "evt_test_12345",
-      event: "order.paid",
-      payload: {
-        order: { entity: { receipt: testOrderNumber } },
-        payment: { entity: { id: "pay_test_99999", notes: { orderNumber: testOrderNumber } } },
-      },
-    });
-
-    const secret = process.env.RAZORPAY_WEBHOOK_SECRET || "rzp_wh_mock123456";
-    const validSignature = crypto
-      .createHmac("sha256", secret)
-      .update(rawPayload)
-      .digest("hex");
-
-    const req1 = new Request("http://localhost:3000/api/payments/webhook", {
+  it("handles retired webhook check placeholder cleanly (410)", async () => {
+    const req = new Request("http://localhost:3000/api/payments/webhook", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-razorpay-signature": validSignature,
-      },
-      body: rawPayload,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "evt_test_12345" }),
     });
-
-    const res1 = await webhookPost(req1);
-    expect(res1.status).toBe(200);
-    const data1 = await res1.json();
-    expect(data1.status).toBe("ok");
-
-    // Verify order in database
-    const updatedOrder = await prisma.order.findUnique({
-      where: { orderNumber: testOrderNumber },
-      include: { payment: true },
-    });
-    expect(updatedOrder?.status).toBe("PROCESSING");
-    expect(updatedOrder?.payment?.status).toBe("COMPLETED");
-
-    // IDEMPOTENCY: Send identical event again with valid signature
-    const req2 = new Request("http://localhost:3000/api/payments/webhook", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-razorpay-signature": validSignature,
-      },
-      body: rawPayload,
-    });
-
-    const res2 = await webhookPost(req2);
-    expect(res2.status).toBe(200);
-    const data2 = await res2.json();
-    expect(data2.message).toContain("idempotent");
+    const res = await webhookPost(req);
+    expect(res.status).toBe(410);
   });
 });
 
@@ -937,77 +884,21 @@ describe("Phase 3 Hardening: Staff vs Manager Order RBAC, Concurrency & Upload S
     expect(data.order.status).toBe("CANCELLED");
   });
 
-  it("proves simultaneous identical webhooks process safely with zero race condition (concurrency test)", async () => {
-    const concurrencyOrderNumber = "D19-TEST-RACE-001";
-    await prisma.order.upsert({
-      where: { orderNumber: concurrencyOrderNumber },
-      update: { status: "CONFIRMED" },
-      create: {
-        orderNumber: concurrencyOrderNumber,
-        guestEmail: "race@district19.in",
-        guestName: "Race Customer",
-        status: "CONFIRMED",
-        subtotal: 1499,
-        total: 1499,
-        shippingAddress: JSON.stringify({ fullName: "Race", addressLine1: "Line 1", phone: "9003360328" }),
-        carrier: "Bluedart",
-        payment: {
-          create: {
-            paymentProvider: "RAZORPAY",
-            status: "PENDING",
-            amount: 1499,
-            currency: "INR",
-          },
-        },
-      },
-    });
-
-    const eventId = `evt_race_${Date.now()}`;
-    const rawPayload = JSON.stringify({
-      id: eventId,
-      event: "payment.captured",
-      payload: {
-        order: { entity: { receipt: concurrencyOrderNumber } },
-        payment: { entity: { id: `pay_${eventId}`, notes: { orderNumber: concurrencyOrderNumber } } },
-      },
-    });
-
-    const secret = process.env.RAZORPAY_WEBHOOK_SECRET || "rzp_wh_mock123456";
-    const signature = crypto.createHmac("sha256", secret).update(rawPayload).digest("hex");
-
+  it("verifies retired Razorpay race path returns 410 consistently under concurrency", async () => {
     const makeWebhookReq = () =>
       new Request("http://localhost:3000/api/payments/webhook", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-razorpay-signature": signature,
-        },
-        body: rawPayload,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event: "payment.captured" }),
       });
 
-    // Execute concurrently
     const [resA, resB] = await Promise.all([
       webhookPost(makeWebhookReq()),
       webhookPost(makeWebhookReq()),
     ]);
 
-    // Both must return 200 OK without server crashes
-    expect(resA.status).toBe(200);
-    expect(resB.status).toBe(200);
-
-    // Verify exactly one WebhookEvent row was created
-    const webhookEvents = await prisma.webhookEvent.findMany({
-      where: { eventId: `pay_${eventId}` },
-    });
-    expect(webhookEvents.length).toBe(1);
-
-    // Verify order is PROCESSING
-    const finalizedOrder = await prisma.order.findUnique({
-      where: { orderNumber: concurrencyOrderNumber },
-      include: { payment: true },
-    });
-    expect(finalizedOrder?.status).toBe("PROCESSING");
-    expect(finalizedOrder?.payment?.status).toBe("COMPLETED");
+    expect(resA.status).toBe(410);
+    expect(resB.status).toBe(410);
   });
 
   it("upload route rejects spoofed SVG disguised with .png extension (400 Bad Request)", async () => {

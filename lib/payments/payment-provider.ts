@@ -1,4 +1,4 @@
-import { razorpayClient } from "./razorpay";
+import { getStripeClient, isStripeConfigured, toStripePaise } from "@/lib/stripe/client";
 
 export interface CreatePaymentIntentParams {
   orderId: string;
@@ -8,79 +8,82 @@ export interface CreatePaymentIntentParams {
   customerEmail: string;
   customerName: string;
   customerPhone?: string;
+  successUrl?: string;
+  cancelUrl?: string;
 }
 
 export interface PaymentVerificationParams {
-  orderId: string;
-  orderNumber?: string;
-  paymentId: string;
-  signature?: string;
+  sessionId: string;
 }
 
 export interface PaymentResult {
   success: boolean;
   transactionId: string;
+  stripeSessionId?: string;
+  stripePaymentIntentId?: string;
   status: "COMPLETED" | "PENDING" | "FAILED";
-  provider: string;
+  provider: "stripe" | "cod";
   message?: string;
 }
 
 export class PaymentProvider {
-  private providerName: string;
-
-  constructor() {
-    this.providerName = (process.env.PAYMENT_PROVIDER || "razorpay").toLowerCase();
+  isLive(): boolean {
+    return isStripeConfigured();
   }
 
-  async createPaymentOrder(params: CreatePaymentIntentParams) {
-    if (this.providerName === "razorpay" || this.providerName === "mock") {
-      const razorpayOrder = await razorpayClient.createOrder({
-        amount: params.amount,
-        currency: params.currency || "INR",
-        receipt: params.orderNumber,
-        notes: {
-          customerName: params.customerName,
-          customerEmail: params.customerEmail,
-          customerPhone: params.customerPhone || "",
+  async createCheckoutSession(params: CreatePaymentIntentParams) {
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/+$/, "");
+    const stripe = getStripeClient();
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      customer_email: params.customerEmail,
+      line_items: [
+        {
+          price_data: {
+            currency: (params.currency || "INR").toLowerCase(),
+            product_data: {
+              name: `District19 Order #${params.orderNumber}`,
+            },
+            unit_amount: toStripePaise(params.amount),
+          },
+          quantity: 1,
         },
-      });
-
-      return {
-        provider: "razorpay",
-        keyId: razorpayOrder.keyId,
-        orderId: razorpayOrder.id,
-        amount: razorpayOrder.amount,
-        currency: razorpayOrder.currency,
-        isMock: razorpayOrder.isMock,
-      };
-    }
-
-    // Default Mock Provider
-    return {
-      provider: "mock",
-      mockGatewayUrl: `/order-confirmation/${params.orderNumber}`,
-      orderId: params.orderId,
-      amount: params.amount,
-      currency: params.currency || "INR",
-      isMock: true,
-    };
-  }
-
-  async verifyPayment(params: PaymentVerificationParams): Promise<PaymentResult> {
-    const verified = razorpayClient.verifyPaymentSignature({
-      razorpayOrderId: params.orderId,
-      razorpayPaymentId: params.paymentId,
-      razorpaySignature: params.signature || "",
+      ],
+      metadata: {
+        orderId: params.orderId,
+        orderNumber: params.orderNumber,
+        customerName: params.customerName,
+      },
+      success_url:
+        params.successUrl ||
+        `${appUrl}/order-confirmation/${params.orderNumber}?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: params.cancelUrl || `${appUrl}/checkout?cancelled=1`,
     });
 
     return {
-      success: verified,
-      transactionId: params.paymentId || `txn_${Date.now()}`,
-      status: verified ? "COMPLETED" : "FAILED",
-      provider: this.providerName,
-      message: verified
-        ? "Payment verified and completed successfully"
-        : "Payment verification signature mismatch",
+      provider: "stripe" as const,
+      sessionId: session.id,
+      checkoutUrl: session.url,
+      amountPaise: toStripePaise(params.amount),
+      currency: "INR",
+    };
+  }
+
+  async verifyCheckoutSession(params: PaymentVerificationParams): Promise<PaymentResult> {
+    const stripe = getStripeClient();
+    const session = await stripe.checkout.sessions.retrieve(params.sessionId);
+    const paid = session.payment_status === "paid";
+
+    return {
+      success: paid,
+      transactionId:
+        typeof session.payment_intent === "string" ? session.payment_intent : session.id,
+      stripeSessionId: session.id,
+      stripePaymentIntentId:
+        typeof session.payment_intent === "string" ? session.payment_intent : undefined,
+      status: paid ? "COMPLETED" : "PENDING",
+      provider: "stripe",
+      message: paid ? "Stripe Checkout payment completed" : "Stripe Checkout payment pending",
     };
   }
 }

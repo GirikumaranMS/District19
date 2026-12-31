@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import siteConfig from "@/config/site";
 import { AuthProvider } from "@/lib/store/auth-context";
@@ -54,16 +55,22 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const appTree = (
+    <AuthProvider>
+      <CartProvider>
+        <WishlistProvider>
+          <InstagramDmProvider>{children}</InstagramDmProvider>
+        </WishlistProvider>
+      </CartProvider>
+    </AuthProvider>
+  );
+
+  const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+
   return (
     <html lang="en" className="dark">
       <body className="min-h-screen bg-[#0A0A0A] text-white antialiased selection:bg-white selection:text-black">
-        <AuthProvider>
-          <CartProvider>
-            <WishlistProvider>
-              <InstagramDmProvider>{children}</InstagramDmProvider>
-            </WishlistProvider>
-          </CartProvider>
-        </AuthProvider>
+        {clerkKey ? <ClerkProvider publishableKey={clerkKey}>{appTree}</ClerkProvider> : appTree}
       </body>
     </html>
   );

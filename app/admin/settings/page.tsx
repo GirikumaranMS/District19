@@ -92,7 +92,7 @@ export default function AdminSettingsPage() {
     standardShippingFee: 200,
     codAvailable: true,
     codFee: 0,
-    paymentGateway: "razorpay",
+    paymentGateway: "stripe",
     customColorSurcharge: 0,
     customizerWeights: {} as Record<string, FabricWeightOption[]>,
 
@@ -1269,8 +1269,7 @@ export default function AdminSettingsPage() {
                   : "bg-[#141414] border-[#2a2a2a] text-white"
                   }`}
               >
-                <option value="razorpay">RAZORPAY INDIA (UPI / GPAY / PHONEPE / CARDS / NETBANKING)</option>
-                <option value="cashfree">CASHFREE PAYMENTS INDIA</option>
+                <option value="stripe">STRIPE CHECKOUT (CARDS / LINK / UPI)</option>
                 <option value="mock">MOCK GATEWAY / LOCAL DEMO SIMULATOR</option>
               </select>
             </div>

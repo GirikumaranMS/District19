@@ -3,12 +3,14 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
   id                  String               @id @default(cuid())
+  clerkId             String?              @unique @map("clerk_id")
   name                String
   email               String               @unique
   emailVerified       Boolean              @default(false)
@@ -41,6 +43,8 @@ model User {
   auditLogs           AuditLog[]
   sessions            Session[]
   stockMovements      StockMovement[]
+
+  @@index([clerkId])
 }
 
 model Session {
@@ -187,6 +191,7 @@ model ProductVariant {
   compareAtPrice Float?
   stock          Int         @default(50)
   reservedStock  Int         @default(0)
+  imageUrl       String?     @map("image_url")
   barcode        String?
   isActive       Boolean     @default(true)
   createdAt      DateTime    @default(now())
@@ -271,8 +276,8 @@ model BulkDiscountTier {
 
 model WebhookEvent {
   id         String   @id @default(cuid())
-  eventId    String   @unique // Razorpay event ID or payment entity ID
-  source     String   @default("razorpay")
+  eventId    String   @unique // Stripe event.id or webhook idempotency key
+  source     String   @default("stripe")
   eventType  String?
   payload    String?
   processed  Boolean  @default(false)
@@ -311,8 +316,9 @@ model CartItem {
   isCustom         Boolean         @default(false)
   customDesignId   String?
   customDesignJson String?
-  customArtworkUrl String?
-  customPlacements String?         // JSON stringified placements configuration
+  customArtworkUrl  String?
+  customArtworkKey  String?         @map("custom_artwork_key")
+  customPlacements  String?         // JSON stringified placements configuration
   customNotes      String?
   priceSnapshotJson String?        @map("price_snapshot_json")
   createdAt        DateTime        @default(now())
@@ -405,6 +411,7 @@ model OrderItem {
   total            Float
   imageUrl         String?
   customArtworkUrl       String?
+  customArtworkKey       String? @map("custom_artwork_key")
   customPlacements       String? // JSON stringified placements
   customNotes            String?
   placementBreakdownJson String? @map("placement_breakdown_json")
@@ -446,18 +453,21 @@ model CustomDesignRequest {
 }
 
 model Payment {
-  id              String   @id @default(cuid())
-  orderId         String   @unique
-  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  paymentProvider String   @default("mock") // razorpay, mock, cod
-  transactionId   String?  @unique
-  status          String   @default("COMPLETED") // PENDING, COMPLETED, FAILED, REFUNDED
-  amount          Float
-  currency        String   @default("INR")
-  paymentMethod   String   @default("UPI") // UPI, CARD, NETBANKING, WALLET, COD
-  rawResponse     String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                    String   @id @default(cuid())
+  orderId               String   @unique
+  order                 Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  paymentProvider       String   @default("stripe") // stripe, cod
+  stripeSessionId       String?  @unique @map("stripe_session_id")
+  stripePaymentIntentId String?  @unique @map("stripe_payment_intent_id")
+  stripeCustomerId      String?  @map("stripe_customer_id")
+  transactionId         String?  @unique
+  status                String   @default("PENDING") // PENDING, COMPLETED, FAILED, REFUNDED
+  amount                Float
+  currency              String   @default("INR")
+  paymentMethod         String   @default("CARD") // CARD, UPI, COD
+  rawResponse           String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 }
 
 model Shipment {
