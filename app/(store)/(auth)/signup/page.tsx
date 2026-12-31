@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/store/auth-context";
 function SignupView() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, refreshUser } = useAuth();
   const redirectUrl = sanitizeReturnUrl(searchParams.get("redirect"), "/account");
   const oauthError = searchParams.get("oauth_error");
   const oauthMode = searchParams.get("oauth");
@@ -18,18 +18,33 @@ function SignupView() {
   const [activeTab, setActiveTab] = useState<"login" | "register">("register");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [redirectBlocked, setRedirectBlocked] = useState(false);
 
   useEffect(() => {
-    if (!isLoading && user) {
-      if (["SUPER_ADMIN", "MANAGER", "STAFF", "ADMIN"].includes(user.role)) {
-        router.replace("/admin/dashboard");
-      } else {
-        router.replace(redirectUrl);
-      }
-    }
-  }, [isLoading, user, router, redirectUrl]);
+    if (isLoading || !user || redirectBlocked) return;
 
-  if (isLoading || user) {
+    const target = ["SUPER_ADMIN", "MANAGER", "STAFF", "ADMIN"].includes(user.role)
+      ? "/admin/dashboard"
+      : redirectUrl;
+
+    try {
+      const guardKey = `d19_redir_${target}`;
+      const prevRaw = sessionStorage.getItem(guardKey);
+      const now = Date.now();
+      if (prevRaw && now - Number(prevRaw) < 6000) {
+        sessionStorage.removeItem(guardKey);
+        setRedirectBlocked(true);
+        setError("Your session needs to be refreshed. Please sign in or create an account.");
+        void refreshUser();
+        return;
+      }
+      sessionStorage.setItem(guardKey, String(now));
+    } catch {}
+
+    window.location.replace(target);
+  }, [isLoading, user, redirectUrl, redirectBlocked, refreshUser]);
+
+  if (isLoading || (user && !redirectBlocked)) {
     return (
       <div className="w-full max-w-[440px] rounded-[6px] border border-white/10 bg-[#101010] p-8 text-center">
         <div className="text-xs font-mono uppercase tracking-widest text-[#A3A3A3]">
@@ -63,7 +78,10 @@ function SignupView() {
         onTabChange={setActiveTab}
         onErrorChange={setError}
         onSuccessChange={setSuccess}
-        onAuthenticated={() => router.push(redirectUrl)}
+        onAuthenticated={() => {
+          router.refresh();
+          window.location.assign(redirectUrl);
+        }}
       />
     </AuthCard>
   );

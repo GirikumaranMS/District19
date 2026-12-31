@@ -1399,14 +1399,14 @@ export default function CustomizeStudioPage() {
   const textValue = selectedArt?.kind === "text" ? selectedArt.text : "";
 
   return (
-    <div className="min-h-screen bg-[#FBFBFB] text-neutral-900 pt-6 pb-24 font-sans selection:bg-black selection:text-white">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div className="min-h-screen bg-[#FBFBFB] text-neutral-900 pt-4 sm:pt-6 pb-24 lg:pb-16 font-sans selection:bg-black selection:text-white">
+      <div className="d19-container">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
           {/* ================================================================= */}
-          {/* LEFT: LIVE PREVIEW (sticky on desktop)                            */}
+          {/* LEFT: LIVE PREVIEW (sticky on desktop, sized for 1280x720+ laptops)*/}
           {/* ================================================================= */}
-          <div ref={previewRef} className="lg:col-span-6 lg:sticky lg:top-20 scroll-mt-20">
-            <div className="rounded-3xl bg-[#F0F1F3] border border-neutral-200/80 p-4 sm:p-6 relative flex flex-col shadow-sm overflow-hidden">
+          <div ref={previewRef} className="lg:col-span-6 lg:sticky lg:top-[calc(var(--header-h)+12px)] scroll-mt-20">
+            <div className="rounded-3xl bg-[#F0F1F3] border border-neutral-200/80 p-3.5 sm:p-5 relative flex flex-col shadow-sm overflow-hidden">
               {/* Top Controls Row */}
               <div className="flex items-center justify-between z-20 gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1499,7 +1499,7 @@ export default function CustomizeStudioPage() {
               </div>
 
               {/* Stage */}
-              <div className="relative w-full max-w-[440px] mx-auto aspect-[4/5] my-3">
+              <div className="relative w-full max-w-[360px] xl:max-w-[420px] mx-auto aspect-[4/5] my-2 sm:my-3">
                 <GarmentMockup
                   kind={garmentKind}
                   colorHex={selectedColor?.hex || "#222222"}

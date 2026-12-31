@@ -23,6 +23,7 @@ export async function GET(req: Request) {
     const color = searchParams.get("color");
     const parsedLimit = searchParams.get("limit") ? parseInt(searchParams.get("limit")!, 10) : 160;
     const limit = Number.isFinite(parsedLimit) ? Math.min(250, Math.max(1, parsedLimit)) : 160;
+    const isLite = searchParams.get("lite") === "1";
     const isFeatured = searchParams.get("isFeatured") === "true" ? true : undefined;
     const isNew = searchParams.get("isNew") === "true" ? true : undefined;
     const isBestSeller = searchParams.get("isBestSeller") === "true" ? true : undefined;
@@ -92,15 +93,19 @@ export async function GET(req: Request) {
       include: {
         category: { select: { name: true, slug: true } },
         collection: { select: { name: true, slug: true } },
-        images: { orderBy: { sortOrder: "asc" } },
+        images: { orderBy: { sortOrder: "asc" }, ...(isLite ? { take: 2 } : {}) },
         variants: {
           where: { isActive: true },
           select: { id: true, colorName: true, colorHex: true, size: true, price: true, stock: true },
         },
-        reviews: {
-          where: { isApproved: true },
-          select: { rating: true },
-        },
+        ...(isLite
+          ? {}
+          : {
+              reviews: {
+                where: { isApproved: true },
+                select: { rating: true },
+              },
+            }),
         priceHistory: {
           orderBy: { effectiveFrom: "asc" },
           select: { price: true, effectiveFrom: true },
@@ -108,7 +113,8 @@ export async function GET(req: Request) {
       },
     });
 
-    const totalCount = await prisma.product.count({ where });
+    const totalCount =
+      products.length < limit ? products.length : await prisma.product.count({ where });
 
     return NextResponse.json({
       products: withPriorPrices(products),

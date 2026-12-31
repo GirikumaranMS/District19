@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, X } from "lucide-react";
 import {
   DEFAULT_CUSTOMER_ACCESS_POLICY,
@@ -107,6 +108,7 @@ function postPromptEvent(trigger: ProtectedAction, outcome: "prompted" | "comple
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [policy, setPolicy] = useState<AuthPolicyConfig>(DEFAULT_CUSTOMER_ACCESS_POLICY);
@@ -249,6 +251,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (res.ok && data.user) {
         setUser(data.user);
+        router.refresh();
         return { success: true, user: data.user };
       }
       return {
@@ -282,6 +285,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (res.ok && data.user) {
         setUser(data.user);
+        router.refresh();
         return { success: true, user: data.user };
       }
       return {
@@ -309,6 +313,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (res.ok && data.user) {
         setUser(data.user);
+        router.refresh();
         return { success: true, user: data.user };
       }
       if (data.code === "CSRF_ORIGIN_INVALID" || data.code === "CSRF_REFERER_INVALID" || data.code === "CSRF_HEADER_MISSING") {

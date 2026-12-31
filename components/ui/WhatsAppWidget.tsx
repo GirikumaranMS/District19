@@ -71,16 +71,16 @@ export function WhatsAppWidget() {
     <div
       data-testid="whatsapp-floating"
       data-visible={(!shouldHide).toString()}
-      className={`fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 flex flex-col items-center gap-2.5 transition-[transform,opacity] duration-250 ease-out motion-reduce:transition-none ${
+      className={`fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-50 flex flex-col items-center gap-2 transition-[transform,opacity] duration-250 ease-out motion-reduce:transition-none ${
         shouldHide ? "translate-y-4 opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
       }`}
     >
       <InstagramDmLink
         aria-label="DM us on Instagram"
         title="DM us on Instagram"
-        className="w-[52px] h-[52px] md:w-14 md:h-14 rounded-full bg-gradient-to-br from-[#F9CE34] via-[#EE2A7B] to-[#6228D7] text-white shadow-lg shadow-black/50 inline-flex items-center justify-center transition-transform duration-200 ease-out hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A]"
+        className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-[#F9CE34] via-[#EE2A7B] to-[#6228D7] text-white shadow-lg shadow-black/50 inline-flex items-center justify-center transition-transform duration-200 ease-out hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A]"
       >
-        <InstagramGlyph className="w-6 h-6" />
+        <InstagramGlyph className="w-5 h-5" />
       </InstagramDmLink>
       <a
         href={waHref}
@@ -88,9 +88,9 @@ export function WhatsAppWidget() {
         rel="noopener noreferrer"
         aria-label="Chat with us on WhatsApp"
         title="Chat with us on WhatsApp"
-        className="w-[52px] h-[52px] md:w-14 md:h-14 rounded-full bg-[#25D366] hover:bg-[#20ba5a] text-white shadow-lg shadow-black/50 inline-flex items-center justify-center transition-transform duration-200 ease-out hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A]"
+        className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#25D366] hover:bg-[#20ba5a] text-white shadow-lg shadow-black/50 inline-flex items-center justify-center transition-transform duration-200 ease-out hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A]"
       >
-        <WhatsAppIcon variant="solid" size={28} />
+        <WhatsAppIcon variant="solid" size={24} />
       </a>
     </div>
   );

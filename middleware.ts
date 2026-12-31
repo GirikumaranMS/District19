@@ -164,8 +164,11 @@ async function runCoreMiddleware(request: NextRequest) {
   let supabaseUserPresent = false;
   let supabaseResponse = NextResponse.next({ request: { headers: requestHeaders } });
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  const supabaseAnonKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_ANON_KEY;
   if (supabaseUrl && supabaseAnonKey) {
     try {
       const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
@@ -200,13 +203,25 @@ async function runCoreMiddleware(request: NextRequest) {
     pathname === "/wishlist" ||
     pathname.startsWith("/wishlist/");
 
+  const isRouterPrefetch =
+    request.headers.get("next-router-prefetch") === "1" ||
+    request.headers.get("purpose") === "prefetch";
+
   if (isAccountRoute && !supabaseUserPresent) {
     const token = request.cookies.get("d19_token")?.value;
     const auth = await verifyJwtEdge(token);
     if (auth.status === "unauthenticated") {
+      // Never serve cached 307 redirects for background RSC prefetches
+      if (isRouterPrefetch) {
+        const res = NextResponse.next({ request: { headers: requestHeaders } });
+        res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+        return res;
+      }
       url.pathname = "/login";
       url.search = `?redirect=${encodeURIComponent(pathname)}`;
-      return NextResponse.redirect(url);
+      const res = NextResponse.redirect(url);
+      res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+      return res;
     }
   }
 

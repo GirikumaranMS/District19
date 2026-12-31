@@ -30,6 +30,7 @@ import {
   PRIMARY_NAV_ITEMS,
 } from "@/config/navigation";
 import siteConfig from "@/config/site";
+import { prefetchSearchIndex } from "@/lib/search/client-index";
 import { SearchModal } from "./SearchModal";
 
 function IconTooltip({ label }: { label: string }) {
@@ -458,6 +459,8 @@ function HeaderInner() {
               <button
                 type="button"
                 onClick={() => setIsSearchOpen(true)}
+                onMouseEnter={() => prefetchSearchIndex()}
+                onFocus={() => prefetchSearchIndex()}
                 aria-label="Search catalog"
                 className={tapTargetClass}
               >
@@ -476,6 +479,7 @@ function HeaderInner() {
               {/* 2. Wishlist (desktop >=1024px; <1024px accesses via drawer) */}
               <Link
                 href="/wishlist"
+                prefetch={false}
                 aria-label={`Wishlist${wishlistCount > 0 ? ` (${wishlistCount} items)` : ""}`}
                 className={`hidden lg:inline-flex ${tapTargetClass}`}
               >
@@ -564,6 +568,7 @@ function HeaderInner() {
                       </div>
                       <Link
                         href="/account/orders"
+                        prefetch={false}
                         onClick={() => setIsAccountOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded text-xs uppercase tracking-wider font-medium text-neutral-200 hover:bg-[#1B1B1B] hover:text-amber-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                       >
@@ -572,6 +577,7 @@ function HeaderInner() {
                       </Link>
                       <Link
                         href="/account/designs"
+                        prefetch={false}
                         onClick={() => setIsAccountOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded text-xs uppercase tracking-wider font-medium text-neutral-200 hover:bg-[#1B1B1B] hover:text-amber-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                       >
@@ -580,6 +586,7 @@ function HeaderInner() {
                       </Link>
                       <Link
                         href="/wishlist"
+                        prefetch={false}
                         onClick={() => setIsAccountOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded text-xs uppercase tracking-wider font-medium text-neutral-200 hover:bg-[#1B1B1B] hover:text-amber-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                       >
@@ -722,6 +729,7 @@ function HeaderInner() {
 
                 <Link
                   href="/wishlist"
+                  prefetch={false}
                   className="min-h-[44px] flex items-center justify-between text-[13px] font-medium uppercase tracking-[0.06em] text-neutral-200 hover:text-white border-b border-[#1E1E1E] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                 >
                   <span className="inline-flex items-center gap-2">
@@ -775,18 +783,21 @@ function HeaderInner() {
                   <div className="grid grid-cols-3 gap-2">
                     <Link
                       href="/account/orders"
+                      prefetch={false}
                       className="min-h-[44px] flex items-center justify-center bg-[#181818] border border-[#2A2A2A] text-white font-bold text-[11px] uppercase tracking-wider rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                     >
                       Orders
                     </Link>
                     <Link
                       href="/account/designs"
+                      prefetch={false}
                       className="min-h-[44px] flex items-center justify-center bg-[#181818] border border-[#2A2A2A] text-white font-bold text-[11px] uppercase tracking-wider rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                     >
                       Designs
                     </Link>
                     <Link
                       href="/account/addresses"
+                      prefetch={false}
                       className="min-h-[44px] flex items-center justify-center bg-[#181818] border border-[#2A2A2A] text-white font-bold text-[11px] uppercase tracking-wider rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                     >
                       Addresses
