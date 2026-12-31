@@ -81,6 +81,9 @@ describe("Cashfree Payment Gateway, COD Removal & Webhook Fulfillment", () => {
   }, 25000);
 
   afterAll(async () => {
+    await prisma.webhookEvent
+      .deleteMany({ where: { eventId: { contains: "D19-" }, source: "cashfree" } })
+      .catch(() => {});
     if (product?.id) {
       await prisma.orderItem.deleteMany({ where: { productId: product.id } }).catch(() => {});
       await prisma.product.delete({ where: { id: product.id } }).catch(() => {});
@@ -234,6 +237,7 @@ describe("Cashfree Payment Gateway, COD Removal & Webhook Fulfillment", () => {
 
     let createdOrderNumber = "";
     let orderPaidState = "ACTIVE";
+    const mockCfPaymentId = `${Date.now()}`;
 
     const fetchMock = vi.spyOn(global, "fetch").mockImplementation(async (input, init) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -269,7 +273,7 @@ describe("Cashfree Payment Gateway, COD Removal & Webhook Fulfillment", () => {
             orderPaidState === "PAID"
               ? [
                   {
-                    cf_payment_id: "4455667788",
+                    cf_payment_id: mockCfPaymentId,
                     order_id: createdOrderNumber,
                     payment_status: "SUCCESS",
                     payment_amount: 2598,
@@ -279,7 +283,7 @@ describe("Cashfree Payment Gateway, COD Removal & Webhook Fulfillment", () => {
                 ]
               : [
                   {
-                    cf_payment_id: "4455667787",
+                    cf_payment_id: `${mockCfPaymentId}0`,
                     order_id: createdOrderNumber,
                     payment_status: "USER_DROPPED",
                     payment_amount: 2598,
@@ -359,7 +363,7 @@ describe("Cashfree Payment Gateway, COD Removal & Webhook Fulfillment", () => {
       type: "PAYMENT_SUCCESS_WEBHOOK",
       data: {
         order: { order_id: checkoutData.orderNumber, order_amount: 2598, order_currency: "INR" },
-        payment: { cf_payment_id: "4455667788", payment_status: "SUCCESS", payment_amount: 2598 },
+        payment: { cf_payment_id: mockCfPaymentId, payment_status: "SUCCESS", payment_amount: 2598 },
       },
     });
     const forgedRes = await cashfreeWebhookPost(
@@ -383,7 +387,7 @@ describe("Cashfree Payment Gateway, COD Removal & Webhook Fulfillment", () => {
       data: {
         order: { order_id: checkoutData.orderNumber, order_amount: 2598, order_currency: "INR" },
         payment: {
-          cf_payment_id: "4455667788",
+          cf_payment_id: mockCfPaymentId,
           payment_status: "SUCCESS",
           payment_amount: 2598,
           payment_currency: "INR",
@@ -416,7 +420,7 @@ describe("Cashfree Payment Gateway, COD Removal & Webhook Fulfillment", () => {
     expect(paidOrder?.status).toBe("PROCESSING");
     expect(paidOrder?.payment?.status).toBe("COMPLETED");
     expect(paidOrder?.payment?.paymentProvider).toBe("cashfree");
-    expect(paidOrder?.payment?.transactionId).toBe("4455667788");
+    expect(paidOrder?.payment?.transactionId).toBe(mockCfPaymentId);
 
     const updatedVariant = await prisma.productVariant.findUnique({ where: { id: variant.id } });
     expect(updatedVariant?.stock).toBe(4);
@@ -452,7 +456,7 @@ describe("Cashfree Payment Gateway, COD Removal & Webhook Fulfillment", () => {
       data: {
         refund: {
           cf_refund_id: 11223344,
-          cf_payment_id: "4455667788",
+          cf_payment_id: mockCfPaymentId,
           refund_id: `ref_${Date.now()}`,
           order_id: checkoutData.orderNumber,
           refund_amount: 2598,

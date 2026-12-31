@@ -14,8 +14,41 @@ import {
 
 export const dynamic = "force-dynamic";
 
+export async function GET() {
+  return NextResponse.json({ ok: true, service: "cashfree-webhook" }, { status: 200 });
+}
+
+export async function HEAD() {
+  return new NextResponse(null, { status: 200 });
+}
+
 export async function POST(req: Request) {
   try {
+    const rawBody = await req.text();
+    const signature = req.headers.get("x-webhook-signature");
+    const timestamp = req.headers.get("x-webhook-timestamp");
+
+    // Allow Cashfree Dashboard "Test" connectivity pings (empty POST or explicit test ping)
+    if (!signature && !timestamp) {
+      if (!rawBody.trim()) {
+        return NextResponse.json({ ok: true, ping: true }, { status: 200 });
+      }
+      try {
+        const probe = JSON.parse(rawBody);
+        const probeType = String(probe?.type || "").trim().toUpperCase();
+        if (
+          (probeType === "WEBHOOK_TEST" || probeType === "TEST_WEBHOOK" || probe?.test === true) &&
+          !probe?.data?.order &&
+          !probe?.data?.payment &&
+          !probe?.data?.refund
+        ) {
+          return NextResponse.json({ ok: true, ping: true }, { status: 200 });
+        }
+      } catch {
+        /* fall through to strict signature check */
+      }
+    }
+
     if (!isCashfreeConfigured()) {
       console.error("[payments/cashfree/webhook] Cashfree credentials missing on server.");
       return NextResponse.json(
@@ -25,9 +58,6 @@ export async function POST(req: Request) {
     }
 
     const config = getCashfreeConfig()!;
-    const rawBody = await req.text();
-    const signature = req.headers.get("x-webhook-signature");
-    const timestamp = req.headers.get("x-webhook-timestamp");
 
     if (
       !verifyCashfreeWebhookSignature({
@@ -52,6 +82,17 @@ export async function POST(req: Request) {
 
     const eventType = String(payload?.type || "").trim().toUpperCase();
     const data = payload?.data || {};
+
+    // 0. Acknowledge signed Cashfree Dashboard test pings cleanly with 200 OK
+    if (
+      (eventType === "WEBHOOK_TEST" ||
+        eventType === "TEST_WEBHOOK" ||
+        eventType === "TEST" ||
+        Boolean(data?.test_object)) &&
+      !data?.order?.order_id
+    ) {
+      return NextResponse.json({ received: true, test: true }, { status: 200 });
+    }
 
     // 1. Refund Webhook
     if (eventType === "REFUND_STATUS_WEBHOOK" || data?.refund) {
@@ -167,7 +208,7 @@ export async function POST(req: Request) {
         currency: paymentObj.payment_currency || orderObj.order_currency || "INR",
         paymentGroup: paymentObj.payment_group ? String(paymentObj.payment_group) : null,
         source: "webhook",
-        eventId: `cf_wh_${cfPaymentId || orderNumber}_success`,
+        eventId: `cf_wh_${orderNumber}_${cfPaymentId || "success"}`,
         rawPayload: rawBody,
       });
 
