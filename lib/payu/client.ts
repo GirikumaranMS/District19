@@ -52,13 +52,15 @@ export interface PayuVerifyApiResult {
 }
 
 export function getPayuMode(): PayuMode {
-  const raw = process.env.PAYU_MODE?.trim().toLowerCase();
-  return raw === "live" ? "live" : "test";
+  const raw = (process.env.PAYU_MODE || process.env.PAYU_ENV || "")
+    .trim()
+    .toLowerCase();
+  return raw === "test" || raw === "sandbox" ? "test" : "live";
 }
 
 export function getPayuConfig(): PayuConfig | null {
   const merchantKey = process.env.PAYU_MERCHANT_KEY?.trim();
-  const salt = process.env.PAYU_SALT?.trim();
+  const salt = (process.env.PAYU_SALT || process.env.PAYU_MERCHANT_SALT)?.trim();
   if (!merchantKey || !salt) {
     return null;
   }
@@ -316,6 +318,10 @@ export async function verifyPayuPaymentWithApi(
 }
 
 export function getRequestOrigin(req: Request): string {
+  const explicitBase = process.env.APP_BASE_URL?.trim();
+  if (explicitBase) {
+    return explicitBase.replace(/\/$/, "");
+  }
   const fwdHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   const fwdProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
   if (fwdHost) {

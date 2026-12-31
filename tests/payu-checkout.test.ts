@@ -93,6 +93,7 @@ describe("PayU Hosted Checkout, COD Removal & Verification Flow", () => {
   it("hides technical env key errors when PayU keys are missing and rejects COD orders", async () => {
     vi.stubEnv("PAYU_MERCHANT_KEY", "");
     vi.stubEnv("PAYU_SALT", "");
+    vi.stubEnv("PAYU_MERCHANT_SALT", "");
 
     const missingKeyRes = await checkoutPost(
       new Request("http://localhost:3000/api/checkout", {
@@ -124,8 +125,8 @@ describe("PayU Hosted Checkout, COD Removal & Verification Flow", () => {
     expect(missingData.message).not.toMatch(/PAYU_|STRIPE_|\.env/i);
 
     vi.stubEnv("PAYU_MERCHANT_KEY", "test_merchant_key");
-    vi.stubEnv("PAYU_SALT", "test_merchant_salt");
-    vi.stubEnv("PAYU_MODE", "test");
+    vi.stubEnv("PAYU_MERCHANT_SALT", "test_merchant_salt");
+    vi.stubEnv("PAYU_ENV", "test");
 
     const codCheckoutRes = await checkoutPost(
       new Request("http://localhost:3000/api/checkout", {
@@ -185,8 +186,8 @@ describe("PayU Hosted Checkout, COD Removal & Verification Flow", () => {
 
   it("rejects tampered client totals (400 PRICE_MISMATCH) before creating pending PayU order", async () => {
     vi.stubEnv("PAYU_MERCHANT_KEY", "test_merchant_key");
-    vi.stubEnv("PAYU_SALT", "test_merchant_salt");
-    vi.stubEnv("PAYU_MODE", "test");
+    vi.stubEnv("PAYU_MERCHANT_SALT", "test_merchant_salt");
+    vi.stubEnv("PAYU_ENV", "test");
 
     const res = await checkoutPost(
       new Request("http://localhost:3000/api/checkout", {
@@ -436,6 +437,62 @@ describe("PayU Hosted Checkout, COD Removal & Verification Flow", () => {
 
     const finalVariant = await prisma.productVariant.findUnique({ where: { id: variant.id } });
     expect(finalVariant?.stock).toBe(4);
+
+    // 5. Dispute webhook holds active order and records chargeback idempotently
+    const disputeRes = await payuWebhookPost(
+      new Request("http://localhost:3000/api/payments/payu/webhook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "payments",
+          event: "dispute",
+          cb_id: `CB-${Date.now()}`,
+          txn_id: "403993715532100001",
+          cb_status: "Bank Comm Sent",
+          cb_amount: 2598,
+          reason_code: "Dispute test",
+        }),
+      })
+    );
+    expect(disputeRes.status).toBe(200);
+    const disputeData = await disputeRes.json();
+    expect(disputeData.event).toBe("dispute");
+    expect(disputeData.orderNumber).toBe(checkoutData.orderNumber);
+
+    const disputedOrder = await prisma.order.findUnique({
+      where: { orderNumber: checkoutData.orderNumber },
+    });
+    expect(disputedOrder?.status).toBe("ON_HOLD");
+
+    // 6. Refund webhook marks payment REFUNDED & refundedAmount idempotently
+    const refundPayload = {
+      key,
+      merchantTxnId: checkoutData.txnid,
+      mihpayid: "403993715532100001",
+      request_id: `REQ-${Date.now()}`,
+      amt: "2598.00",
+      status: "success",
+      action: "refund",
+      refund_mode: "Instant Credit through UPI",
+    };
+    const refundRes = await payuWebhookPost(
+      new Request("http://localhost:3000/api/payments/payu/webhook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(refundPayload),
+      })
+    );
+    expect(refundRes.status).toBe(200);
+    const refundData = await refundRes.json();
+    expect(refundData.event).toBe("refund");
+    expect(refundData.orderNumber).toBe(checkoutData.orderNumber);
+
+    const refundedOrder = await prisma.order.findUnique({
+      where: { orderNumber: checkoutData.orderNumber },
+      include: { payment: true },
+    });
+    expect(refundedOrder?.refundedAmount).toBe(2598);
+    expect(refundedOrder?.payment?.status).toBe("REFUNDED");
 
     fetchMock.mockRestore();
   });

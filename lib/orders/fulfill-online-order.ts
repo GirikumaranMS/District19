@@ -412,3 +412,220 @@ export async function recordPayuPaymentAttemptFailure(params: {
     }),
   ]);
 }
+
+async function findOrderByPayuRefs(refs: {
+  orderNumber?: string;
+  txnid?: string;
+  mihpayid?: string;
+}) {
+  const orConditions: any[] = [];
+  if (refs.mihpayid) {
+    orConditions.push({ payment: { is: { transactionId: refs.mihpayid } } });
+    orConditions.push({ payment: { is: { rawResponse: { contains: refs.mihpayid } } } });
+  }
+  if (refs.txnid) {
+    orConditions.push({ payment: { is: { transactionId: refs.txnid } } });
+    orConditions.push({ payment: { is: { rawResponse: { contains: refs.txnid } } } });
+  }
+  if (refs.orderNumber) {
+    orConditions.push({ orderNumber: refs.orderNumber });
+  }
+  if (orConditions.length === 0) return null;
+  return prisma.order.findFirst({
+    where: { OR: orConditions },
+    include: { payment: true },
+  });
+}
+
+export async function recordPayuRefundEvent(params: {
+  txnid?: string;
+  mihpayid?: string;
+  orderNumber?: string;
+  requestId?: string;
+  refundAmountInr: number;
+  refundStatus: string;
+  bankRefNum?: string;
+  refundMode?: string;
+  remark?: string;
+  rawPayload?: string;
+}): Promise<{ ok: boolean; duplicate?: boolean; statusCode: number; orderNumber?: string; message?: string }> {
+  const existingOrder = await findOrderByPayuRefs({
+    txnid: params.txnid,
+    mihpayid: params.mihpayid,
+    orderNumber: params.orderNumber,
+  });
+  if (!existingOrder) {
+    return { ok: false, statusCode: 404, message: "Order not found for refund webhook." };
+  }
+
+  const normalizedStatus = params.refundStatus.trim().toLowerCase();
+  const refId = params.requestId || params.mihpayid || params.txnid || existingOrder.id;
+  const eventKey = `payu_refund_${refId}_${normalizedStatus}`;
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.webhookEvent.create({
+        data: {
+          eventId: eventKey,
+          source: "payu",
+          eventType: `payu.refund.${normalizedStatus}`,
+          payload: params.rawPayload ?? null,
+          processed: true,
+        },
+      });
+
+      const isSuccess = normalizedStatus === "success";
+      const currentRefunded = Number(existingOrder.refundedAmount ?? 0);
+      const nextRefunded = isSuccess
+        ? Math.min(existingOrder.total, currentRefunded + Math.max(0, params.refundAmountInr))
+        : currentRefunded;
+
+      if (isSuccess && existingOrder.payment) {
+        await tx.payment.update({
+          where: { id: existingOrder.payment.id },
+          data: {
+            status: nextRefunded >= existingOrder.total ? "REFUNDED" : existingOrder.payment.status,
+          },
+        });
+      }
+
+      if (isSuccess) {
+        await tx.order.update({
+          where: { id: existingOrder.id },
+          data: {
+            refundedAmount: nextRefunded,
+            ...(nextRefunded >= existingOrder.total ? { status: "CANCELLED" } : {}),
+          },
+        });
+      }
+
+      const detailParts = [
+        `PayU Refund ${isSuccess ? "succeeded" : `status: ${normalizedStatus}`}`,
+        `Amount: ₹${params.refundAmountInr.toFixed(2)}`,
+        params.requestId ? `Ref: ${params.requestId}` : "",
+        params.bankRefNum ? `ARN/Bank Ref: ${params.bankRefNum}` : "",
+        params.refundMode ? `Mode: ${params.refundMode}` : "",
+        params.remark ? `Remark: ${params.remark}` : "",
+      ].filter(Boolean);
+
+      await tx.orderEvent.create({
+        data: {
+          orderId: existingOrder.id,
+          status: existingOrder.status,
+          note: detailParts.join(" · "),
+          actor: "payu-webhook",
+          actorType: "SYSTEM",
+        },
+      });
+    });
+  } catch (err: any) {
+    if (err?.code === "P2002" || String(err?.message).includes("Unique constraint failed")) {
+      return {
+        ok: true,
+        duplicate: true,
+        statusCode: 200,
+        orderNumber: existingOrder.orderNumber,
+      };
+    }
+    throw err;
+  }
+
+  await createAuditLog({
+    action: "UPDATE",
+    entity: "Payment",
+    entityId: existingOrder.id,
+    afterState: {
+      event: "payu_refund",
+      requestId: params.requestId || null,
+      refundAmountInr: params.refundAmountInr,
+      refundStatus: normalizedStatus,
+    },
+  }).catch(() => {});
+
+  return { ok: true, statusCode: 200, orderNumber: existingOrder.orderNumber };
+}
+
+export async function recordPayuDisputeEvent(params: {
+  mihpayid: string;
+  cbId: string;
+  cbStatus: string;
+  cbAmount?: number;
+  cbType?: string;
+  reasonCode?: string;
+  dueDate?: string;
+  rawPayload?: string;
+}): Promise<{ ok: boolean; duplicate?: boolean; statusCode: number; orderNumber?: string; message?: string }> {
+  const existingOrder = await findOrderByPayuRefs({ mihpayid: params.mihpayid });
+  if (!existingOrder) {
+    return { ok: false, statusCode: 404, message: "Order not found for dispute webhook." };
+  }
+
+  const eventKey = `payu_dispute_${params.cbId}_${params.cbStatus.trim().toLowerCase().replace(/\s+/g, "_")}`;
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.webhookEvent.create({
+        data: {
+          eventId: eventKey,
+          source: "payu",
+          eventType: "payu.dispute",
+          payload: params.rawPayload ?? null,
+          processed: true,
+        },
+      });
+
+      const holdEligible = !["DELIVERED", "CANCELLED"].includes(existingOrder.status);
+      if (holdEligible) {
+        await tx.order.update({
+          where: { id: existingOrder.id },
+          data: { status: "ON_HOLD" },
+        });
+      }
+
+      const detailParts = [
+        `PayU Dispute/Chargeback (${params.cbId})`,
+        `Status: ${params.cbStatus}`,
+        typeof params.cbAmount === "number" && Number.isFinite(params.cbAmount)
+          ? `Amount: ₹${params.cbAmount.toFixed(2)}`
+          : "",
+        params.cbType ? `Type: ${params.cbType}` : "",
+        params.reasonCode ? `Reason: ${params.reasonCode}` : "",
+        params.dueDate ? `Due Date: ${params.dueDate}` : "",
+      ].filter(Boolean);
+
+      await tx.orderEvent.create({
+        data: {
+          orderId: existingOrder.id,
+          status: holdEligible ? "ON_HOLD" : existingOrder.status,
+          note: detailParts.join(" · "),
+          actor: "payu-webhook",
+          actorType: "SYSTEM",
+        },
+      });
+    });
+  } catch (err: any) {
+    if (err?.code === "P2002" || String(err?.message).includes("Unique constraint failed")) {
+      return {
+        ok: true,
+        duplicate: true,
+        statusCode: 200,
+        orderNumber: existingOrder.orderNumber,
+      };
+    }
+    throw err;
+  }
+
+  await createAuditLog({
+    action: "STATUS_CHANGE",
+    entity: "Order",
+    entityId: existingOrder.id,
+    afterState: {
+      event: "payu_dispute",
+      cbId: params.cbId,
+      cbStatus: params.cbStatus,
+      cbAmount: params.cbAmount ?? null,
+    },
+  }).catch(() => {});
+
+  return { ok: true, statusCode: 200, orderNumber: existingOrder.orderNumber };
+}

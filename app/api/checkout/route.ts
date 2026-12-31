@@ -64,7 +64,7 @@ export async function POST(req: Request) {
 
     if (!isPayuConfigured()) {
       console.error(
-        "[Checkout] PayU credentials missing: set PAYU_MERCHANT_KEY and PAYU_SALT in server environment."
+        "[Checkout] PayU credentials missing: set PAYU_MERCHANT_KEY and PAYU_MERCHANT_SALT (or PAYU_SALT) in server environment."
       );
       return NextResponse.json(
         {
