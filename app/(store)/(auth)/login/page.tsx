@@ -23,7 +23,7 @@ function LoginView() {
   useEffect(() => {
     if (!isLoading && user) {
       if (["SUPER_ADMIN", "MANAGER", "STAFF", "ADMIN"].includes(user.role)) {
-        router.replace("/admin");
+        router.replace("/admin/dashboard");
       } else {
         router.replace(redirectUrl);
       }
@@ -67,7 +67,7 @@ function LoginView() {
         onSuccessChange={setSuccess}
         onAuthenticated={(user) => {
           if (["SUPER_ADMIN", "MANAGER", "STAFF", "ADMIN"].includes(user.role)) {
-            router.push("/admin");
+            router.push("/admin/dashboard");
           } else {
             router.push(redirectUrl);
           }

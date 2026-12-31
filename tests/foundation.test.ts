@@ -164,30 +164,41 @@ describe("Phase 1: Hardened Custom JWT & Exhaustive RBAC Matrix", () => {
   });
 
   it("exhaustively tests all role combinations against hasRequiredRole", () => {
-    const roles: Role[] = ["SUPER_ADMIN", "MANAGER", "STAFF", "CUSTOMER"];
+    const roles: Role[] = ["SUPER_ADMIN", "ADMIN", "MANAGER", "STAFF", "CUSTOMER"];
 
     // Expected truth table: hasRequiredRole(userRole, requiredRole)
     const expectedMatrix: Record<Role, Record<Role, boolean>> = {
       SUPER_ADMIN: {
         SUPER_ADMIN: true,
+        ADMIN: true,
+        MANAGER: true,
+        STAFF: true,
+        CUSTOMER: true,
+      },
+      ADMIN: {
+        SUPER_ADMIN: false,
+        ADMIN: true,
         MANAGER: true,
         STAFF: true,
         CUSTOMER: true,
       },
       MANAGER: {
         SUPER_ADMIN: false,
+        ADMIN: false,
         MANAGER: true,
         STAFF: true,
         CUSTOMER: true,
       },
       STAFF: {
         SUPER_ADMIN: false,
+        ADMIN: false,
         MANAGER: false,
         STAFF: true,
         CUSTOMER: true,
       },
       CUSTOMER: {
         SUPER_ADMIN: false,
+        ADMIN: false,
         MANAGER: false,
         STAFF: false,
         CUSTOMER: true,
@@ -214,6 +225,7 @@ describe("Phase 1: Hardened Custom JWT & Exhaustive RBAC Matrix", () => {
       isStaff: boolean;
     }> = [
       { role: "SUPER_ADMIN", isSuper: true, isManager: true, isStaff: true },
+      { role: "ADMIN", isSuper: false, isManager: true, isStaff: true },
       { role: "MANAGER", isSuper: false, isManager: true, isStaff: true },
       { role: "STAFF", isSuper: false, isManager: false, isStaff: true },
       { role: "CUSTOMER", isSuper: false, isManager: false, isStaff: false },

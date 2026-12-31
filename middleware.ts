@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextFetchEvent, NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const ADMIN_ROLES = new Set(["SUPER_ADMIN", "MANAGER", "STAFF"]);
+const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MANAGER", "STAFF"]);
 
 function decodeBase64UrlToUint8Array(input: string): Uint8Array {
   const padded = input.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((input.length + 3) % 4);
@@ -218,6 +218,11 @@ async function runCoreMiddleware(request: NextRequest) {
 
     if (auth.status === "authenticated" && !ADMIN_ROLES.has(auth.role)) {
       return forbiddenHtmlResponse();
+    }
+
+    if (auth.status === "authenticated" && pathname === "/admin") {
+      url.pathname = "/admin/dashboard";
+      return NextResponse.redirect(url);
     }
   }
 

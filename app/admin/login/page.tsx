@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ExternalLink, RotateCcw } from "lucide-react";
@@ -14,7 +14,13 @@ import {
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { adminLogin } = useAuth();
+  const { adminLogin, user, isLoading, isAdmin } = useAuth();
+
+  useEffect(() => {
+    if (!isLoading && user && isAdmin) {
+      router.replace("/admin/dashboard");
+    }
+  }, [isLoading, user, isAdmin, router]);
 
   const [mode, setMode] = useState<"CREDENTIALS" | "2FA_CHALLENGE">("CREDENTIALS");
   const [email, setEmail] = useState("");
@@ -49,7 +55,7 @@ export default function AdminLoginPage() {
     setLoading(false);
 
     if (res.success) {
-      router.push("/admin");
+      router.push("/admin/dashboard");
       router.refresh();
     } else if (res.requires2FA) {
       setMode("2FA_CHALLENGE");

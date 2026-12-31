@@ -138,7 +138,7 @@ export async function GET(req: Request) {
     }).catch((err) => console.warn("[auth/callback] audit log skipped:", err));
 
     const targetRedirect =
-      isStaffRole(prismaUser.role) && nextPath === "/account" ? "/admin" : nextPath;
+      isStaffRole(prismaUser.role) && nextPath === "/account" ? "/admin/dashboard" : nextPath;
 
     const res = NextResponse.redirect(`${baseUrl}${targetRedirect}`);
     for (const { name, value, options } of cookiesToSet) {

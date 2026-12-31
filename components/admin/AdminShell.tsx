@@ -62,10 +62,10 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   if (!user || !isAdmin) return null;
 
   const isSuperAdmin = user.role === "SUPER_ADMIN";
-  const isManagerOrAbove = ["SUPER_ADMIN", "MANAGER"].includes(user.role);
+  const isManagerOrAbove = ["SUPER_ADMIN", "ADMIN", "MANAGER"].includes(user.role);
 
   const allNavLinks = [
-    { name: "Overview", href: "/admin", icon: LayoutDashboard, minRole: "STAFF" },
+    { name: "Overview", href: "/admin/dashboard", icon: LayoutDashboard, minRole: "STAFF" },
     { name: "Products", href: "/admin/products", icon: Package, minRole: "STAFF" },
     { name: "Inventory", href: "/admin/inventory", icon: Boxes, minRole: "STAFF" },
     { name: "Orders", href: "/admin/orders", icon: ShoppingCart, minRole: "STAFF" },
@@ -101,7 +101,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             Access to Store Settings is strictly restricted to SUPER_ADMIN role.
           </p>
           <a
-            href="/admin"
+            href="/admin/dashboard"
             className="inline-block px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-mono uppercase tracking-wider rounded transition-colors"
           >
             Return to Admin Overview
@@ -162,7 +162,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       >
         <div className="space-y-5 overflow-y-auto pr-1">
           <div className={`space-y-3 pb-4 border-b ${isLight ? "border-slate-200" : "border-[#1F1F1F]"}`}>
-            <Link href="/admin" className="flex items-center gap-3 group">
+            <Link href="/admin/dashboard" className="flex items-center gap-3 group">
               <div className="relative w-9 h-9 rounded-full overflow-hidden border border-neutral-700 group-hover:border-white transition-colors flex-shrink-0">
                 <Image src="/images/logo-transparent.png" alt="District19 Logo" fill className="object-contain" sizes="40px" />
               </div>

@@ -22,7 +22,7 @@ function SignupView() {
   useEffect(() => {
     if (!isLoading && user) {
       if (["SUPER_ADMIN", "MANAGER", "STAFF", "ADMIN"].includes(user.role)) {
-        router.replace("/admin");
+        router.replace("/admin/dashboard");
       } else {
         router.replace(redirectUrl);
       }

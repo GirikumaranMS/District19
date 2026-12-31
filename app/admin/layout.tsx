@@ -48,7 +48,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   if (!isLoginPage) {
     const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
-    const sessionUser = supabaseUser ?? (await getActiveSessionUser());
+    const sessionUser = supabaseUser ?? (await getActiveSessionUser().catch(() => null));
     if (!sessionUser) {
       redirect("/admin/login");
     }
@@ -65,7 +65,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       return (
         <AdminForbiddenView
           message="Access to Store Settings is strictly restricted to SUPER_ADMIN role."
-          backHref="/admin"
+          backHref="/admin/dashboard"
           backLabel="Return to Admin Overview"
         />
       );
@@ -74,7 +74,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       return (
         <AdminForbiddenView
           message="This section requires MANAGER or SUPER_ADMIN privileges."
-          backHref="/admin"
+          backHref="/admin/dashboard"
           backLabel="Return to Admin Overview"
         />
       );

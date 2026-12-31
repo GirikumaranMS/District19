@@ -8,7 +8,7 @@ if (process.env.NODE_ENV === "production" && (!rawSecret || rawSecret.length < 3
 }
 const JWT_SECRET = rawSecret || "district19-streetwear-super-secret-jwt-key-2026-fallback-dev";
 
-export type UserRole = "SUPER_ADMIN" | "MANAGER" | "STAFF" | "CUSTOMER";
+export type UserRole = "SUPER_ADMIN" | "ADMIN" | "MANAGER" | "STAFF" | "CUSTOMER";
 export type Role = UserRole;
 
 export interface TokenPayload {
@@ -22,7 +22,8 @@ export interface TokenPayload {
 }
 
 export const ROLE_HIERARCHY: Record<UserRole, number> = {
-  SUPER_ADMIN: 4,
+  SUPER_ADMIN: 5,
+  ADMIN: 4,
   MANAGER: 3,
   STAFF: 2,
   CUSTOMER: 1,
