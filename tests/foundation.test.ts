@@ -38,10 +38,11 @@ describe("Phase 1: Foundation & Site Configuration", () => {
 
   it("calculates free shipping threshold correctly", () => {
     const threshold = siteConfig.shipping.freeShippingThreshold;
-    expect(threshold).toBe(500);
+    expect(threshold).toBe(800);
     expect(siteConfig.shipping.flatShippingFee).toBe(200);
-    expect(350 >= threshold).toBe(false);
-    expect(500 >= threshold).toBe(true);
+    expect(599 >= threshold).toBe(false);
+    expect(799 >= threshold).toBe(false);
+    expect(800 >= threshold).toBe(true);
     expect(1200 >= threshold).toBe(true);
   });
 
@@ -61,7 +62,7 @@ describe("Phase 1: Foundation & Site Configuration", () => {
 
     expect(siteConfig.shipping.minDays).toBe(7);
     expect(siteConfig.shipping.maxDays).toBe(10);
-    expect(siteConfig.pricing.defaultMinCustomPrice).toBe(350);
+    expect(siteConfig.pricing.defaultMinCustomPrice).toBe(500);
 
     // Defect notice policy has no hours/days deadline
     expect(siteConfig.policies.cancellationAndDefectsNotice).toContain(

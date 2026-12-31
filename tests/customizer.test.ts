@@ -164,10 +164,10 @@ describe("print placement maths", () => {
 });
 
 describe("custom pricing", () => {
-  it("includes front prints and charges the back print", () => {
-    const price = computeCustomUnitPrice(350, ["front_custom", "chest", "back"], DEFAULT_PRINT_PRICING);
-    expect(price.unitPrice).toBe(500);
-    expect(price.addOns).toEqual([{ key: "back", price: 150 }]);
+  it("includes all standard placements (front, chest, back, sleeves) with no surcharge", () => {
+    const price = computeCustomUnitPrice(799, ["front_custom", "chest", "back"], DEFAULT_PRINT_PRICING);
+    expect(price.unitPrice).toBe(799);
+    expect(price.addOns).toEqual([]);
   });
 
   it("prefers configured DB pricing and falls back per key", () => {
@@ -183,8 +183,10 @@ describe("custom pricing", () => {
   });
 
   it("knows garment base prices", () => {
+    expect(getGarmentBasePrice("oversized-tee")).toBe(799);
+    expect(getGarmentBasePrice("regular-tee")).toBe(599);
     expect(getGarmentBasePrice("oversized-hoodie")).toBe(600);
-    expect(getGarmentBasePrice("unknown", 350)).toBe(350);
+    expect(getGarmentBasePrice("unknown", 599)).toBe(599);
   });
 });
 
@@ -231,16 +233,21 @@ describe("custom design order payload", () => {
 });
 
 describe("garment asset integrity & server custom pricing security", () => {
-  it("resolves every garment id to distinct assets and ensures sweatshirt has no hoodie assets", () => {
-    const thumbs = GARMENT_LIST.map((g) => g.thumbnail);
-    expect(new Set(thumbs).size).toBe(GARMENT_LIST.length);
+  it("resolves primary garment silhouettes to distinct assets and ensures regular-tee reuses tee placeholders", () => {
+    const primarySilhouettes = GARMENT_LIST.filter((g) => g.slug !== "regular-tee");
+    const thumbs = primarySilhouettes.map((g) => g.thumbnail);
+    expect(new Set(thumbs).size).toBe(primarySilhouettes.length);
 
-    const fronts = GARMENT_LIST.map((g) => g.views.front.cutout);
-    const backs = GARMENT_LIST.map((g) => g.views.back.cutout);
-    const sides = GARMENT_LIST.map((g) => g.views.side.cutout);
-    expect(new Set(fronts).size).toBe(GARMENT_LIST.length);
-    expect(new Set(backs).size).toBe(GARMENT_LIST.length);
-    expect(new Set(sides).size).toBe(GARMENT_LIST.length);
+    const fronts = primarySilhouettes.map((g) => g.views.front.cutout);
+    const backs = primarySilhouettes.map((g) => g.views.back.cutout);
+    const sides = primarySilhouettes.map((g) => g.views.side.cutout);
+    expect(new Set(fronts).size).toBe(primarySilhouettes.length);
+    expect(new Set(backs).size).toBe(primarySilhouettes.length);
+    expect(new Set(sides).size).toBe(primarySilhouettes.length);
+
+    const regularTee = getGarmentConfig("regular-tee");
+    expect(regularTee.basePrice).toBe(599);
+    expect(regularTee.views.front.cutout).toBe(getGarmentConfig("oversized-tee").views.front.cutout);
 
     const sweat = getGarmentConfig("oversized-sweatshirt");
     expect(JSON.stringify(sweat)).not.toMatch(/hoodie/i);
@@ -310,7 +317,7 @@ describe("garment asset integrity & server custom pricing security", () => {
     );
     expect(badHex.error).toMatch(/hex/i);
 
-    // Tampered client price (1 INR) is ignored; server computes 350 + 150 (back) = 500 per unit
+    // Tampered client price (1 INR) is ignored; server computes 799 + 0 (back included) = 799 per unit
     const verified = await verifyAndPriceLineItem(
       {
         productId: "custom-oversized-tee",
@@ -358,14 +365,63 @@ describe("garment asset integrity & server custom pricing security", () => {
       DEFAULT_PRINT_PRICING
     );
     expect(verified.error).toBeUndefined();
-    expect(verified.item?.price).toBe(500);
-    expect(verified.item?.total).toBe(1000);
+    expect(verified.item?.price).toBe(799);
+    expect(verified.item?.total).toBe(1598);
     expect(verified.item?.color).toBe("Custom - #3A5F4B (Forest Green)");
     const snap = JSON.parse(verified.item!.priceSnapshotJson!);
     expect(snap.gsm).toBe(240);
     expect(snap.weightLabel).toBe("Heavy");
     expect(snap.colorHex).toBe("#3A5F4B");
-    expect(snap.unitPrice).toBe(500);
+    expect(snap.unitPrice).toBe(799);
+
+    // Regular T-shirt verifies server-side at 599 all-included
+    const regularTee = await verifyAndPriceLineItem(
+      {
+        productId: "custom-regular-tee",
+        isCustom: true,
+        size: "M",
+        color: "Black",
+        quantity: 1,
+        customDesign: {
+          garmentSlug: "regular-tee",
+          gsm: 240,
+          colorHex: "#111111",
+          colorName: "Black",
+          prints: [
+            {
+              placementKey: "front_custom",
+              side: "front",
+              type: "text",
+              text: "D19",
+              font: "grotesk",
+              color: "#FFFFFF",
+              xCm: 16,
+              yCm: 12,
+              widthCm: 18,
+              heightCm: 8,
+              rotation: 0,
+            },
+            {
+              placementKey: "back",
+              side: "back",
+              type: "text",
+              text: "BACK",
+              font: "grotesk",
+              color: "#FFFFFF",
+              xCm: 16,
+              yCm: 15,
+              widthCm: 20,
+              heightCm: 10,
+              rotation: 0,
+            },
+          ],
+        },
+      },
+      DEFAULT_PRINT_PRICING
+    );
+    expect(regularTee.error).toBeUndefined();
+    expect(regularTee.item?.price).toBe(599);
+    expect(regularTee.item?.garmentSlug).toBe("regular-tee");
 
     // Non-zero DB weight surcharge, custom colour surcharge, and paid chest/logo/back placements
     const spy = vi.spyOn(prisma.storeSetting, "findMany").mockResolvedValueOnce([
@@ -567,7 +623,7 @@ describe("garment asset integrity & server custom pricing security", () => {
       },
     ];
 
-    // 1. Negative delta on 180 GSM Tee: 350 - 40 = 310
+    // 1. Negative delta on 180 GSM Tee: 799 - 40 = 759
     const lightTee = await verifyAndPriceLineItem(
       {
         productId: "custom-oversized-tee",
@@ -586,7 +642,7 @@ describe("garment asset integrity & server custom pricing security", () => {
       DEFAULT_PRINT_PRICING
     );
     expect(lightTee.error).toBeUndefined();
-    expect(lightTee.item?.price).toBe(310);
+    expect(lightTee.item?.price).toBe(759);
     expect(lightTee.item?.weightLabel).toBe("Light");
     expect(lightTee.item?.weightDelta).toBe(-40);
 
@@ -847,7 +903,7 @@ describe("SIDE placements, deep links, legacy mapping & server pricing", () => {
       },
     ];
 
-    // Left sleeve only (base 350 + 149 = 499)
+    // Left sleeve only (base 799 + 149 = 948)
     const leftOnly = await verifyAndPriceLineItem(
       {
         productId: "custom-oversized-tee",
@@ -864,7 +920,7 @@ describe("SIDE placements, deep links, legacy mapping & server pricing", () => {
       pricingMatrix
     );
     expect(leftOnly.error).toBeUndefined();
-    expect(leftOnly.item!.price).toBe(350 + 149);
+    expect(leftOnly.item!.price).toBe(799 + 149);
     const leftBreakdown = JSON.parse(leftOnly.item!.placementBreakdownJson!);
     expect(leftBreakdown).toHaveLength(1);
     expect(leftBreakdown[0].label).toBe("Left sleeve print");
@@ -887,7 +943,7 @@ describe("SIDE placements, deep links, legacy mapping & server pricing", () => {
       pricingMatrix
     );
     expect(rightOnly.error).toBeUndefined();
-    expect(rightOnly.item!.price).toBe(350 + 149);
+    expect(rightOnly.item!.price).toBe(799 + 149);
 
     // Both sleeves
     const both = await verifyAndPriceLineItem(
@@ -906,7 +962,7 @@ describe("SIDE placements, deep links, legacy mapping & server pricing", () => {
       pricingMatrix
     );
     expect(both.error).toBeUndefined();
-    expect(both.item!.price).toBe(350 + 149 + 149);
+    expect(both.item!.price).toBe(799 + 149 + 149);
 
     // Disabled placement rejected
     const disabledPricing: PrintPricingEntry[] = pricingMatrix.map((p) =>
@@ -967,7 +1023,7 @@ describe("SIDE placements, deep links, legacy mapping & server pricing", () => {
         size: "L",
         color: "Obsidian Black",
         quantity: 1,
-        clientTotal: 350,
+        clientTotal: 799,
         customDesign: {
           garmentSlug: "oversized-tee",
           gsm: 240,

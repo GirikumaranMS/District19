@@ -5,7 +5,11 @@
 import rawMockupsConfig from "@/mockups.config.json";
 import type { GarmentKind } from "@/lib/customizer/config";
 
-export type GarmentSlug = "oversized-tee" | "oversized-hoodie" | "oversized-sweatshirt";
+export type GarmentSlug =
+  | "oversized-tee"
+  | "regular-tee"
+  | "oversized-hoodie"
+  | "oversized-sweatshirt";
 export type WeightTierLabel = "Light" | "Regular" | "Heavy" | "Extra heavy";
 
 export interface FabricWeightOption {
@@ -124,7 +128,7 @@ export const GARMENTS_REGISTRY: Record<GarmentSlug, GarmentRegistryEntry> = {
     slug: "oversized-tee",
     kind: "tee",
     name: "Oversized Tee",
-    basePrice: 350,
+    basePrice: 799,
     thumbnail: rawMockupsConfig.garments.tee.views.front.cutout,
     views: {
       front: rawMockupsConfig.garments.tee.views.front,
@@ -170,6 +174,61 @@ export const GARMENTS_REGISTRY: Record<GarmentSlug, GarmentRegistryEntry> = {
         enabled: true,
         priceDelta: 0, // Owner placeholder (blank -> 0 until supplier confirms)
         description: "Substantial, thick-hand jersey that holds a crisp boxy shape.",
+        isDefault: false,
+      },
+    ],
+  },
+  "regular-tee": {
+    id: "regular-tee",
+    slug: "regular-tee",
+    kind: "tee",
+    name: "Regular T-shirt",
+    basePrice: 599,
+    thumbnail: rawMockupsConfig.garments.tee.views.front.cutout,
+    views: {
+      front: rawMockupsConfig.garments.tee.views.front,
+      back: rawMockupsConfig.garments.tee.views.back,
+      side: rawMockupsConfig.garments.tee.views.side,
+      model360: "/models/district19-oversized-tee-cc0.glb",
+    },
+    exclusions: ["ribbed collar", "sleeve hems", "bottom hem"],
+    defaultWeightGsm: 240,
+    unavailableWeightsByColor: {},
+    sleevePrints: {
+      enabled: true,
+      maxWidthCm: 7,
+      maxHeightCm: 7,
+      bundlePrice: null,
+      leftPrintArea: { x: 0.435, y: 0.315, w: 0.11, h: 0.11 },
+      rightPrintArea: { x: 0.455, y: 0.315, w: 0.11, h: 0.11 },
+    },
+    fabricWeights: [
+      {
+        gsm: 180,
+        enabled: true,
+        priceDelta: 0,
+        description: "Light, breathable everyday jersey, good for warm weather.",
+        isDefault: false,
+      },
+      {
+        gsm: 220,
+        enabled: true,
+        priceDelta: 0,
+        description: "Balanced mid-weight cotton jersey with an easy regular drape.",
+        isDefault: false,
+      },
+      {
+        gsm: 240,
+        enabled: true,
+        priceDelta: 0,
+        description: "Dense combed cotton jersey with a clean classic fit.",
+        isDefault: true,
+      },
+      {
+        gsm: 280,
+        enabled: true,
+        priceDelta: 0,
+        description: "Substantial, thick-hand jersey for structured everyday wear.",
         isDefault: false,
       },
     ],
@@ -288,6 +347,7 @@ export const GARMENTS_REGISTRY: Record<GarmentSlug, GarmentRegistryEntry> = {
 
 export const GARMENT_LIST: readonly GarmentRegistryEntry[] = [
   GARMENTS_REGISTRY["oversized-tee"],
+  GARMENTS_REGISTRY["regular-tee"],
   GARMENTS_REGISTRY["oversized-hoodie"],
   GARMENTS_REGISTRY["oversized-sweatshirt"],
 ];
@@ -296,6 +356,7 @@ export function resolveGarmentSlug(slugOrKind: string | null | undefined): Garme
   const s = (slugOrKind || "").toLowerCase();
   if (s.includes("hood")) return "oversized-hoodie";
   if (s.includes("sweat") || s.includes("crew")) return "oversized-sweatshirt";
+  if (s.includes("regular")) return "regular-tee";
   return "oversized-tee";
 }
 

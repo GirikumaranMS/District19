@@ -86,7 +86,7 @@ export default function AdminSettingsPage() {
     supportPhone: "+91 94453 77955",
     currencySymbol: "₹",
     currencyCode: "INR",
-    freeShippingThreshold: 500,
+    freeShippingThreshold: 800,
     authPolicy: "hybrid" as "hybrid" | "strict",
     guestCheckout: false,
     standardShippingFee: 200,

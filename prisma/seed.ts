@@ -413,6 +413,7 @@ async function main() {
 
   const garmentCostMap: Record<string, number> = {
     "oversized-tee": 200.0,
+    "regular-tee": 180.0,
     "oversized-hoodie": 380.0,
     "oversized-sweatshirt": 320.0,
   };
@@ -477,7 +478,7 @@ async function main() {
     { placementKey: "front_custom", placementName: "Front Custom Print", isIncluded: true, price: 0, isActive: true },
     { placementKey: "chest", placementName: "Chest Print (25 × 10 cm)", isIncluded: true, price: 0, isActive: true },
     { placementKey: "brand_logo", placementName: "Brand Logo (9 × 9 cm)", isIncluded: true, price: 0, isActive: true },
-    { placementKey: "back", placementName: "Back Print (Any Size)", isIncluded: false, price: 150, isActive: true },
+    { placementKey: "back", placementName: "Back Print (Any Size)", isIncluded: true, price: 0, isActive: true },
     { placementKey: "left_sleeve", placementName: "Left sleeve print", isIncluded: true, price: 0, isActive: true },
     { placementKey: "right_sleeve", placementName: "Right sleeve print", isIncluded: true, price: 0, isActive: true },
   ];

@@ -9,6 +9,7 @@ export const DEFAULT_CUSTOM_BASE_PRICE = GARMENTS_REGISTRY["oversized-tee"].base
 
 export const GARMENT_BASE_PRICES: Record<string, number> = {
   "oversized-tee": GARMENTS_REGISTRY["oversized-tee"].basePrice,
+  "regular-tee": GARMENTS_REGISTRY["regular-tee"].basePrice,
   "oversized-hoodie": GARMENTS_REGISTRY["oversized-hoodie"].basePrice,
   "oversized-sweatshirt": GARMENTS_REGISTRY["oversized-sweatshirt"].basePrice,
 };
@@ -26,7 +27,7 @@ export const DEFAULT_PRINT_PRICING: PrintPricingEntry[] = [
   { placementKey: "front_custom", placementName: "Front Custom Print", price: 0, isIncluded: true, isActive: true, printTechnique: null },
   { placementKey: "chest", placementName: "Chest Print (25 × 10 cm)", price: 0, isIncluded: true, isActive: true, printTechnique: null },
   { placementKey: "brand_logo", placementName: "Brand Logo (9 × 9 cm)", price: 0, isIncluded: true, isActive: true, printTechnique: null },
-  { placementKey: "back", placementName: "Back Print (Any Size)", price: 150, isIncluded: false, isActive: true, printTechnique: null },
+  { placementKey: "back", placementName: "Back Print (Any Size)", price: 0, isIncluded: true, isActive: true, printTechnique: null },
   { placementKey: "left_sleeve", placementName: "Left sleeve print", price: 0, isIncluded: true, isActive: true, printTechnique: null },
   { placementKey: "right_sleeve", placementName: "Right sleeve print", price: 0, isIncluded: true, isActive: true, printTechnique: null },
 ];

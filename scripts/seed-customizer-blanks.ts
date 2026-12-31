@@ -7,6 +7,7 @@ const prisma = new PrismaClient();
 const SIZES = EXISTING_CATALOG_SEED_SIZES;
 const UNIT_COST_BY_GARMENT: Record<string, number> = {
   "oversized-tee": 200,
+  "regular-tee": 180,
   "oversized-hoodie": 380,
   "oversized-sweatshirt": 320,
 };

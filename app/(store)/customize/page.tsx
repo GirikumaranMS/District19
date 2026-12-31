@@ -1589,7 +1589,7 @@ export default function CustomizeStudioPage() {
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-black">01 GARMENT</h3>
                 <span className="text-xs font-semibold text-neutral-500 uppercase">{selectedGarment.name}</span>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {options.garments.map((g) => {
                   const isSelected = selectedGarment.id === g.id;
                   return (

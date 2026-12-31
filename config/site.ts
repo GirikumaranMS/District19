@@ -139,10 +139,11 @@ export const siteConfig: SiteConfig = {
   pricing: {
     currencySymbol: "₹",
     currencyCode: "INR",
-    defaultMinCustomPrice: 350, // Lowest custom print starting price in ₹ (read dynamically from DB)
-    customOrderMinimumValue: 350, // Configurable floor for custom order minimum
+    defaultMinCustomPrice: 500, // Lowest custom print starting price in ₹ (read dynamically from DB)
+    customOrderMinimumValue: 500, // Configurable floor for custom order minimum
     garments: [
-      { id: "tee", name: "Oversized Tee", startingPrice: 350, basePrice: 350 },
+      { id: "tee", name: "Oversized Tee", startingPrice: 799, basePrice: 799 },
+      { id: "regular-tee", name: "Regular T-shirt", startingPrice: 599, basePrice: 599 },
       { id: "hoodie", name: "Oversized Hoodie", startingPrice: 600, basePrice: 600 },
       { id: "sweatshirt", name: "Oversized Sweatshirt", startingPrice: 500, basePrice: 500 },
     ],
@@ -152,7 +153,7 @@ export const siteConfig: SiteConfig = {
       front: { name: "Front Custom Print", price: 0, included: true, dimensions: "Custom" },
       chest: { name: "Chest Print", price: 0, included: true, dimensions: "25 × 10 cm" },
       brandLogo: { name: "Brand Logo", price: 0, included: true, dimensions: "9 × 9 cm" },
-      back: { name: "Back Print", price: 150, included: false, dimensions: "Custom" },
+      back: { name: "Back Print", price: 0, included: true, dimensions: "Custom" },
     },
     tickLines: [
       "Front print included",

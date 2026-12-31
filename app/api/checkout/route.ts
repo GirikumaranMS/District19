@@ -133,7 +133,7 @@ export async function POST(req: Request) {
     }
 
     const freeThreshold = policy.FREE_SHIPPING_THRESHOLD ?? siteConfig.shipping.freeShippingThreshold;
-    const flatFee = siteConfig.shipping.flatShippingFee || 99;
+    const flatFee = siteConfig.shipping.flatShippingFee || 200;
     const expressAddOn = shippingAddress.shippingMethod === "express" ? 149 : 0;
     const shippingFee =
       (couponFreeShipping || subtotal >= freeThreshold) && expressAddOn === 0
