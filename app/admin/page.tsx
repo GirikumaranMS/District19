@@ -9,14 +9,9 @@ export default async function AdminIndexPage() {
   const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
   const sessionUser = supabaseUser ?? (await getActiveSessionUser().catch(() => null));
 
-  if (!sessionUser) {
+  if (!sessionUser || !isStaffOrAbove(sessionUser.role)) {
     redirect("/admin/login");
   }
 
-  if (isStaffOrAbove(sessionUser.role)) {
-    redirect("/admin/dashboard");
-  }
-
-  // Non-staff customers receive 403 via AdminLayout / middleware
-  return null;
+  redirect("/admin/dashboard");
 }

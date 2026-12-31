@@ -229,19 +229,33 @@ async function runCoreMiddleware(request: NextRequest) {
     const token = request.cookies.get("d19_token")?.value;
     const auth = await verifyJwtEdge(token);
 
+    if (pathname === "/admin") {
+      url.search = "";
+      if (auth.status === "authenticated" && ADMIN_ROLES.has(auth.role)) {
+        url.pathname = "/admin/dashboard";
+        const res = NextResponse.redirect(url);
+        res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+        return res;
+      }
+      if (auth.status === "authenticated" || !supabaseUserPresent) {
+        url.pathname = "/admin/login";
+        const res = NextResponse.redirect(url);
+        res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+        return res;
+      }
+      return supabaseResponse;
+    }
+
     if (auth.status === "unauthenticated" && !supabaseUserPresent) {
       url.pathname = "/admin/login";
       url.search = "";
-      return NextResponse.redirect(url);
+      const res = NextResponse.redirect(url);
+      res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+      return res;
     }
 
     if (auth.status === "authenticated" && !ADMIN_ROLES.has(auth.role)) {
       return forbiddenHtmlResponse();
-    }
-
-    if (auth.status === "authenticated" && pathname === "/admin") {
-      url.pathname = "/admin/dashboard";
-      return NextResponse.redirect(url);
     }
   }
 

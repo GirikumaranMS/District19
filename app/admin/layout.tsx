@@ -53,6 +53,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       redirect("/admin/login");
     }
     if (!isStaffOrAbove(sessionUser.role)) {
+      if (pathname === "/admin") {
+        redirect("/admin/login");
+      }
       return (
         <AdminForbiddenView
           message="This area is restricted to authorized District19 administrators. Customer accounts cannot access /admin."

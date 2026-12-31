@@ -18,9 +18,9 @@ export default function AdminLoginPage() {
 
   useEffect(() => {
     if (!isLoading && user && isAdmin) {
-      router.replace("/admin/dashboard");
+      window.location.replace("/admin/dashboard");
     }
-  }, [isLoading, user, isAdmin, router]);
+  }, [isLoading, user, isAdmin]);
 
   const [mode, setMode] = useState<"CREDENTIALS" | "2FA_CHALLENGE">("CREDENTIALS");
   const [email, setEmail] = useState("");
@@ -55,8 +55,8 @@ export default function AdminLoginPage() {
     setLoading(false);
 
     if (res.success) {
-      router.push("/admin/dashboard");
       router.refresh();
+      window.location.assign("/admin/dashboard");
     } else if (res.requires2FA) {
       setMode("2FA_CHALLENGE");
       setError("");

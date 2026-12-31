@@ -79,7 +79,7 @@ describe("Admin Access, Dashboard Routing, Role Guards & Rate Limiting", () => {
     expect(apiRes.status).toBe(401);
   });
 
-  it("signed-in customer: can open /admin/login without 403, but receives 403 on /admin, /admin/dashboard, and admin APIs", async () => {
+  it("signed-in customer: can open /admin/login without 403, /admin redirects to /admin/login, but receives 403 on /admin/dashboard and admin APIs", async () => {
     const loginPageRes = await middleware(
       new NextRequest("http://localhost:3000/admin/login", {
         headers: { host: "localhost:3000", cookie: customerCookie },
@@ -92,7 +92,8 @@ describe("Admin Access, Dashboard Routing, Role Guards & Rate Limiting", () => {
         headers: { host: "localhost:3000", cookie: customerCookie },
       })
     );
-    expect(adminRootRes.status).toBe(403);
+    expect(adminRootRes.status).toBe(307);
+    expect(adminRootRes.headers.get("location")).toContain("/admin/login");
 
     const dashboardRes = await middleware(
       new NextRequest("http://localhost:3000/admin/dashboard", {
