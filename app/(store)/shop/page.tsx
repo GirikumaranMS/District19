@@ -2,8 +2,8 @@ import React from "react";
 import type { Metadata } from "next";
 import prisma from "@/lib/db/prisma";
 import { withPriorPrices } from "@/lib/pricing-history";
+import { SHOP_PRICE_RANGES } from "@/config/shop";
 import {
-  SHOP_PRICE_RANGES,
   ShopCatalogClient,
   type ShopFiltersState,
 } from "@/components/product/ShopCatalogClient";
