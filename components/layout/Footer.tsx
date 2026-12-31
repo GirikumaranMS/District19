@@ -8,6 +8,7 @@ import {
   Mail,
   Palette,
   ShieldCheck,
+  Star,
   Truck,
 } from "lucide-react";
 import siteConfig, { getWhatsAppLink } from "@/config/site";
@@ -141,6 +142,15 @@ export function Footer() {
               <p className="text-xs sm:text-sm text-[#A3A3A3] leading-relaxed max-w-md">
                 {siteConfig.name} is an original graphic streetwear label from {siteConfig.contact.country}. Oversized tees, precision direct prints and dropped-shoulder cuts, plus a Custom Studio to make it yours.
               </p>
+              <div className="pt-1">
+                <Link
+                  href="/feedback"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-[6px] bg-[#141414] border border-white/15 hover:border-[#FBBF24] text-xs font-mono font-bold uppercase tracking-wider text-[#F5F5F5] hover:text-[#FBBF24] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+                >
+                  <Star className="w-3.5 h-3.5 fill-[#FBBF24] text-[#FBBF24]" aria-hidden="true" />
+                  <span>Feedback &amp; Ratings</span>
+                </Link>
+              </div>
             </div>
 
             {/* STREETWEAR Column */}

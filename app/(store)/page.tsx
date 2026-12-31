@@ -6,8 +6,6 @@ import { withPriorPrices } from "@/lib/pricing-history";
 import { HeroSlider } from "@/components/home/HeroSlider";
 import { LatestDrop } from "@/components/home/LatestDrop";
 import { CommunityReviews } from "@/components/home/CommunityReviews";
-import { CustomerFeedbackSection } from "@/components/home/CustomerFeedbackSection";
-import { getApprovedFeedbackSummary } from "@/lib/feedback/validation";
 import { KnowYourPrint } from "@/components/home/KnowYourPrint";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { SeoFaqBlock } from "@/components/home/SeoFaqBlock";
@@ -86,19 +84,7 @@ export default async function HomePage() {
     console.error("Error fetching homepage reviews:", error);
   }
 
-  // 3. Fetch approved customer feedback summary (no fake data)
-  let feedbackSummary = {
-    feedbacks: [] as Awaited<ReturnType<typeof getApprovedFeedbackSummary>>["feedbacks"],
-    averageRating: 0,
-    totalRatings: 0,
-  };
-  try {
-    feedbackSummary = await getApprovedFeedbackSummary();
-  } catch (error) {
-    console.error("Error fetching homepage customer feedback:", error);
-  }
-
-  // 4. Fetch custom hero slides from database if configured
+  // 3. Fetch custom hero slides from database if configured
   let customSlides: any[] | undefined = undefined;
   try {
     const heroBlock = await prisma.contentBlock.findUnique({
@@ -156,13 +142,6 @@ export default async function HomePage() {
 
       {/* 3. Community Reviews (empty state until real reviews provided; zero fake reviews) */}
       <CommunityReviews reviews={reviews} />
-
-      {/* 4. Customer Feedback & Rating Section */}
-      <CustomerFeedbackSection
-        initialFeedbacks={feedbackSummary.feedbacks}
-        initialAverageRating={feedbackSummary.averageRating}
-        initialTotalRatings={feedbackSummary.totalRatings}
-      />
 
       {/* 4. Merged 360° + Print Placement Showcase */}
       <KnowYourPrint />

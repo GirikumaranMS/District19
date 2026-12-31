@@ -132,7 +132,7 @@ export const FOOTER_COLUMNS: {
   ],
   knowUs: [
     { label: "About Us", href: "/about" },
-    { label: "Customer Feedback", href: "/#feedback" },
+    { label: "Customer Feedback", href: "/feedback" },
     { label: "Terms & Conditions", href: "/terms" },
     { label: "Privacy Policy", href: "/privacy-policy" },
     { label: "Contact Us", href: "/contact" },
