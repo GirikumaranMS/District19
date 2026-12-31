@@ -19,7 +19,7 @@ const DEFAULT_GUEST_CHECKOUT: boolean =
 
 export const AUTH_POLICY: AuthPolicyMode = DEFAULT_AUTH_POLICY;
 export const GUEST_CHECKOUT: boolean = DEFAULT_GUEST_CHECKOUT;
-export const FREE_SHIPPING_THRESHOLD = 800;
+export const FREE_SHIPPING_THRESHOLD = 1;
 
 export const DEFAULT_CUSTOMER_ACCESS_POLICY: AuthPolicyConfig = {
   AUTH_POLICY,

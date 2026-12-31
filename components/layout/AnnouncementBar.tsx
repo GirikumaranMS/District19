@@ -54,7 +54,7 @@ export function AnnouncementBar() {
   const threshold = policy?.FREE_SHIPPING_THRESHOLD ?? siteConfig.shipping.freeShippingThreshold;
   const resolvedMessages = ANNOUNCEMENT_MESSAGES.map((m) =>
     m.id === "free-shipping"
-      ? { ...m, text: `FREE SHIPPING on all orders above ₹${threshold}` }
+      ? { ...m, text: `FREE SHIPPING on orders starting at ₹${threshold}` }
       : m
   );
 

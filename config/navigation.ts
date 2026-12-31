@@ -31,7 +31,7 @@ export const ANNOUNCEMENT_ROTATE_MS = 5000;
 export const ANNOUNCEMENT_MESSAGES: AnnouncementMessage[] = [
   {
     id: "free-shipping",
-    text: `FREE SHIPPING on all orders above ₹${siteConfig.shipping.freeShippingThreshold}`,
+    text: `FREE SHIPPING on orders starting at ₹${siteConfig.shipping.freeShippingThreshold}`,
     href: "/shipping-policy",
     icon: "truck",
   },

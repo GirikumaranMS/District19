@@ -89,7 +89,7 @@ function getHeroChipIcon(label: string) {
 
 function normalizeHeroChipText(label: string): string {
   if (/free\s*shipping/i.test(label)) {
-    return `Free shipping over ₹${siteConfig.shipping.freeShippingThreshold}`;
+    return `Free shipping from ₹${siteConfig.shipping.freeShippingThreshold}`;
   }
   if (/dispatch/i.test(label)) {
     return siteConfig.shipping.dispatchLabel;

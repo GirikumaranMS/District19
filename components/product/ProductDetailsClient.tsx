@@ -229,7 +229,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
             </div>
 
             <p className="text-xs text-[#A3A3A3] font-sans">
-              Tax included. Free shipping on orders over ₹{siteConfig.shipping.freeShippingThreshold}.
+              Tax included. Free shipping starting at ₹{siteConfig.shipping.freeShippingThreshold}.
             </p>
           </div>
 

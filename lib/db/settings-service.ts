@@ -86,7 +86,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
   supportPhone: "+91 94453 77955",
   currencySymbol: "₹",
   currencyCode: "INR",
-  freeShippingThreshold: 800,
+  freeShippingThreshold: 1,
   standardShippingFee: 200,
   codAvailable: false,
   codFee: 0,
@@ -129,7 +129,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
 
   enableAnnouncementMarquee: true,
   marqueeText:
-    `⚡ DISTRICT19 OVERSIZED FIT · ${getPrimaryWeightBadgeText()} · FREE SHIPPING ACROSS INDIA ON ORDERS OVER ₹500`,
+    `⚡ DISTRICT19 OVERSIZED FIT · ${getPrimaryWeightBadgeText()} · FREE SHIPPING ACROSS INDIA STARTING AT ₹1`,
   marqueeSpeed: 130,
   enableExitIntentPopup: true,
   exitIntentDiscountCode: "WELCOME10",

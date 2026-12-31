@@ -38,10 +38,11 @@ describe("Phase 1: Foundation & Site Configuration", () => {
 
   it("calculates free shipping threshold correctly", () => {
     const threshold = siteConfig.shipping.freeShippingThreshold;
-    expect(threshold).toBe(800);
+    expect(threshold).toBe(1);
     expect(siteConfig.shipping.flatShippingFee).toBe(200);
-    expect(599 >= threshold).toBe(false);
-    expect(799 >= threshold).toBe(false);
+    expect(0 >= threshold).toBe(false);
+    expect(1 >= threshold).toBe(true);
+    expect(599 >= threshold).toBe(true);
     expect(800 >= threshold).toBe(true);
     expect(1200 >= threshold).toBe(true);
   });

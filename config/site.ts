@@ -158,7 +158,7 @@ export const siteConfig: SiteConfig = {
     tickLines: [
       "Front print included",
       "Dispatch in 7–10 days",
-      `Free shipping above ₹${FREE_SHIPPING_THRESHOLD}`,
+      `Free shipping starting at ₹${FREE_SHIPPING_THRESHOLD}`,
     ],
   },
   policies: {

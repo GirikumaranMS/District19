@@ -86,7 +86,7 @@ export default function AdminSettingsPage() {
     supportPhone: "+91 94453 77955",
     currencySymbol: "₹",
     currencyCode: "INR",
-    freeShippingThreshold: 800,
+    freeShippingThreshold: 1,
     authPolicy: "hybrid" as "hybrid" | "strict",
     guestCheckout: false,
     standardShippingFee: 200,
@@ -137,7 +137,7 @@ export default function AdminSettingsPage() {
     // Website Notifications
     enableAnnouncementMarquee: true,
     marqueeText:
-      "⚡ DISTRICT19 OVERSIZED FIT · MULTIPLE FABRIC WEIGHTS · FREE SHIPPING ACROSS INDIA ON ORDERS OVER ₹500",
+      "⚡ DISTRICT19 OVERSIZED FIT · MULTIPLE FABRIC WEIGHTS · FREE SHIPPING ACROSS INDIA STARTING AT ₹1",
     marqueeSpeed: 130,
     enableExitIntentPopup: true,
     exitIntentDiscountCode: "WELCOME10",

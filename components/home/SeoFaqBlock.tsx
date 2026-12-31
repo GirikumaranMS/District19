@@ -29,7 +29,7 @@ const FAQS: FaqItem[] = [
     id: "shipping-timeline",
     question: "How long does PAN-India shipping take to deliver?",
     answer:
-      `${siteConfig.shipping.dispatchLabel} pan-India via ${siteConfig.shipping.defaultCarrier}. Free shipping applies on orders over ₹${siteConfig.shipping.freeShippingThreshold}. Live AWB tracking is provided once shipped.`,
+      `${siteConfig.shipping.dispatchLabel} pan-India via ${siteConfig.shipping.defaultCarrier}. Free shipping starts at ₹${siteConfig.shipping.freeShippingThreshold}. Live AWB tracking is provided once shipped.`,
   },
   {
     id: "returns-cancellation",

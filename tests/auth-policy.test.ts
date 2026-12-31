@@ -12,7 +12,7 @@ describe("Customer Access Policy Config & Helpers", () => {
   it("exports expected default policy constants", () => {
     expect(AUTH_POLICY).toBe("hybrid");
     expect(GUEST_CHECKOUT).toBe(false);
-    expect(FREE_SHIPPING_THRESHOLD).toBe(800);
+    expect(FREE_SHIPPING_THRESHOLD).toBe(1);
   });
 
   it("enforces hybrid mode rules correctly", () => {
@@ -70,14 +70,16 @@ describe("Customer Access Policy Config & Helpers", () => {
     const regular = computeCustomUnitPrice(599, [...allPlacements], DEFAULT_PRINT_PRICING);
     expect(regular.unitPrice).toBe(599);
 
-    // Shipping threshold verification: below ₹800 incurs ₹200; ₹800+ is FREE
-    const belowOrderShipping = regular.unitPrice >= FREE_SHIPPING_THRESHOLD ? 0 : 200;
+    // Shipping threshold verification: ₹1+ is FREE; below ₹1 incurs ₹200
+    const regularShipping = regular.unitPrice >= FREE_SHIPPING_THRESHOLD ? 0 : 200;
     const singleOversizedShipping = oversized.unitPrice >= FREE_SHIPPING_THRESHOLD ? 0 : 200;
     const aboveOrderSubtotal = regular.unitPrice * 2;
     const aboveOrderShipping = aboveOrderSubtotal >= FREE_SHIPPING_THRESHOLD ? 0 : 200;
+    const oneRupeeShipping = 1 >= FREE_SHIPPING_THRESHOLD ? 0 : 200;
 
-    expect(regular.unitPrice + belowOrderShipping).toBe(799);
-    expect(oversized.unitPrice + singleOversizedShipping).toBe(999);
+    expect(oneRupeeShipping).toBe(0);
+    expect(regular.unitPrice + regularShipping).toBe(599);
+    expect(oversized.unitPrice + singleOversizedShipping).toBe(799);
     expect(aboveOrderSubtotal + aboveOrderShipping).toBe(1198);
   });
 });

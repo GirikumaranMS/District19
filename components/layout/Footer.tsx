@@ -69,7 +69,7 @@ export function Footer() {
                   Pan India Shipping
                 </h5>
                 <p className="text-xs text-[#A3A3A3]">
-                  Free delivery on orders over ₹{liveConfig.freeShippingThreshold}
+                  Free delivery on orders starting at ₹{liveConfig.freeShippingThreshold}
                 </p>
               </div>
             </div>

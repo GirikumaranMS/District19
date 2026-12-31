@@ -62,7 +62,7 @@ const DEFAULT_SLIDES: HeroSlide[] = [
 export default function AdminCMSPage() {
   const [slides, setSlides] = useState<HeroSlide[]>(DEFAULT_SLIDES);
   const [announcementId, setAnnouncementId] = useState<string | null>(null);
-  const [announcementText, setAnnouncementText] = useState("PAN INDIA EXPRESS SHIPPING • FREE DELIVERY ON ALL ORDERS ABOVE ₹800");
+  const [announcementText, setAnnouncementText] = useState("PAN INDIA EXPRESS SHIPPING • FREE DELIVERY ON ALL ORDERS STARTING AT ₹1");
   const [announcementLink, setAnnouncementLink] = useState("/shipping-policy");
 
   const [promoTitle, setPromoTitle] = useState("WEAR YOUR IDENTITY.");
