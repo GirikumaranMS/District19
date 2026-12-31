@@ -316,7 +316,7 @@ export async function POST(req: Request) {
           },
           payment: {
             create: {
-              paymentProvider: "razorpay",
+              paymentProvider: "payu",
               transactionId: null,
               status: "PENDING",
               amount: total,

@@ -5,15 +5,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
-  ShieldCheck,
   CreditCard,
   Truck,
-  CheckCircle2,
   Lock,
-  ArrowLeft,
   ArrowRight,
-  Sparkles,
   Smartphone,
+  Building2,
 } from "lucide-react";
 import { useCart } from "@/lib/store/cart-context";
 import { useAuth } from "@/lib/store/auth-context";
@@ -21,33 +18,29 @@ import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import siteConfig from "@/config/site";
+import {
+  INDIA_CITIES_BY_STATE,
+  INDIA_STATES,
+  OTHER_LOCATION_LABEL,
+  OTHER_LOCATION_VALUE,
+} from "@/config/india-locations";
 
-declare global {
-  interface Window {
-    Razorpay?: any;
-  }
-}
+function submitPayuHostedForm(actionUrl: string, params: Record<string, string>) {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = actionUrl;
+  form.style.display = "none";
 
-function loadRazorpayCheckoutScript(): Promise<boolean> {
-  if (typeof window === "undefined") return Promise.resolve(false);
-  if (window.Razorpay) return Promise.resolve(true);
-
-  return new Promise((resolve) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
-    );
-    if (existing) {
-      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)), { once: true });
-      existing.addEventListener("error", () => resolve(false), { once: true });
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => resolve(Boolean(window.Razorpay));
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
+  Object.entries(params).forEach(([key, value]) => {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = key;
+    input.value = String(value ?? "");
+    form.appendChild(input);
   });
+
+  document.body.appendChild(form);
+  form.submit();
 }
 
 export default function CheckoutPage() {
@@ -56,9 +49,11 @@ export default function CheckoutPage() {
     useCart();
   const { user, isLoading: authLoading, policy, requireAuth, openAuthModal } = useAuth();
 
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [saveDetails, setSaveDetails] = useState(true);
+  const [savedDefaultFingerprint, setSavedDefaultFingerprint] = useState<string>("");
   const promptedGuardRef = useRef(false);
 
   // Guest OTP verification state (active only when GUEST_CHECKOUT is enabled)
@@ -68,53 +63,109 @@ export default function CheckoutPage() {
   const [otpSending, setOtpSending] = useState(false);
   const [otpVerifying, setOtpVerifying] = useState(false);
   const [otpCooldown, setOtpCooldown] = useState(0);
-  const [otpMessage, setOtpMessage] = useState<{ type: "info" | "success" | "error"; text: string } | null>(null);
+  const [otpMessage, setOtpMessage] = useState<{
+    type: "info" | "success" | "error";
+    text: string;
+  } | null>(null);
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
 
-  // Form states
   const [formData, setFormData] = useState({
-    email: "",
-    phone: "",
     fullName: "",
+    phone: "",
+    email: "",
     addressLine1: "",
     addressLine2: "",
-    city: "",
-    state: "Karnataka",
+    area: "",
+    stateSelect: "",
+    customState: "",
+    citySelect: "",
+    customCity: "",
     postalCode: "",
+    instagramUsername: "",
     country: "India",
-    shippingMethod: "standard", // standard, express
+    shippingMethod: "standard",
     paymentMethod: "UPI", // UPI, CARD, NETBANKING
     notes: "",
   });
 
+  const resolvedState =
+    formData.stateSelect === OTHER_LOCATION_VALUE
+      ? formData.customState.trim()
+      : formData.stateSelect;
+  const availableCities =
+    formData.stateSelect && formData.stateSelect !== OTHER_LOCATION_VALUE
+      ? INDIA_CITIES_BY_STATE[formData.stateSelect] || []
+      : [];
+  const resolvedCity =
+    formData.stateSelect === OTHER_LOCATION_VALUE || formData.citySelect === OTHER_LOCATION_VALUE
+      ? formData.customCity.trim()
+      : formData.citySelect;
+
   useEffect(() => {
     if (typeof window !== "undefined") {
       const sp = new URLSearchParams(window.location.search);
-      if (sp.get("cancelled") === "1") {
+      const status = sp.get("payment_status");
+      if (status === "cancelled" || sp.get("cancelled") === "1") {
         setErrorMessage("Payment was cancelled. Your bag is saved — retry whenever ready.");
+      } else if (status === "failed") {
+        setErrorMessage(
+          "Payment could not be completed. Your bag is saved — please choose a payment method and try again."
+        );
       }
     }
   }, []);
 
+  // Prefill user profile & default saved address from PostgreSQL
   useEffect(() => {
-    if (currentStep === 4) {
-      void loadRazorpayCheckoutScript();
-    }
-  }, [currentStep]);
+    if (!user) return;
+    setFormData((prev) => ({
+      ...prev,
+      email: user.email || prev.email,
+      fullName: prev.fullName || user.name || "",
+      phone: prev.phone || user.phone || "",
+    }));
 
-  // Prefill if logged in
-  useEffect(() => {
-    if (user) {
-      setFormData((prev) => ({
-        ...prev,
-        email: user.email || prev.email,
-        fullName: user.name || prev.fullName,
-        phone: user.phone || prev.phone,
-      }));
-    }
+    fetch("/api/account/addresses")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !Array.isArray(data.addresses) || data.addresses.length === 0) return;
+        const def = data.addresses.find((a: any) => a.isDefault) || data.addresses[0];
+        if (!def) return;
+
+        const st = String(def.state || "").trim();
+        const ct = String(def.city || "").trim();
+        const knownState = INDIA_STATES.includes(st);
+        const stateCities = knownState ? INDIA_CITIES_BY_STATE[st] || [] : [];
+        const knownCity = knownState && stateCities.includes(ct);
+
+        const parts = String(def.addressLine2 || "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const apartment = parts[0] || "";
+        const area = parts.slice(1).join(", ");
+
+        setFormData((prev) => ({
+          ...prev,
+          fullName: prev.fullName || def.fullName || user.name || "",
+          phone: prev.phone || def.phone || user.phone || "",
+          addressLine1: prev.addressLine1 || def.addressLine1 || "",
+          addressLine2: prev.addressLine2 || apartment,
+          area: prev.area || area,
+          stateSelect: prev.stateSelect || (knownState ? st : st ? OTHER_LOCATION_VALUE : ""),
+          customState: prev.customState || (!knownState ? st : ""),
+          citySelect: prev.citySelect || (knownCity ? ct : ct ? OTHER_LOCATION_VALUE : ""),
+          customCity: prev.customCity || (!knownCity ? ct : ""),
+          postalCode: prev.postalCode || def.postalCode || "",
+        }));
+
+        setSavedDefaultFingerprint(
+          `${def.fullName}|${def.phone}|${def.addressLine1}|${def.addressLine2 || ""}|${ct}|${st}|${def.postalCode}`
+        );
+      })
+      .catch(() => {});
   }, [user]);
 
-  // Guard /checkout according to Customer Access Policy
   const mustLoginToCheckout = !user && (policy.AUTH_POLICY === "strict" || !policy.GUEST_CHECKOUT);
 
   useEffect(() => {
@@ -125,7 +176,6 @@ export default function CheckoutPage() {
     }
   }, [authLoading, mustLoginToCheckout, requireAuth]);
 
-  // If cart is empty after auth & server cart sync finish, redirect to /cart
   useEffect(() => {
     if (!authLoading && !isSyncing && items.length === 0 && !isSubmitting) {
       router.push("/cart");
@@ -138,9 +188,29 @@ export default function CheckoutPage() {
     return () => window.clearTimeout(timer);
   }, [otpCooldown]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormData((prev) => {
+      if (name === "stateSelect") {
+        return {
+          ...prev,
+          stateSelect: value,
+          customState: value === OTHER_LOCATION_VALUE ? prev.customState : "",
+          citySelect: value === OTHER_LOCATION_VALUE ? OTHER_LOCATION_VALUE : "",
+          customCity: "",
+        };
+      }
+      if (name === "citySelect") {
+        return {
+          ...prev,
+          citySelect: value,
+          customCity: value === OTHER_LOCATION_VALUE ? prev.customCity : "",
+        };
+      }
+      return { ...prev, [name]: value };
+    });
     if (name === "phone") {
       setOtpVerified(false);
       setOtpSent(false);
@@ -197,31 +267,76 @@ export default function CheckoutPage() {
     }
   };
 
+  const threshold = policy.FREE_SHIPPING_THRESHOLD ?? siteConfig.shipping.freeShippingThreshold;
+  const amountToFreeShipping = Math.max(0, threshold - subtotal);
+  const totalBagCount = items.reduce((s, i) => s + i.quantity, 0);
   const finalShipping = formData.shippingMethod === "express" ? 149 : shippingFee;
   const finalTotal = Math.max(0, subtotal - discount + finalShipping);
 
-  const handleNextStep = (e: React.FormEvent) => {
+  const handleContinueToPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage("");
 
-    if (currentStep === 1) {
-      if (!formData.email || !formData.phone || !formData.fullName) {
-        setErrorMessage("Please complete all required contact fields.");
-        return;
+    if (!formData.fullName.trim() || !formData.phone.trim() || !formData.email.trim()) {
+      setErrorMessage("Please enter your full name, mobile number, and email address.");
+      return;
+    }
+    if (!user && policy.GUEST_CHECKOUT && !otpVerified) {
+      setErrorMessage("Please verify your mobile number via OTP to continue as guest.");
+      return;
+    }
+    if (!formData.addressLine1.trim()) {
+      setErrorMessage("Please enter your street address.");
+      return;
+    }
+    if (!resolvedState) {
+      setErrorMessage("Please select or enter your State.");
+      return;
+    }
+    if (!resolvedCity) {
+      setErrorMessage("Please select or enter your City.");
+      return;
+    }
+    if (!formData.postalCode.trim() || formData.postalCode.trim().length < 4) {
+      setErrorMessage("Please enter a valid Pincode.");
+      return;
+    }
+
+    if (user && saveDetails) {
+      const combinedLine2 = [formData.addressLine2.trim(), formData.area.trim()]
+        .filter(Boolean)
+        .join(", ");
+      const fp = `${formData.fullName.trim()}|${formData.phone.trim()}|${formData.addressLine1.trim()}|${combinedLine2}|${resolvedCity}|${resolvedState}|${formData.postalCode.trim()}`;
+      if (fp !== savedDefaultFingerprint) {
+        await fetch("/api/account/addresses", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-district19-client": "web",
+          },
+          body: JSON.stringify({
+            fullName: formData.fullName.trim(),
+            phone: formData.phone.trim(),
+            addressLine1: formData.addressLine1.trim(),
+            addressLine2: combinedLine2 || undefined,
+            city: resolvedCity,
+            state: resolvedState,
+            postalCode: formData.postalCode.trim(),
+            country: formData.country || "India",
+            type: "Home",
+            isDefault: true,
+          }),
+        })
+          .then((r) => {
+            if (r.ok) setSavedDefaultFingerprint(fp);
+          })
+          .catch(() => {});
       }
-      if (!user && policy.GUEST_CHECKOUT && !otpVerified) {
-        setErrorMessage("Please verify your mobile number via OTP to continue as guest.");
-        return;
-      }
-      setCurrentStep(2);
-    } else if (currentStep === 2) {
-      if (!formData.addressLine1 || !formData.city || !formData.postalCode) {
-        setErrorMessage("Please complete your delivery address details.");
-        return;
-      }
-      setCurrentStep(3);
-    } else if (currentStep === 3) {
-      setCurrentStep(4);
+    }
+
+    setCurrentStep(2);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -247,18 +362,33 @@ export default function CheckoutPage() {
       };
     });
 
+    const combinedLine2 = [formData.addressLine2.trim(), formData.area.trim()]
+      .filter(Boolean)
+      .join(", ");
+
     const addressPayload = {
-      fullName: formData.fullName,
-      email: formData.email,
-      phone: formData.phone,
-      addressLine1: formData.addressLine1,
-      addressLine2: formData.addressLine2,
-      city: formData.city,
-      state: formData.state,
-      postalCode: formData.postalCode,
+      fullName: formData.fullName.trim(),
+      email: formData.email.trim(),
+      phone: formData.phone.trim(),
+      addressLine1: formData.addressLine1.trim(),
+      addressLine2: combinedLine2 || undefined,
+      area: formData.area.trim() || undefined,
+      city: resolvedCity,
+      state: resolvedState,
+      postalCode: formData.postalCode.trim(),
+      instagramUsername: formData.instagramUsername.trim() || undefined,
       country: formData.country,
       shippingMethod: formData.shippingMethod,
     };
+
+    const combinedOrderNotes = [
+      formData.notes.trim(),
+      formData.instagramUsername.trim()
+        ? `Instagram: ${formData.instagramUsername.trim()}`
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" | ");
 
     try {
       const checkoutRes = await fetch("/api/checkout", {
@@ -273,11 +403,11 @@ export default function CheckoutPage() {
           shippingAddress: addressPayload,
           paymentMethod: formData.paymentMethod,
           couponCode: appliedCoupon?.code,
-          notes: formData.notes,
+          notes: combinedOrderNotes || undefined,
         }),
       });
       const checkoutData = await checkoutRes.json().catch(() => ({}));
-      if (!checkoutRes.ok || !checkoutData?.razorpayOrderId || !checkoutData?.keyId) {
+      if (!checkoutRes.ok || !checkoutData?.actionUrl || !checkoutData?.params) {
         setErrorMessage(
           checkoutData?.message ||
             "We couldn't start your payment right now. Your bag is saved — please try again."
@@ -286,159 +416,12 @@ export default function CheckoutPage() {
         return;
       }
 
-      const scriptReady = await loadRazorpayCheckoutScript();
-      if (!scriptReady || !window.Razorpay) {
-        setErrorMessage(
-          "Payment window could not load. Check your connection or disable script blockers and retry — your bag is saved."
-        );
-        setIsSubmitting(false);
-        return;
-      }
-
-      const selectedMethodKey =
-        formData.paymentMethod === "CARD"
-          ? "card"
-          : formData.paymentMethod === "NETBANKING"
-            ? "netbanking"
-            : "upi";
-
-      let outcomeHandled = false;
-
-      const rzp = new window.Razorpay({
-        key: checkoutData.keyId,
-        amount: checkoutData.amount,
-        currency: checkoutData.currency || "INR",
-        name: siteConfig.name,
-        description: `Order #${checkoutData.orderNumber}`,
-        order_id: checkoutData.razorpayOrderId,
-        prefill: {
-          name: checkoutData.prefill?.name || formData.fullName,
-          email: checkoutData.prefill?.email || formData.email,
-          contact: checkoutData.prefill?.contact || formData.phone,
-          method: selectedMethodKey,
-        },
-        config: {
-          display: {
-            blocks: {
-              selected: {
-                name:
-                  selectedMethodKey === "upi"
-                    ? "Pay via UPI"
-                    : selectedMethodKey === "card"
-                      ? "Pay via Card"
-                      : "Pay via Net Banking",
-                instruments: [{ method: selectedMethodKey }],
-              },
-            },
-            sequence: ["block.selected"],
-            preferences: {
-              show_default_blocks: true,
-            },
-          },
-        },
-        theme: { color: "#FBBF24" },
-        modal: {
-          ondismiss: async () => {
-            if (outcomeHandled) return;
-            outcomeHandled = true;
-            await fetch("/api/payments/verify", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "x-district19-client": "web",
-              },
-              body: JSON.stringify({
-                outcome: "cancelled",
-                orderNumber: checkoutData.orderNumber,
-                razorpay_order_id: checkoutData.razorpayOrderId,
-                reason: "Checkout closed by customer",
-              }),
-            }).catch(() => {});
-            setErrorMessage(
-              "Payment was cancelled. Your bag is saved — retry whenever ready."
-            );
-            setIsSubmitting(false);
-          },
-        },
-        handler: async (response: {
-          razorpay_order_id: string;
-          razorpay_payment_id: string;
-          razorpay_signature: string;
-        }) => {
-          outcomeHandled = true;
-          try {
-            const verifyRes = await fetch("/api/payments/verify", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "x-district19-client": "web",
-              },
-              body: JSON.stringify({
-                outcome: "success",
-                orderNumber: checkoutData.orderNumber,
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                method: formData.paymentMethod,
-              }),
-            });
-            const verifyData = await verifyRes.json().catch(() => ({}));
-            if (!verifyRes.ok || !verifyData?.success) {
-              setErrorMessage(
-                verifyData?.message ||
-                  "We couldn't verify your payment automatically. Your bag is preserved — contact support if charged."
-              );
-              setIsSubmitting(false);
-              return;
-            }
-            clearCart();
-            router.push(`/order-confirmation/${checkoutData.orderNumber}`);
-          } catch {
-            setErrorMessage(
-              "Network error while confirming payment. If amount was debited, check My Orders shortly."
-            );
-            setIsSubmitting(false);
-          }
-        },
-      });
-
-      rzp.on("payment.failed", async (resp: any) => {
-        if (outcomeHandled) return;
-        outcomeHandled = true;
-        const reason =
-          resp?.error?.description ||
-          resp?.error?.reason ||
-          "Payment was declined by your bank or UPI app.";
-        await fetch("/api/payments/verify", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-district19-client": "web",
-          },
-          body: JSON.stringify({
-            outcome: "failed",
-            orderNumber: checkoutData.orderNumber,
-            razorpay_order_id: checkoutData.razorpayOrderId,
-            reason,
-          }),
-        }).catch(() => {});
-        setErrorMessage(`${reason} Your bag is saved — please try again.`);
-        setIsSubmitting(false);
-      });
-
-      rzp.open();
+      submitPayuHostedForm(checkoutData.actionUrl, checkoutData.params);
     } catch {
       setErrorMessage("Network error while starting payment. Your bag is saved — please try again.");
       setIsSubmitting(false);
     }
   };
-
-  const steps = [
-    { num: 1, title: "Contact" },
-    { num: 2, title: "Delivery" },
-    { num: 3, title: "Shipping" },
-    { num: 4, title: "Payment" },
-  ];
 
   if (authLoading) {
     return (
@@ -460,7 +443,7 @@ export default function CheckoutPage() {
               Sign in to complete checkout
             </h1>
             <p className="text-xs text-neutral-400 font-mono">
-              Your bag ({items.reduce((s, i) => s + i.quantity, 0)} items · {formatCurrency(subtotal)}) is safely preserved.
+              Your bag ({totalBagCount} items · {formatCurrency(subtotal)}) is safely preserved.
             </p>
           </div>
           <div className="space-y-2.5 pt-1">
@@ -485,19 +468,24 @@ export default function CheckoutPage() {
     );
   }
 
+  const selectClass =
+    "w-full bg-[#141414] border border-[#2a2a2a] px-3 py-3 text-sm text-white focus:outline-none focus:border-amber-400 rounded-sm";
+
   return (
     <div className="min-h-screen bg-[#070707] py-8 sm:py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        {/* Minimal Checkout Header */}
-        <div className="flex items-center justify-between border-b border-[#222222] pb-6">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-2xl font-black tracking-tighter text-white uppercase">
-              DISTRICT<span className="text-neutral-400">19</span>
-            </span>
-            <span className="text-[10px] font-mono text-neutral-400 bg-[#141414] px-2 py-0.5 border border-[#222]">
-              CHECKOUT
-            </span>
-          </Link>
+      <div className="d19-container space-y-6 sm:space-y-8">
+        {/* Top Checkout Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#222222] pb-5">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white uppercase">
+                CHECKOUT
+              </h1>
+              <span className="text-xs font-mono text-[#FBBF24] bg-[#141414] px-2.5 py-0.5 border border-[#262626] rounded">
+                {totalBagCount} {totalBagCount === 1 ? "item" : "items"} · {formatCurrency(subtotal)}
+              </span>
+            </div>
+          </div>
 
           <div className="flex items-center gap-2 text-xs font-mono text-emerald-400">
             <Lock className="w-4 h-4" />
@@ -505,53 +493,80 @@ export default function CheckoutPage() {
           </div>
         </div>
 
-        {/* Step Progression Indicators */}
-        <div className="grid grid-cols-4 gap-2 max-w-xl mx-auto">
-          {steps.map((s) => (
+        {/* Free Shipping Banner */}
+        <div className="p-3.5 sm:p-4 bg-[#0E0E0E] border border-[#222222] rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm text-neutral-200">
+            <Truck className="w-4 h-4 text-[#FBBF24] shrink-0" />
+            {amountToFreeShipping > 0 ? (
+              <span>
+                Add <strong className="text-[#FBBF24]">{formatCurrency(amountToFreeShipping)}</strong> more to get{" "}
+                <strong className="text-white">FREE shipping</strong> (on orders of{" "}
+                {formatCurrency(threshold)} and above)
+              </span>
+            ) : (
+              <span className="text-emerald-400 font-semibold">
+                You unlocked FREE Pan-India shipping on this order!
+              </span>
+            )}
+          </div>
+          <Link
+            href="/shop"
+            className="text-xs font-mono font-bold uppercase tracking-wider text-[#FBBF24] hover:underline shrink-0"
+          >
+            Shop more tees →
+          </Link>
+        </div>
+
+        {/* Step Indicators */}
+        <div className="grid grid-cols-2 gap-2 max-w-md mx-auto">
+          {[
+            { num: 1 as const, title: "Shipping & Contact" },
+            { num: 2 as const, title: "Payment" },
+          ].map((s) => (
             <button
               key={s.num}
+              type="button"
               onClick={() => {
                 if (s.num < currentStep) setCurrentStep(s.num);
               }}
               disabled={s.num > currentStep}
-              className={`py-2 text-center text-xs font-mono font-bold uppercase border transition-colors ${
+              className={`py-2.5 text-center text-xs font-mono font-bold uppercase border transition-colors ${
                 currentStep === s.num
                   ? "bg-white text-black border-white"
                   : currentStep > s.num
-                  ? "bg-[#141414] text-neutral-300 border-neutral-700 hover:border-white"
-                  : "bg-transparent text-neutral-600 border-[#1a1a1a] cursor-not-allowed"
+                    ? "bg-[#141414] text-neutral-300 border-neutral-700 hover:border-white"
+                    : "bg-transparent text-neutral-500 border-[#1a1a1a] cursor-not-allowed"
               }`}
             >
-              <span className="hidden sm:inline">STEP {s.num}: </span>
-              {s.title}
+              STEP {s.num}: {s.title}
             </button>
           ))}
         </div>
 
-        {/* Main Grid: Forms (7 cols) & Summary (5 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Left Column: Multi-step Form */}
-          <div className="lg:col-span-7 bg-[#0E0E0E] border border-[#222222] p-6 sm:p-8 space-y-6">
+        {/* Main Grid: Form (7 cols) & Summary (5 cols) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* Left Column */}
+          <div className="lg:col-span-7 bg-[#0E0E0E] border border-[#222222] p-5 sm:p-8 space-y-6">
             {errorMessage && (
               <div className="p-4 bg-red-950/60 border border-red-800 text-red-400 text-xs font-mono">
                 {errorMessage}
               </div>
             )}
 
-            {/* STEP 1: CONTACT */}
+            {/* STEP 1: FULL CHECKOUT FORM */}
             {currentStep === 1 && (
-              <form onSubmit={handleNextStep} className="space-y-5 animate-fade-in">
-                <div className="border-b border-[#222] pb-4">
-                  <h3 className="text-base font-black uppercase text-white">
-                    Step 1: Contact Information
-                  </h3>
-                  <p className="text-xs text-neutral-400 mt-1">
-                    We will send order confirmation & tracking details here.
-                  </p>
+              <form onSubmit={handleContinueToPayment} className="space-y-4 animate-fade-in">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222] pb-3.5">
+                  <h2 className="text-base font-black uppercase text-white">
+                    Delivery & Contact Details
+                  </h2>
+                  <span className="text-[11px] font-mono text-neutral-400">
+                    Fields marked <span className="text-[#FBBF24]">*</span> are required.
+                  </span>
                 </div>
 
                 <Input
-                  label="Full Name"
+                  label="Full Name *"
                   name="fullName"
                   placeholder="e.g. Girikumaran MS"
                   value={formData.fullName}
@@ -561,20 +576,20 @@ export default function CheckoutPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
-                    label="Email Address"
-                    type="email"
-                    name="email"
-                    placeholder="girims2001@gmail.com"
-                    value={formData.email}
-                    onChange={handleChange}
-                    required
-                  />
-                  <Input
-                    label="Phone Number"
+                    label="Mobile Number *"
                     type="tel"
                     name="phone"
                     placeholder="+91 94453 77955"
                     value={formData.phone}
+                    onChange={handleChange}
+                    required
+                  />
+                  <Input
+                    label="Email *"
+                    type="email"
+                    name="email"
+                    placeholder="you@example.com"
+                    value={formData.email}
                     onChange={handleChange}
                     required
                   />
@@ -608,10 +623,10 @@ export default function CheckoutPage() {
                         {otpVerified
                           ? "VERIFIED ✓"
                           : otpCooldown > 0
-                          ? `RESEND IN ${otpCooldown}s`
-                          : otpSent
-                          ? "RESEND OTP"
-                          : "SEND OTP"}
+                            ? `RESEND IN ${otpCooldown}s`
+                            : otpSent
+                              ? "RESEND OTP"
+                              : "SEND OTP"}
                       </Button>
 
                       {otpSent && !otpVerified && (
@@ -646,8 +661,8 @@ export default function CheckoutPage() {
                           otpMessage.type === "success"
                             ? "text-emerald-400"
                             : otpMessage.type === "error"
-                            ? "text-red-400"
-                            : "text-neutral-300"
+                              ? "text-red-400"
+                              : "text-neutral-300"
                         }`}
                       >
                         {otpMessage.text}
@@ -662,164 +677,239 @@ export default function CheckoutPage() {
                   </div>
                 )}
 
-                <div className="pt-4 flex justify-end">
-                  <Button type="submit" variant="primary" size="md" className="flex items-center gap-2">
-                    <span>CONTINUE TO DELIVERY</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </div>
-              </form>
-            )}
-
-            {/* STEP 2: DELIVERY ADDRESS */}
-            {currentStep === 2 && (
-              <form onSubmit={handleNextStep} className="space-y-5 animate-fade-in">
-                <div className="border-b border-[#222] pb-4">
-                  <h3 className="text-base font-black uppercase text-white">
-                    Step 2: Delivery Address
-                  </h3>
-                  <p className="text-xs text-neutral-400 mt-1">
-                    Enter the destination address where pieces will be delivered.
-                  </p>
-                </div>
-
                 <Input
-                  label="Street Address / House / Flat No."
+                  label="Address *"
                   name="addressLine1"
-                  placeholder="e.g. 19 District Avenue, Tower 2"
+                  placeholder="House / Building No., Street Name"
                   value={formData.addressLine1}
                   onChange={handleChange}
                   required
                 />
 
-                <Input
-                  label="Apartment, Suite, Landmark (Optional)"
-                  name="addressLine2"
-                  placeholder="e.g. Near Metro Pillar 140"
-                  value={formData.addressLine2}
-                  onChange={handleChange}
-                />
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
-                    label="City"
-                    name="city"
-                    placeholder="Bengaluru"
-                    value={formData.city}
+                    label="Apartment / House (optional)"
+                    name="addressLine2"
+                    placeholder="Flat, Floor, Landmark"
+                    value={formData.addressLine2}
                     onChange={handleChange}
-                    required
                   />
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300">
-                      State
-                    </label>
-                    <input
-                      name="state"
-                      value={formData.state}
-                      onChange={handleChange}
-                      className="w-full bg-[#141414] border border-[#2a2a2a] px-3 py-3 text-sm text-white focus:outline-none focus:border-white"
-                      required
-                    />
-                  </div>
                   <Input
-                    label="Postal PIN Code"
+                    label="Area (optional)"
+                    name="area"
+                    placeholder="Locality / Colony / Sector"
+                    value={formData.area}
+                    onChange={handleChange}
+                  />
+                </div>
+
+                {/* State & City */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="checkout-state"
+                      className="block text-xs font-bold uppercase tracking-wider text-neutral-300"
+                    >
+                      State *
+                    </label>
+                    <select
+                      id="checkout-state"
+                      name="stateSelect"
+                      value={formData.stateSelect}
+                      onChange={handleChange}
+                      className={selectClass}
+                      required
+                    >
+                      <option value="">Select state</option>
+                      {INDIA_STATES.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                      <option value={OTHER_LOCATION_VALUE}>{OTHER_LOCATION_LABEL}</option>
+                    </select>
+                    {formData.stateSelect === OTHER_LOCATION_VALUE && (
+                      <input
+                        type="text"
+                        name="customState"
+                        placeholder="Type your state / UT"
+                        value={formData.customState}
+                        onChange={handleChange}
+                        className={`${selectClass} mt-2`}
+                        required
+                      />
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="checkout-city"
+                      className="block text-xs font-bold uppercase tracking-wider text-neutral-300"
+                    >
+                      City *
+                    </label>
+                    {formData.stateSelect === OTHER_LOCATION_VALUE ? (
+                      <input
+                        id="checkout-city"
+                        type="text"
+                        name="customCity"
+                        placeholder="Type your city"
+                        value={formData.customCity}
+                        onChange={handleChange}
+                        className={selectClass}
+                        required
+                      />
+                    ) : (
+                      <>
+                        <select
+                          id="checkout-city"
+                          name="citySelect"
+                          value={formData.citySelect}
+                          onChange={handleChange}
+                          className={selectClass}
+                          disabled={!formData.stateSelect}
+                          required
+                        >
+                          <option value="">Select city</option>
+                          {availableCities.map((ct) => (
+                            <option key={ct} value={ct}>
+                              {ct}
+                            </option>
+                          ))}
+                          <option value={OTHER_LOCATION_VALUE}>{OTHER_LOCATION_LABEL}</option>
+                        </select>
+                        {formData.citySelect === OTHER_LOCATION_VALUE && (
+                          <input
+                            type="text"
+                            name="customCity"
+                            placeholder="Type your city"
+                            value={formData.customCity}
+                            onChange={handleChange}
+                            className={`${selectClass} mt-2`}
+                            required
+                          />
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input
+                    label="Pincode *"
                     name="postalCode"
-                    placeholder="560100"
+                    inputMode="numeric"
+                    maxLength={10}
+                    placeholder="e.g. 600001"
                     value={formData.postalCode}
                     onChange={handleChange}
                     required
                   />
+                  <Input
+                    label="Instagram Username (optional)"
+                    name="instagramUsername"
+                    placeholder="e.g. @district19_official_2"
+                    value={formData.instagramUsername}
+                    onChange={handleChange}
+                  />
                 </div>
 
-                <div className="pt-4 flex items-center justify-between">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setCurrentStep(1)}
-                  >
-                    Back to Contact
-                  </Button>
-                  <Button type="submit" variant="primary" size="md" className="flex items-center gap-2">
-                    <span>CONTINUE TO SHIPPING</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </div>
-              </form>
-            )}
-
-            {/* STEP 3: SHIPPING SPEED */}
-            {currentStep === 3 && (
-              <form onSubmit={handleNextStep} className="space-y-5 animate-fade-in">
-                <div className="border-b border-[#222] pb-4">
-                  <h3 className="text-base font-black uppercase text-white">
-                    Step 3: Shipping Method
-                  </h3>
-                  <p className="text-xs text-neutral-400 mt-1">
-                    Select your preferred courier transit speed.
-                  </p>
-                </div>
-
-                <div className="space-y-3">
-                  {/* Standard Option */}
+                <div className="space-y-1.5">
                   <label
-                    className={`flex items-center justify-between p-4 border cursor-pointer transition-colors ${
-                      formData.shippingMethod === "standard"
-                        ? "bg-[#161616] border-white"
-                        : "bg-[#111111] border-[#262626] hover:border-[#444]"
-                    }`}
+                    htmlFor="checkout-notes"
+                    className="block text-xs font-bold uppercase tracking-wider text-neutral-300"
                   >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="shippingMethod"
-                        value="standard"
-                        checked={formData.shippingMethod === "standard"}
-                        onChange={handleChange}
-                        className="accent-white"
-                      />
-                      <div>
-                        <div className="text-xs font-bold uppercase text-white">
-                          Standard Pan-India Delivery
-                        </div>
-                        <div className="text-[11px] text-neutral-400 font-mono">
-                          {siteConfig.shipping.dispatchLabel}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="text-xs font-mono font-bold text-white">
-                      {subtotal >= siteConfig.shipping.freeShippingThreshold ? "FREE" : `₹${siteConfig.shipping.flatShippingFee}`}
-                    </span>
+                    Order Notes (optional)
                   </label>
+                  <textarea
+                    id="checkout-notes"
+                    name="notes"
+                    rows={2}
+                    maxLength={500}
+                    placeholder="Delivery instructions or custom order notes..."
+                    value={formData.notes}
+                    onChange={handleChange}
+                    className="w-full bg-[#141414] border border-[#2a2a2a] px-3 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-400 rounded-sm"
+                  />
                 </div>
 
-                <div className="pt-4 flex items-center justify-between">
+                {/* Save details for future orders */}
+                <label className="flex items-start gap-3 p-3.5 bg-[#121212] border border-[#242424] rounded-sm cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={saveDetails}
+                    onChange={(e) => setSaveDetails(e.target.checked)}
+                    className="mt-0.5 accent-amber-400 w-4 h-4 shrink-0"
+                  />
+                  <div className="text-xs leading-relaxed">
+                    <span className="font-bold text-white block">
+                      Save these details for future orders
+                    </span>
+                    <span className="text-neutral-400">
+                      We&apos;ll fill them in for you next time. Remove them anytime from{" "}
+                      <Link
+                        href="/account/profile"
+                        className="text-[#FBBF24] hover:underline"
+                      >
+                        My Profile
+                      </Link>
+                      .
+                    </span>
+                  </div>
+                </label>
+
+                <div className="pt-2 flex justify-end">
                   <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setCurrentStep(2)}
+                    type="submit"
+                    variant="primary"
+                    size="lg"
+                    className="w-full sm:w-auto px-8 flex items-center justify-center gap-2"
                   >
-                    Back to Address
-                  </Button>
-                  <Button type="submit" variant="primary" size="md" className="flex items-center gap-2">
-                    <span>CONTINUE TO PAYMENT</span>
+                    <span>Continue to Payment</span>
                     <ArrowRight className="w-4 h-4" />
                   </Button>
                 </div>
               </form>
             )}
 
-            {/* STEP 4: PAYMENT */}
-            {currentStep === 4 && (
+            {/* STEP 2: PAYMENT */}
+            {currentStep === 2 && (
               <div className="space-y-6 animate-fade-in">
-                <div className="border-b border-[#222] pb-4">
-                  <h3 className="text-base font-black uppercase text-white">
-                    Step 4: Payment Method
-                  </h3>
-                  <p className="text-xs text-neutral-400 mt-1">
-                    Select your preferred secure payment mode.
-                  </p>
+                <div className="border-b border-[#222] pb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-black uppercase text-white">
+                      Select Payment Method
+                    </h2>
+                    <p className="text-xs text-neutral-400 mt-1">
+                      Complete your order securely via PayU Hosted Checkout (UPI, Cards, Net Banking).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentStep(1)}
+                    className="text-xs font-mono uppercase text-[#FBBF24] hover:underline"
+                  >
+                    Edit Details
+                  </button>
+                </div>
+
+                {/* Delivery preview */}
+                <div className="p-3.5 bg-[#121212] border border-[#242424] rounded-sm text-xs font-mono text-neutral-300 space-y-1">
+                  <div className="text-white font-bold uppercase">
+                    Delivering to {formData.fullName} · {formData.phone}
+                  </div>
+                  <div>
+                    {formData.addressLine1}
+                    {formData.addressLine2 ? `, ${formData.addressLine2}` : ""}
+                    {formData.area ? `, ${formData.area}` : ""}, {resolvedCity}, {resolvedState} -{" "}
+                    {formData.postalCode}
+                  </div>
+                  <div className="text-neutral-400 pt-1">
+                    {siteConfig.shipping.dispatchLabel} ·{" "}
+                    {finalShipping === 0
+                      ? "FREE Standard Shipping"
+                      : `Standard Shipping ${formatCurrency(finalShipping)}`}
+                  </div>
                 </div>
 
                 <div className="space-y-3">
@@ -909,17 +999,18 @@ export default function CheckoutPage() {
                         </div>
                       </div>
                     </div>
+                    <Building2 className="w-4 h-4 text-neutral-400" />
                   </label>
                 </div>
 
-                <div className="pt-4 flex items-center justify-between border-t border-[#222]">
+                <div className="pt-4 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 border-t border-[#222]">
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => setCurrentStep(3)}
+                    onClick={() => setCurrentStep(1)}
                   >
-                    Back to Shipping
+                    Back to Delivery Details
                   </Button>
                   <Button
                     type="button"
@@ -927,7 +1018,7 @@ export default function CheckoutPage() {
                     size="lg"
                     isLoading={isSubmitting}
                     onClick={handlePlaceOrder}
-                    className="px-8 text-xs tracking-widest bg-white text-black hover:bg-neutral-200"
+                    className="w-full sm:w-auto px-8 text-xs tracking-widest bg-white text-black hover:bg-neutral-200"
                   >
                     CONFIRM & PAY {formatCurrency(finalTotal)}
                   </Button>
@@ -936,24 +1027,26 @@ export default function CheckoutPage() {
             )}
           </div>
 
-          {/* Right Column: Order Summary (5 cols) */}
-          <div className="lg:col-span-5 bg-[#0E0E0E] border border-[#222222] p-6 space-y-6 sticky top-8">
+          {/* Right Column: Bag Summary (5 cols) */}
+          <div className="lg:col-span-5 bg-[#0E0E0E] border border-[#222222] p-5 sm:p-6 space-y-6 lg:sticky lg:top-24">
             <div className="flex items-center justify-between border-b border-[#222] pb-3">
               <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-white">
-                Bag Summary ({items.reduce((s, i) => s + i.quantity, 0)})
+                Bag Summary ({totalBagCount})
               </h4>
-              <Link href="/cart" className="text-[11px] font-mono uppercase text-neutral-400 hover:text-white underline">
+              <Link
+                href="/cart"
+                className="text-[11px] font-mono uppercase text-neutral-400 hover:text-white underline"
+              >
                 Edit Bag
               </Link>
             </div>
 
-            {/* Items list preview */}
             <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
               {items.map((it) => (
                 <div key={it.id} className="flex gap-3 items-center">
                   <div className="relative w-12 aspect-[4/5] bg-neutral-900 overflow-hidden flex-shrink-0 border border-[#222]">
                     <Image
-                      src={it.imageUrl || "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=200&q=80"}
+                      src={it.imageUrl || "/images/tee-boxy/front.webp"}
                       alt={it.name}
                       fill
                       className="object-cover"
@@ -966,7 +1059,7 @@ export default function CheckoutPage() {
                     </h5>
                     <p className="text-[10px] font-mono text-neutral-400">
                       Size: {it.size}
-                      {(it.gsm || it.customDesign?.gsm)
+                      {it.gsm || it.customDesign?.gsm
                         ? ` • ${it.gsm || it.customDesign?.gsm} GSM${
                             it.priceSnapshot?.weightLabel ? ` (${it.priceSnapshot.weightLabel})` : ""
                           }`
@@ -998,7 +1091,6 @@ export default function CheckoutPage() {
               ))}
             </div>
 
-            {/* Calculations Breakdown */}
             <div className="space-y-2 text-xs text-neutral-300 pt-4 border-t border-[#222]">
               <div className="flex justify-between">
                 <span>Subtotal</span>
@@ -1030,16 +1122,6 @@ export default function CheckoutPage() {
                 <span className="font-mono text-lg">{formatCurrency(finalTotal)}</span>
               </div>
             </div>
-
-            {/* Delivery address preview if filled */}
-            {formData.addressLine1 && (
-              <div className="p-3 bg-[#141414] border border-[#222] text-[11px] font-mono text-neutral-400 space-y-1">
-                <span className="text-white font-bold uppercase block">Shipping to:</span>
-                <p className="truncate">
-                  {formData.fullName} • {formData.addressLine1}, {formData.city} ({formData.postalCode})
-                </p>
-              </div>
-            )}
           </div>
         </div>
       </div>

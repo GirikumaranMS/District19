@@ -24,6 +24,7 @@ import {
   ChevronRight,
   ShieldCheck,
   ShieldAlert,
+  MessageSquare,
 } from "lucide-react";
 import { useAuth } from "@/lib/store/auth-context";
 import { AdminThemeProvider, useAdminTheme } from "@/lib/store/admin-theme-context";
@@ -62,6 +63,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   if (!user || !isAdmin) return null;
 
   const isSuperAdmin = user.role === "SUPER_ADMIN";
+  const isAdminOnly = ["SUPER_ADMIN", "ADMIN"].includes(user.role);
   const isManagerOrAbove = ["SUPER_ADMIN", "ADMIN", "MANAGER"].includes(user.role);
 
   const allNavLinks = [
@@ -70,6 +72,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     { name: "Inventory", href: "/admin/inventory", icon: Boxes, minRole: "STAFF" },
     { name: "Orders", href: "/admin/orders", icon: ShoppingCart, minRole: "STAFF" },
     { name: "Customers", href: "/admin/customers", icon: Users, minRole: "MANAGER" },
+    { name: "Feedback", href: "/admin/feedback", icon: MessageSquare, minRole: "ADMIN" },
     { name: "Coupons", href: "/admin/coupons", icon: TicketPercent, minRole: "MANAGER" },
     { name: "Homepage CMS", href: "/admin/cms", icon: Sliders, minRole: "MANAGER" },
     { name: "Analytics", href: "/admin/analytics", icon: BarChart3, minRole: "MANAGER" },
@@ -80,6 +83,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const visibleNavLinks = allNavLinks.filter((item) => {
     if (item.minRole === "STAFF") return true;
     if (item.minRole === "MANAGER") return isManagerOrAbove;
+    if (item.minRole === "ADMIN") return isAdminOnly;
     if (item.minRole === "SUPER_ADMIN") return isSuperAdmin;
     return false;
   });
@@ -91,14 +95,19 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     return { label, url, isLast: index === pathParts.length - 1 };
   });
 
-  if (pathname.startsWith("/admin/settings") && !isSuperAdmin) {
+  if (
+    (pathname.startsWith("/admin/settings") && !isSuperAdmin) ||
+    (pathname.startsWith("/admin/feedback") && !isAdminOnly)
+  ) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6 text-center bg-[#070707] text-white">
         <div className="max-w-md p-8 border border-red-500/40 bg-red-950/20 rounded-lg text-red-400 font-mono shadow-2xl">
           <ShieldAlert className="w-12 h-12 mx-auto mb-4 text-red-500 animate-pulse" />
           <h2 className="text-lg font-bold uppercase tracking-wider mb-2 text-white">403 Forbidden</h2>
           <p className="text-xs text-zinc-400 mb-6 leading-relaxed">
-            Access to Store Settings is strictly restricted to SUPER_ADMIN role.
+            {pathname.startsWith("/admin/feedback")
+              ? "Access to Customer Feedback moderation is strictly restricted to ADMIN and SUPER_ADMIN accounts."
+              : "Access to Store Settings is strictly restricted to SUPER_ADMIN role."}
           </p>
           <a
             href="/admin/dashboard"
@@ -156,7 +165,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 
       {/* Admin Sidebar */}
       <aside
-        className={`fixed md:sticky top-0 left-0 z-40 h-screen w-64 border-r p-5 flex flex-col justify-between transition-all duration-300 ${
+        className={`fixed md:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 border-r p-5 flex flex-col justify-between transition-all duration-300 ${
           isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0B0B0B] border-[#1F1F1F]"
         } ${isSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
       >
@@ -270,7 +279,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="flex-1 min-w-0 p-4 sm:p-8 lg:p-10 max-w-7xl">
+      <main className="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 xl:p-10">
         <div className="flex items-center justify-between pb-6 mb-6 border-b border-neutral-800">
           <nav className="flex items-center gap-1.5 text-xs font-mono text-neutral-400">
             {breadcrumbItems.map((item, index) => (

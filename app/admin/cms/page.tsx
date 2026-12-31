@@ -239,7 +239,7 @@ export default function AdminCMSPage() {
   };
 
   return (
-    <div className="space-y-8 max-w-5xl">
+    <div className="space-y-8 w-full">
       <div className="border-b border-[#222] pb-6 flex items-center justify-between">
         <div>
           <span className="text-xs font-mono font-bold tracking-widest uppercase text-neutral-400">

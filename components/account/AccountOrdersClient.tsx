@@ -118,8 +118,8 @@ export function AccountOrdersClient({ initialOrders, initialError = "" }: Accoun
                   </div>
                   <p className="text-xs text-neutral-400 font-mono">
                     Placed on {formatDate(order.createdAt)} • Paid via{" "}
-                    {order.payment?.paymentMethod || "CARD"} (
-                    {order.payment?.paymentProvider?.toUpperCase() || "STRIPE"})
+                    {order.payment?.paymentMethod || "UPI"} (
+                    {order.payment?.paymentProvider?.toUpperCase() || "PAYU"})
                   </p>
                 </div>
 

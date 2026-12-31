@@ -90,7 +90,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
   standardShippingFee: 200,
   codAvailable: false,
   codFee: 0,
-  paymentGateway: "razorpay",
+  paymentGateway: "payu",
 
   whatsappNumber: "+91 94453 77955",
   whatsappBusinessId: "",
@@ -251,6 +251,8 @@ export async function saveStoreSettings(
     const merged: StoreSettingsData = {
       ...current,
       ...partial,
+      codAvailable: false,
+      codFee: 0,
       instagramHandle: siteConfig.social.instagramHandle,
       instagramUrl: siteConfig.social.instagram,
     };
@@ -303,8 +305,8 @@ export async function getPublicStoreSettings() {
     currencyCode: full.currencyCode,
     freeShippingThreshold: full.freeShippingThreshold,
     standardShippingFee: full.standardShippingFee,
-    codAvailable: full.codAvailable,
-    codFee: full.codFee,
+    codAvailable: false,
+    codFee: 0,
 
     // WhatsApp public widget
     whatsappNumber: full.whatsappNumber,

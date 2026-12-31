@@ -1,1 +1,1 @@
-export { dynamic, POST } from "@/app/api/webhooks/razorpay/route";
+export { dynamic, POST } from "@/app/api/payments/payu/webhook/route";

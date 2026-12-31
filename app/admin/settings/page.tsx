@@ -92,7 +92,7 @@ export default function AdminSettingsPage() {
     standardShippingFee: 200,
     codAvailable: false,
     codFee: 0,
-    paymentGateway: "razorpay",
+    paymentGateway: "payu",
     customColorSurcharge: 0,
     customizerWeights: {} as Record<string, FabricWeightOption[]>,
 
@@ -416,7 +416,7 @@ export default function AdminSettingsPage() {
   }
 
   return (
-    <div className="space-y-8 max-w-6xl animate-fade-in pb-16">
+    <div className="space-y-8 w-full animate-fade-in pb-16">
       {/* Header */}
       <div
         className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-6 transition-colors ${isLight ? "border-slate-200" : "border-[#222]"
@@ -1262,14 +1262,14 @@ export default function AdminSettingsPage() {
                 Primary Payment Processor
               </label>
               <select
-                value={settings.paymentGateway}
+                value={settings.paymentGateway === "mock" ? "mock" : "payu"}
                 onChange={(e) => handleChange("paymentGateway", e.target.value)}
                 className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none ${isLight
                   ? "bg-white border-slate-300 text-slate-900"
                   : "bg-[#141414] border-[#2a2a2a] text-white"
                   }`}
               >
-                <option value="razorpay">RAZORPAY STANDARD CHECKOUT (UPI / CARDS / NETBANKING)</option>
+                <option value="payu">PAYU HOSTED CHECKOUT (UPI / CARDS / NETBANKING)</option>
                 <option value="mock">MOCK GATEWAY / LOCAL DEMO SIMULATOR</option>
               </select>
             </div>

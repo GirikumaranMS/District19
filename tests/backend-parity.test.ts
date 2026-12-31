@@ -19,7 +19,7 @@ import { GET as trackOrderGet } from "@/app/api/orders/track/route";
 import { POST as contactPost } from "@/app/api/contact/route";
 import { GET as adminCouponsGet, POST as adminCouponsPost } from "@/app/api/admin/coupons/route";
 import { POST as settingsPost, GET as settingsGet } from "@/app/api/admin/settings/route";
-import { isRazorpayConfigured, toRazorpayPaise } from "@/lib/razorpay/client";
+import { formatPayuAmount, isPayuConfigured } from "@/lib/payu/client";
 import { POST as ordersPost } from "@/app/api/orders/route";
 
 describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => {
@@ -271,11 +271,11 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
     expect(check?.userId).toBe(customerUser.id);
   });
 
-  it("Razorpay INR helper converts rupees to integer paise cleanly and checks key config", () => {
-    expect(toRazorpayPaise(1299.5)).toBe(129950);
-    vi.stubEnv("RAZORPAY_KEY_ID", "");
-    vi.stubEnv("RAZORPAY_KEY_SECRET", "");
-    expect(isRazorpayConfigured()).toBe(false);
+  it("PayU INR helper formats rupees cleanly and checks key config", () => {
+    expect(formatPayuAmount(1299.5)).toBe("1299.50");
+    vi.stubEnv("PAYU_MERCHANT_KEY", "");
+    vi.stubEnv("PAYU_SALT", "");
+    expect(isPayuConfigured()).toBe(false);
     vi.unstubAllEnvs();
   });
 

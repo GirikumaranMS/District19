@@ -15,7 +15,22 @@ import {
   Monitor,
   MailCheck,
   AlertCircle,
+  MapPin,
+  Trash2,
 } from "lucide-react";
+
+interface SavedCheckoutAddress {
+  id: string;
+  fullName: string;
+  phone: string;
+  addressLine1: string;
+  addressLine2: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  isDefault: boolean;
+}
 
 interface LinkedAccount {
   id: string;
@@ -65,11 +80,20 @@ export default function AccountProfilePage() {
   const [securityError, setSecurityError] = useState("");
   const [isResendingVerify, setIsResendingVerify] = useState(false);
 
+  // Saved Checkout Details State
+  const [savedAddresses, setSavedAddresses] = useState<SavedCheckoutAddress[]>([]);
+  const [loadingAddresses, setLoadingAddresses] = useState(false);
+  const [addressNotice, setAddressNotice] = useState("");
+  const [addressError, setAddressError] = useState("");
+  const [removingAddressId, setRemovingAddressId] = useState<string | null>(null);
+
   const loadSecurityData = useCallback(async () => {
+    setLoadingAddresses(true);
     try {
-      const [accRes, sessRes] = await Promise.all([
+      const [accRes, sessRes, addrRes] = await Promise.all([
         fetch("/api/auth/oauth/accounts"),
         fetch("/api/auth/sessions"),
+        fetch("/api/account/addresses"),
       ]);
       if (accRes.ok) {
         const accData = await accRes.json();
@@ -82,10 +106,40 @@ export default function AccountProfilePage() {
         const sessData = await sessRes.json();
         setSessions(Array.isArray(sessData.sessions) ? sessData.sessions : []);
       }
+      if (addrRes.ok) {
+        const addrData = await addrRes.json();
+        setSavedAddresses(Array.isArray(addrData.addresses) ? addrData.addresses : []);
+      }
     } catch {
       /* ignore background security fetch errors */
+    } finally {
+      setLoadingAddresses(false);
     }
   }, []);
+
+  const handleRemoveSavedAddress = async (id: string) => {
+    setRemovingAddressId(id);
+    setAddressNotice("");
+    setAddressError("");
+    try {
+      const res = await fetch(`/api/account/addresses/${id}`, {
+        method: "DELETE",
+        headers: { "x-district19-client": "web" },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Could not remove saved checkout details");
+      }
+      setSavedAddresses((prev) => prev.filter((item) => item.id !== id));
+      setAddressNotice("Saved checkout details removed.");
+    } catch (err) {
+      setAddressError(
+        err instanceof Error ? err.message : "Could not remove saved checkout details"
+      );
+    } finally {
+      setRemovingAddressId(null);
+    }
+  };
 
   useEffect(() => {
     if (user) {
@@ -574,6 +628,84 @@ export default function AccountProfilePage() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Saved Checkout Details */}
+      <div className="bg-[#0D0D0D] border border-[#222] rounded-sm p-6 md:p-8 space-y-5">
+        <div className="border-b border-[#222] pb-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-amber-400/10 flex items-center justify-center text-amber-400">
+              <MapPin className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-black uppercase tracking-wider text-white">
+                Saved Checkout Details
+              </h2>
+              <p className="text-[11px] font-mono text-neutral-400 mt-0.5">
+                Used to auto-fill checkout for faster future orders.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {addressNotice && (
+          <div className="p-3 bg-emerald-950/30 border border-emerald-900/50 text-emerald-300 text-xs font-mono">
+            {addressNotice}
+          </div>
+        )}
+        {addressError && (
+          <div className="p-3 bg-red-950/30 border border-red-900/50 text-red-400 text-xs font-mono">
+            {addressError}
+          </div>
+        )}
+
+        {loadingAddresses ? (
+          <p className="text-xs font-mono text-neutral-500">Loading saved details...</p>
+        ) : savedAddresses.length === 0 ? (
+          <p className="text-xs font-mono text-neutral-500">
+            No saved checkout details yet. Check &ldquo;Save these details for future orders&rdquo;
+            during checkout to save them here.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {savedAddresses.map((addr) => (
+              <div
+                key={addr.id}
+                className="p-4 bg-[#141414] border border-[#242424] flex items-start justify-between gap-4 text-xs"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-white uppercase tracking-wide">
+                      {addr.fullName}
+                    </span>
+                    {addr.isDefault && (
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 bg-amber-400/15 text-amber-300 border border-amber-400/40">
+                        DEFAULT
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-neutral-300 font-mono text-[11px] leading-relaxed">
+                    {addr.addressLine1}
+                    {addr.addressLine2 ? `, ${addr.addressLine2}` : ""}
+                  </p>
+                  <p className="text-neutral-400 font-mono text-[11px]">
+                    {addr.city}, {addr.state} — {addr.postalCode}
+                  </p>
+                  <p className="text-neutral-400 font-mono text-[11px]">Mobile: {addr.phone}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={removingAddressId === addr.id}
+                  onClick={() => handleRemoveSavedAddress(addr.id)}
+                  className="px-2.5 py-1.5 text-[11px] font-bold uppercase border border-neutral-700 text-neutral-300 hover:text-red-300 hover:border-red-500/60 flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{removingAddressId === addr.id ? "Removing..." : "Remove"}</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

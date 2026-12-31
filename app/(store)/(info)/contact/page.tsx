@@ -193,20 +193,25 @@ export default function ContactPage() {
                 </div>
               </div>
 
-              {hasAddress && (
-                <div className="flex items-start gap-3">
-                  <MapPin className="w-4 h-4 text-amber-400 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <span className="text-neutral-500 block">Fulfillment Center:</span>
-                    <span className="text-white">District19 Apparel Labs</span>
-                    <p className="text-neutral-400">
-                      {[siteConfig.contact.addressLine1, siteConfig.contact.city, siteConfig.contact.state]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </p>
-                  </div>
+              <div className="flex items-start gap-3">
+                <MapPin className="w-4 h-4 text-amber-400 mt-0.5 flex-shrink-0" />
+                <div>
+                  <span className="text-neutral-500 block">Business &amp; Studio Address:</span>
+                  <span className="text-white">
+                    {siteConfig.legalName || "[LEGAL BUSINESS NAME]"}
+                  </span>
+                  <p className="text-neutral-400">
+                    {hasAddress
+                      ? [siteConfig.contact.addressLine1, siteConfig.contact.city, siteConfig.contact.state]
+                          .filter(Boolean)
+                          .join(", ")
+                      : "[REGISTERED OFFICE / STUDIO ADDRESS, CITY, STATE, PIN]"}
+                  </p>
+                  <p className="text-[11px] text-neutral-500 mt-0.5">
+                    GSTIN: {siteConfig.contact.gstin || "[GSTIN IF APPLICABLE]"}
+                  </p>
                 </div>
-              )}
+              </div>
             </div>
           </div>
 

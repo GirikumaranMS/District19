@@ -10,11 +10,16 @@ import { verifyGuestOtpCookie } from "@/lib/auth/guest-otp";
 import { verifyAndPriceLineItem, type VerifiedLineItem } from "@/lib/db/pricing-server";
 import { generateOrderNumber } from "@/lib/utils";
 import {
-  createRazorpayOrder,
-  getRazorpayConfig,
-  isRazorpayConfigured,
-  toRazorpayPaise,
-} from "@/lib/razorpay/client";
+  computePayuRequestHash,
+  formatPayuAmount,
+  generatePayuTxnid,
+  getPayuConfig,
+  getPayuPaymentUrl,
+  getRequestOrigin,
+  isPayuConfigured,
+  mapMethodToPayuEnforce,
+  sanitizePayuField,
+} from "@/lib/payu/client";
 
 export const dynamic = "force-dynamic";
 
@@ -42,9 +47,11 @@ const checkoutSchema = z.object({
     phone: z.string().trim().min(7, "Phone number is required").max(20),
     addressLine1: z.string().trim().min(3, "Address line 1 is required").max(200),
     addressLine2: z.string().trim().max(200).optional().nullable(),
+    area: z.string().trim().max(150).optional().nullable(),
     city: z.string().trim().min(2, "City is required").max(100),
     state: z.string().trim().min(2, "State is required").max(100),
     postalCode: z.string().trim().min(4, "Postal code is required").max(20),
+    instagramUsername: z.string().trim().max(80).optional().nullable(),
     country: z.string().trim().min(2).max(80).default("India"),
     shippingMethod: z.enum(["standard", "express"]).default("standard"),
   }),
@@ -55,9 +62,9 @@ export async function POST(req: Request) {
     const csrf = validateCsrf(req);
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-    if (!isRazorpayConfigured()) {
+    if (!isPayuConfigured()) {
       console.error(
-        "[Checkout] Razorpay credentials missing: set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in server environment."
+        "[Checkout] PayU credentials missing: set PAYU_MERCHANT_KEY and PAYU_SALT in server environment."
       );
       return NextResponse.json(
         {
@@ -69,7 +76,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const rzpConfig = getRazorpayConfig()!;
+    const payuConfig = getPayuConfig()!;
     const body = await req.json();
     const parsed = checkoutSchema.safeParse(body);
     if (!parsed.success) {
@@ -182,10 +189,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const amountPaise = toRazorpayPaise(total);
     const orderNumber = generateOrderNumber();
+    const txnid = generatePayuTxnid();
+    const amountFormatted = formatPayuAmount(total);
 
-    const order = await prisma.order.create({
+    await prisma.order.create({
       data: {
         orderNumber,
         userId: authUser?.id || null,
@@ -231,11 +239,13 @@ export async function POST(req: Request) {
         },
         payment: {
           create: {
-            paymentProvider: "razorpay",
+            paymentProvider: "payu",
+            transactionId: txnid,
             status: "PENDING",
             amount: total,
             currency: "INR",
             paymentMethod,
+            rawResponse: JSON.stringify({ txnid, amount: amountFormatted, mode: payuConfig.mode }),
           },
         },
         shipment: {
@@ -247,7 +257,7 @@ export async function POST(req: Request) {
         events: {
           create: {
             status: "PENDING",
-            note: `Razorpay ${paymentMethod} payment initialized; awaiting completion.`,
+            note: `PayU Hosted Checkout (${paymentMethod}, txnid: ${txnid}) initialized; awaiting payment.`,
             actor: shippingAddress.email,
             actorType: "CUSTOMER",
           },
@@ -255,53 +265,62 @@ export async function POST(req: Request) {
       },
     });
 
-    let razorpayOrder;
-    try {
-      razorpayOrder = await createRazorpayOrder({
-        amountPaise,
-        receipt: order.orderNumber,
-        notes: {
-          orderId: order.id,
-          orderNumber: order.orderNumber,
-          userId: authUser?.id || "",
-          couponCode: appliedCouponCode || "",
-          selectedMethod: paymentMethod,
-        },
-      });
-    } catch (rzpErr) {
-      console.error("[Checkout] Failed creating Razorpay order:", rzpErr);
-      await prisma.order.delete({ where: { id: order.id } }).catch(() => {});
-      return NextResponse.json(
-        { message: "Unable to connect to the payment gateway right now. Please try again." },
-        { status: 502 }
-      );
-    }
+    const origin = getRequestOrigin(req);
+    const productinfo = sanitizePayuField(`District19 Order ${orderNumber}`, 95);
+    const firstname = sanitizePayuField(shippingAddress.fullName.split(/\s+/)[0] || shippingAddress.fullName, 50);
+    const email = sanitizePayuField(shippingAddress.email, 80);
+    const phone = shippingAddress.phone.replace(/[^0-9+]/g, "").slice(-15) || "9999999999";
+    const udf1 = sanitizePayuField(orderNumber, 40);
+    const udf2 = sanitizePayuField(paymentMethod, 20);
 
-    await prisma.payment.update({
-      where: { orderId: order.id },
-      data: {
-        transactionId: razorpayOrder.id,
-        rawResponse: JSON.stringify({ razorpayOrderId: razorpayOrder.id, amount: razorpayOrder.amount }),
-      },
+    const hash = computePayuRequestHash({
+      key: payuConfig.merchantKey,
+      txnid,
+      amount: amountFormatted,
+      productinfo,
+      firstname,
+      email,
+      udf1,
+      udf2,
+      udf3: "",
+      udf4: "",
+      udf5: "",
+      salt: payuConfig.salt,
     });
+
+    const params: Record<string, string> = {
+      key: payuConfig.merchantKey,
+      txnid,
+      amount: amountFormatted,
+      productinfo,
+      firstname,
+      email,
+      phone,
+      surl: `${origin}/api/payments/payu/success`,
+      furl: `${origin}/api/payments/payu/failure`,
+      curl: `${origin}/api/payments/payu/failure`,
+      udf1,
+      udf2,
+      udf3: "",
+      udf4: "",
+      udf5: "",
+      enforce_paymethod: mapMethodToPayuEnforce(paymentMethod),
+      hash,
+    };
 
     return NextResponse.json({
       success: true,
-      provider: "razorpay",
-      keyId: rzpConfig.keyId,
-      razorpayOrderId: razorpayOrder.id,
-      amount: razorpayOrder.amount,
-      currency: razorpayOrder.currency || "INR",
-      orderNumber: order.orderNumber,
-      paymentMethod,
-      prefill: {
-        name: shippingAddress.fullName,
-        email: shippingAddress.email,
-        contact: shippingAddress.phone,
-      },
+      provider: "payu",
+      mode: payuConfig.mode,
+      actionUrl: getPayuPaymentUrl(payuConfig.mode),
+      txnid,
+      orderNumber,
+      amount: total,
+      amountFormatted,
+      params,
     });
   } catch (err) {
-    console.error("[Checkout] Unexpected Razorpay checkout error:", err);
+    console.error("[Checkout] Unexpected PayU checkout error:", err);
     return NextResponse.json(
       { message: "We couldn't start your payment right now. Your bag is saved — please try again." },
       { status: 500 }

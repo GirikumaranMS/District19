@@ -3,21 +3,19 @@ import { createAuditLog } from "@/lib/audit/logger";
 import { sendTransactionalEmail } from "@/lib/email/mailer";
 import { getOrderConfirmationEmailHtml } from "@/lib/email/templates";
 
-export interface FulfillRazorpayOrderInput {
+export interface FulfillPayuOrderInput {
   orderId?: string;
   orderNumber?: string;
-  razorpayOrderId: string;
-  razorpayPaymentId: string;
-  razorpaySignature?: string | null;
-  paidAmountPaise?: number;
-  currency?: string | null;
-  method?: string | null;
-  source: "verify" | "webhook";
+  txnid: string;
+  mihpayid?: string | null;
+  paidAmountInr?: number;
+  mode?: string | null;
+  source: "success" | "webhook";
   eventId?: string;
   rawPayload?: string;
 }
 
-export interface FulfillRazorpayOrderResult {
+export interface FulfillPayuOrderResult {
   ok: boolean;
   duplicate?: boolean;
   alreadyCompleted?: boolean;
@@ -26,25 +24,30 @@ export interface FulfillRazorpayOrderResult {
   message?: string;
 }
 
-function normalizePaymentMethodLabel(raw?: string | null): string {
+function normalizePayuMethodLabel(raw?: string | null): string {
   const upper = String(raw || "").trim().toUpperCase();
   if (upper === "UPI") return "UPI";
-  if (upper === "NETBANKING") return "NETBANKING";
-  if (upper === "CARD") return "CARD";
+  if (upper === "NB" || upper === "NETBANKING") return "NETBANKING";
+  if (upper === "CC" || upper === "DC" || upper === "CARD") return "CARD";
   return "UPI";
 }
 
-export async function finalizeRazorpayOrderPayment(
-  input: FulfillRazorpayOrderInput
-): Promise<FulfillRazorpayOrderResult> {
+export async function finalizePayuOrderPayment(
+  input: FulfillPayuOrderInput
+): Promise<FulfillPayuOrderResult> {
   const whereClause = input.orderId
     ? { id: input.orderId }
     : input.orderNumber
-      ? { orderNumber: input.orderNumber }
+      ? {
+          OR: [
+            { payment: { is: { transactionId: input.txnid } } },
+            { orderNumber: input.orderNumber },
+          ],
+        }
       : {
           OR: [
-            { payment: { is: { transactionId: input.razorpayOrderId } } },
-            { payment: { is: { rawResponse: { contains: input.razorpayOrderId } } } },
+            { payment: { is: { transactionId: input.txnid } } },
+            { payment: { is: { rawResponse: { contains: input.txnid } } } },
           ],
         };
 
@@ -58,29 +61,36 @@ export async function finalizeRazorpayOrderPayment(
   });
 
   if (!existingOrder) {
-    return { ok: false, statusCode: 404, message: "Order not found." };
+    return { ok: false, statusCode: 404, message: "Order not found for transaction." };
   }
 
-  if (input.currency && input.currency.toLowerCase() !== "inr") {
-    return { ok: false, statusCode: 400, message: "Unsupported currency." };
+  // Ensure incoming txnid matches what was issued on this order if present
+  if (
+    existingOrder.payment?.transactionId &&
+    existingOrder.payment.transactionId !== input.txnid &&
+    existingOrder.payment.status !== "COMPLETED"
+  ) {
+    return { ok: false, statusCode: 400, message: "Transaction ID mismatch." };
   }
 
-  if (typeof input.paidAmountPaise === "number") {
-    const expectedPaise = Math.round(existingOrder.total * 100);
-    if (Math.abs(input.paidAmountPaise - expectedPaise) > 100) {
+  if (typeof input.paidAmountInr === "number") {
+    if (
+      !Number.isFinite(input.paidAmountInr) ||
+      Math.abs(input.paidAmountInr - existingOrder.total) > 0.01
+    ) {
       return { ok: false, statusCode: 400, message: "Paid amount mismatch." };
     }
   }
 
-  // If webhook replay hits an already-paid order with a unique eventId, record/reject duplicates cleanly
+  // If already completed, record webhook event idempotently without re-processing stock/coupons/email
   if (existingOrder.payment?.status === "COMPLETED") {
     if (input.eventId) {
       try {
         await prisma.webhookEvent.create({
           data: {
             eventId: input.eventId,
-            source: "razorpay",
-            eventType: `razorpay.${input.source}`,
+            source: "payu",
+            eventType: `payu.${input.source}`,
             payload: input.rawPayload ?? null,
             processed: true,
           },
@@ -105,7 +115,7 @@ export async function finalizeRazorpayOrderPayment(
     };
   }
 
-  const eventKey = input.eventId || `rzp_${input.source}_${input.razorpayPaymentId}`;
+  const eventKey = input.eventId || `payu_${input.source}_${input.txnid}`;
 
   try {
     await prisma.$transaction(
@@ -114,8 +124,8 @@ export async function finalizeRazorpayOrderPayment(
           await tx.webhookEvent.create({
             data: {
               eventId: eventKey,
-              source: "razorpay",
-              eventType: `razorpay.${input.source}`,
+              source: "payu",
+              eventType: `payu.${input.source}`,
               payload: input.rawPayload ?? null,
               processed: true,
             },
@@ -130,9 +140,9 @@ export async function finalizeRazorpayOrderPayment(
         });
 
         const rawRecord = JSON.stringify({
-          razorpayOrderId: input.razorpayOrderId,
-          razorpayPaymentId: input.razorpayPaymentId,
-          ...(input.razorpaySignature ? { razorpaySignature: input.razorpaySignature } : {}),
+          txnid: input.txnid,
+          mihpayid: input.mihpayid || null,
+          mode: input.mode || null,
           source: input.source,
         });
 
@@ -140,11 +150,11 @@ export async function finalizeRazorpayOrderPayment(
           await tx.payment.update({
             where: { id: existingOrder.payment.id },
             data: {
-              paymentProvider: "razorpay",
+              paymentProvider: "payu",
               status: "COMPLETED",
-              transactionId: input.razorpayPaymentId,
-              paymentMethod: input.method
-                ? normalizePaymentMethodLabel(input.method)
+              transactionId: input.mihpayid || input.txnid,
+              paymentMethod: input.mode
+                ? normalizePayuMethodLabel(input.mode)
                 : existingOrder.payment.paymentMethod,
               rawResponse: rawRecord,
             },
@@ -153,12 +163,12 @@ export async function finalizeRazorpayOrderPayment(
           await tx.payment.create({
             data: {
               orderId: existingOrder.id,
-              paymentProvider: "razorpay",
-              transactionId: input.razorpayPaymentId,
+              paymentProvider: "payu",
+              transactionId: input.mihpayid || input.txnid,
               status: "COMPLETED",
               amount: existingOrder.total,
               currency: "INR",
-              paymentMethod: normalizePaymentMethodLabel(input.method),
+              paymentMethod: normalizePayuMethodLabel(input.mode),
               rawResponse: rawRecord,
             },
           });
@@ -192,7 +202,7 @@ export async function finalizeRazorpayOrderPayment(
                   quantity: -item.quantity,
                   previousStock: variant?.stock ?? item.quantity,
                   newStock: (variant?.stock ?? item.quantity) - item.quantity,
-                  reason: `Razorpay Payment #${existingOrder.orderNumber}`,
+                  reason: `PayU Payment #${existingOrder.orderNumber}`,
                   userId: existingOrder.userId,
                 },
               });
@@ -224,7 +234,7 @@ export async function finalizeRazorpayOrderPayment(
                       quantity: -item.quantity,
                       previousStock: blank.available,
                       newStock: blank.available - item.quantity,
-                      reason: `Custom Razorpay Order #${existingOrder.orderNumber}`,
+                      reason: `Custom PayU Order #${existingOrder.orderNumber}`,
                       userId: existingOrder.userId,
                     },
                   });
@@ -270,7 +280,7 @@ export async function finalizeRazorpayOrderPayment(
             data: {
               userId: existingOrder.userId,
               title: `Order #${existingOrder.orderNumber} Confirmed`,
-              message: "Payment received via Razorpay. Your order is queued for preparation.",
+              message: "Payment received via PayU. Your order is queued for preparation.",
               type: "ORDER",
               link: `/track-order?order=${encodeURIComponent(existingOrder.orderNumber)}`,
             },
@@ -281,8 +291,10 @@ export async function finalizeRazorpayOrderPayment(
           data: {
             orderId: existingOrder.id,
             status: "PROCESSING",
-            note: `Razorpay payment confirmed (${input.razorpayPaymentId}) via ${input.source}.`,
-            actor: input.source === "webhook" ? "razorpay-webhook" : "razorpay-verify",
+            note: `PayU payment confirmed (txnid: ${input.txnid}${
+              input.mihpayid ? `, mihpayid: ${input.mihpayid}` : ""
+            }) via ${input.source}.`,
+            actor: input.source === "webhook" ? "payu-webhook" : "payu-success",
             actorType: "SYSTEM",
           },
         });
@@ -305,7 +317,7 @@ export async function finalizeRazorpayOrderPayment(
         message: "One or more items went out of stock before payment completed.",
       };
     }
-    console.error(`[razorpay-${input.source}] Order fulfillment error:`, txErr);
+    console.error(`[payu-${input.source}] Order fulfillment error:`, txErr);
     return {
       ok: false,
       statusCode: 500,
@@ -321,9 +333,9 @@ export async function finalizeRazorpayOrderPayment(
     entityId: existingOrder.id,
     afterState: {
       orderNumber: existingOrder.orderNumber,
-      provider: "razorpay",
-      razorpayOrderId: input.razorpayOrderId,
-      razorpayPaymentId: input.razorpayPaymentId,
+      provider: "payu",
+      txnid: input.txnid,
+      mihpayid: input.mihpayid || null,
       source: input.source,
       total: existingOrder.total,
     },
@@ -351,10 +363,10 @@ export async function finalizeRazorpayOrderPayment(
   };
 }
 
-export async function recordRazorpayPaymentAttemptFailure(params: {
+export async function recordPayuPaymentAttemptFailure(params: {
   orderNumber?: string;
   orderId?: string;
-  razorpayOrderId?: string;
+  txnid?: string;
   reason: string;
   status: "FAILED" | "CANCELLED";
   rawPayload?: string;
@@ -362,10 +374,10 @@ export async function recordRazorpayPaymentAttemptFailure(params: {
   const existingOrder = await prisma.order.findFirst({
     where: params.orderId
       ? { id: params.orderId }
-      : params.orderNumber
-        ? { orderNumber: params.orderNumber }
-        : params.razorpayOrderId
-          ? { payment: { is: { transactionId: params.razorpayOrderId } } }
+      : params.txnid
+        ? { payment: { is: { transactionId: params.txnid } } }
+        : params.orderNumber
+          ? { orderNumber: params.orderNumber }
           : { id: "__nonexistent__" },
     include: { payment: true },
   });
@@ -392,9 +404,9 @@ export async function recordRazorpayPaymentAttemptFailure(params: {
         status: existingOrder.status,
         note:
           params.status === "CANCELLED"
-            ? `Customer cancelled Razorpay checkout (${params.reason}).`
-            : `Razorpay payment failed (${params.reason}).`,
-        actor: "razorpay",
+            ? `Customer cancelled PayU checkout (${params.reason}).`
+            : `PayU payment failed (${params.reason}).`,
+        actor: "payu",
         actorType: "SYSTEM",
       },
     }),

@@ -37,6 +37,10 @@ export default function FAQPage() {
       a: "Absolutely! Click our floating WhatsApp widget or the contact links on any custom design to instantly chat with our team regarding custom requirements or order queries.",
     },
     {
+      q: "What payment methods are accepted?",
+      a: "We accept 100% online prepaid payments via PayU Hosted Checkout, supporting UPI (GPay, PhonePe, Paytm, QR), Credit & Debit Cards (Visa, Mastercard, RuPay), and Net Banking. Cash on Delivery (COD) is not available.",
+    },
+    {
       q: "What is your return and cancellation policy?",
       a: "Because all District19 items are produced to order, orders cannot be cancelled once in production and returns or size exchanges are not accepted. If your order arrives damaged, defective or with a printing error, contact us on WhatsApp +91 94453 77955 or district19official@gmail.com with photos and your order ID, and we will review it.",
     },

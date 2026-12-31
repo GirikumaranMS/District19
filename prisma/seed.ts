@@ -663,7 +663,7 @@ async function main() {
         },
         payment: {
           create: {
-            paymentProvider: "stripe",
+            paymentProvider: "payu",
             transactionId: "TXN_D19_TEST_981042",
             status: "COMPLETED",
             amount: p1.price,

@@ -10,6 +10,7 @@ import { formatPlacementDisplayLabel } from "@/lib/customizer/config";
 import { Button } from "@/components/ui/Button";
 import siteConfig, { getWhatsAppLink } from "@/config/site";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { OrderConfirmationCartSync } from "@/components/cart/OrderConfirmationCartSync";
 
 type OrderWithDetails = Prisma.OrderGetPayload<{
   include: {
@@ -21,9 +22,10 @@ type OrderWithDetails = Prisma.OrderGetPayload<{
 
 interface Props {
   params: { id: string };
+  searchParams?: { paid?: string };
 }
 
-export default async function OrderConfirmationPage({ params }: Props) {
+export default async function OrderConfirmationPage({ params, searchParams }: Props) {
   const { id } = params;
 
   let order: OrderWithDetails | null = null;
@@ -77,6 +79,9 @@ export default async function OrderConfirmationPage({ params }: Props) {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10 animate-fade-in">
+      <OrderConfirmationCartSync
+        shouldClear={Boolean(searchParams?.paid === "1" && order.payment?.status === "COMPLETED")}
+      />
       {/* Header Badge & Hero */}
       <div className="text-center space-y-4 bg-[#0E0E0E] border border-[#222222] p-8 sm:p-12">
         <div className="w-16 h-16 rounded-full bg-emerald-950 border border-emerald-500 text-emerald-400 flex items-center justify-center mx-auto">

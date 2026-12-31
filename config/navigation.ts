@@ -127,11 +127,12 @@ export const FOOTER_COLUMNS: {
     { label: "Track Order", href: "/track-order" },
     { label: "Size Guide & Chart", href: "/size-guide" },
     { label: "Shipping Policy", href: "/shipping-policy" },
-    { label: "Returns & Refunds", href: "/returns-refunds" },
+    { label: "Refund & Cancellation Policy", href: "/returns-refunds" },
     { label: "FAQs", href: "/faq" },
   ],
   knowUs: [
     { label: "About Us", href: "/about" },
+    { label: "Customer Feedback", href: "/#feedback" },
     { label: "Terms & Conditions", href: "/terms" },
     { label: "Privacy Policy", href: "/privacy-policy" },
     { label: "Contact Us", href: "/contact" },

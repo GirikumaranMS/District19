@@ -44,6 +44,7 @@ model User {
   auditLogs           AuditLog[]
   sessions            Session[]
   stockMovements      StockMovement[]
+  customerFeedbacks   CustomerFeedback[]
 
   @@index([clerkId])
   @@index([supabaseUserId])
@@ -760,4 +761,18 @@ model OtpChallenge {
   createdAt  DateTime  @default(now())
 
   @@index([phoneHash, purpose])
+}
+
+model CustomerFeedback {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name      String
+  rating    Int
+  comment   String?
+  status    String   @default("PENDING") // PENDING, APPROVED, HIDDEN
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
 }

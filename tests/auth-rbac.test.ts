@@ -704,7 +704,7 @@ describe("Phase 2: Payment Webhook Signature, Idempotency & Audit Trail", () => 
         carrier: "Bluedart",
         payment: {
           create: {
-            paymentProvider: "RAZORPAY",
+            paymentProvider: "PAYU",
             status: "PENDING",
             amount: 999,
             currency: "INR",
@@ -715,24 +715,30 @@ describe("Phase 2: Payment Webhook Signature, Idempotency & Audit Trail", () => 
     });
   });
 
-  it("rejects unsigned Razorpay webhook requests cleanly with 400", async () => {
+  it("rejects unsigned PayU webhook requests cleanly with 400", async () => {
+    process.env.PAYU_MERCHANT_KEY = "test_key";
+    process.env.PAYU_SALT = "test_salt";
     const req = new Request("http://localhost:3000/api/payments/webhook", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ event: "order.paid" }),
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ txnid: "D19TEST", status: "success" }).toString(),
     });
     const res = await webhookPost(req);
     expect(res.status).toBe(400);
   });
 
-  it("rejects forged Razorpay webhook signature cleanly with 400", async () => {
+  it("rejects forged PayU webhook signature cleanly with 400", async () => {
+    process.env.PAYU_MERCHANT_KEY = "test_key";
+    process.env.PAYU_SALT = "test_salt";
     const req = new Request("http://localhost:3000/api/payments/webhook", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-razorpay-signature": "forged_signature",
-      },
-      body: JSON.stringify({ id: "evt_test_12345" }),
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        key: "test_key",
+        txnid: "D19TEST",
+        status: "success",
+        hash: "0".repeat(128),
+      }).toString(),
     });
     const res = await webhookPost(req);
     expect(res.status).toBe(400);
@@ -887,12 +893,14 @@ describe("Phase 3 Hardening: Staff vs Manager Order RBAC, Concurrency & Upload S
     expect(data.order.status).toBe("CANCELLED");
   });
 
-  it("verifies unsigned Razorpay webhook requests return 400 consistently under concurrency", async () => {
+  it("verifies unsigned PayU webhook requests return 400 consistently under concurrency", async () => {
+    process.env.PAYU_MERCHANT_KEY = "test_key";
+    process.env.PAYU_SALT = "test_salt";
     const makeWebhookReq = () =>
       new Request("http://localhost:3000/api/payments/webhook", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ event: "payment.captured" }),
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ txnid: "D19TESTCONCURRENT", status: "success" }).toString(),
       });
 
     const [resA, resB] = await Promise.all([
