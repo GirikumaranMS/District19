@@ -10,7 +10,7 @@ import { createAuthenticatedSession } from "@/lib/auth/session-server";
 import { sendTransactionalEmail } from "@/lib/email/mailer";
 import { getWelcomeEmailHtml } from "@/lib/email/templates";
 
-export type OAuthProvider = "google" | "facebook";
+export type OAuthProvider = "google";
 
 const rawSecret = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET;
 if (process.env.NODE_ENV === "production" && (!rawSecret || rawSecret.length < 32)) {
@@ -32,10 +32,6 @@ export interface OAuthStatePayload {
 
 export function generateOAuthNonce(): string {
   return crypto.randomBytes(16).toString("hex");
-}
-
-export function computeFacebookAppSecretProof(accessToken: string, appSecret: string): string {
-  return crypto.createHmac("sha256", appSecret).update(accessToken).digest("hex");
 }
 
 /**
@@ -117,7 +113,7 @@ import { getSupabaseServerConfig } from "@/lib/auth/supabase";
 
 export async function startSupabaseServerOAuth(
   req: Request,
-  provider: "google" | "facebook",
+  provider: "google",
   baseUrl: string,
   returnUrl: string
 ): Promise<NextResponse | null> {

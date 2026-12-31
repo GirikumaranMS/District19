@@ -83,7 +83,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           message:
-            "This account was created via Google or Facebook. Please sign in with your social provider or reset your password.",
+            "This account was created via Google. Please sign in with Google or reset your password.",
         },
         { status: 401 }
       );

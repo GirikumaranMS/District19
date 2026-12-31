@@ -82,7 +82,7 @@ interface AuthContextType {
   refreshUser: () => Promise<void>;
   refreshPolicy: () => Promise<void>;
   startOAuthLogin: (
-    provider: "google" | "facebook",
+    provider: "google",
     returnUrl?: string
   ) => Promise<{ success: boolean; message?: string }>;
   register: (
@@ -330,7 +330,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const startOAuthLogin = async (
-    provider: "google" | "facebook",
+    provider: "google",
     returnUrl?: string
   ): Promise<{ success: boolean; message?: string }> => {
     if (typeof window === "undefined") {
@@ -367,8 +367,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { success: true };
       }
       console.error(`Supabase ${provider} OAuth error:`, error.message);
-      const label = provider === "google" ? "Google" : "Facebook";
-      const message = `Could not launch ${label} sign-in: ${error.message}`;
+      const message = `Could not launch Google sign-in: ${error.message}`;
       setToastMessage(message);
       return { success: false, message };
     }

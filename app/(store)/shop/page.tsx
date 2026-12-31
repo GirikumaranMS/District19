@@ -105,7 +105,7 @@ export default async function ShopPage({ searchParams = {} }: ShopPageProps) {
   try {
     const raw = await prisma.product.findMany({
       where: { AND: andConditions },
-      take: 48,
+      take: 160,
       orderBy,
       include: {
         category: { select: { name: true, slug: true } },

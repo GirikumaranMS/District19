@@ -19,7 +19,7 @@ import {
 
 interface LinkedAccount {
   id: string;
-  provider: "google" | "facebook";
+  provider: "google";
   email: string | null;
   createdAt: string;
 }
@@ -59,7 +59,7 @@ export default function AccountProfilePage() {
   const [emailVerified, setEmailVerified] = useState(Boolean(user?.emailVerified));
   const [hasPassword, setHasPassword] = useState(true);
   const [linkedAccounts, setLinkedAccounts] = useState<LinkedAccount[]>([]);
-  const [providersConfigured, setProvidersConfigured] = useState({ google: false, facebook: false });
+  const [providersConfigured, setProvidersConfigured] = useState({ google: false });
   const [sessions, setSessions] = useState<ActiveSessionInfo[]>([]);
   const [securityNotice, setSecurityNotice] = useState("");
   const [securityError, setSecurityError] = useState("");
@@ -127,7 +127,7 @@ export default function AccountProfilePage() {
     }
   };
 
-  const handleUnlinkAccount = async (provider: "google" | "facebook") => {
+  const handleUnlinkAccount = async (provider: "google") => {
     setSecurityError("");
     setSecurityNotice("");
     try {
@@ -426,7 +426,7 @@ export default function AccountProfilePage() {
             </h2>
           </div>
           <p className="text-xs text-neutral-400 font-mono mt-1">
-            Verify your email, manage linked Google/Facebook SSO accounts, and sign out active devices.
+            Verify your email, manage linked Google SSO accounts, and sign out active devices.
           </p>
         </div>
 
@@ -479,8 +479,8 @@ export default function AccountProfilePage() {
           <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-300">
             Social Sign-In Providers
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {(["google", "facebook"] as const).map((provider) => {
+          <div className="grid grid-cols-1 gap-3">
+            {(["google"] as const).map((provider) => {
               const linked = linkedAccounts.find((a) => a.provider === provider);
               const configured = providersConfigured[provider];
               const canUnlink =

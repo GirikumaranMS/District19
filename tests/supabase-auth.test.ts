@@ -227,7 +227,7 @@ describe("Supabase Auth & Google OAuth Callback Flow", () => {
           email: unverifiedEmail,
           email_confirmed_at: null,
           user_metadata: { name: "Attacker" },
-          app_metadata: { provider: "facebook" },
+          app_metadata: { provider: "google" },
         },
       },
     });

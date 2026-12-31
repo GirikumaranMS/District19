@@ -23,7 +23,8 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "admin:promote": "tsx --env-file=.env scripts/promote-admin.ts",
     "seed:test-tees": "tsx --env-file=.env scripts/seed-test-tees.ts",
-    "cleanup:test-tees": "tsx --env-file=.env scripts/cleanup-test-tees.ts"
+    "cleanup:test-tees": "tsx --env-file=.env scripts/cleanup-test-tees.ts",
+    "seed:catalog-100": "tsx --env-file=.env scripts/seed-catalog-100.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",

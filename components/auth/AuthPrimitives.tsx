@@ -239,29 +239,24 @@ export function AuthSubmitButton({
 }
 
 export interface SocialButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  provider: "google" | "facebook";
+  provider: "google";
   isLoading?: boolean;
 }
 
 export function SocialButton({
-  provider,
+  provider: _provider,
   isLoading,
   disabled,
   className,
   type = "button",
   ...props
 }: SocialButtonProps) {
-  const isGoogle = provider === "google";
-
   return (
     <button
       type={type}
       disabled={disabled || isLoading}
       className={cn(
-        "w-full h-11 px-4 rounded-[4px] font-sans text-sm font-semibold inline-flex items-center justify-center gap-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F0F0F] disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.99]",
-        isGoogle
-          ? "bg-white text-[#1F1F1F] border border-[#DADCE0] hover:bg-[#F7F8F8]"
-          : "bg-[#1877F2] text-white border border-[#1877F2] hover:bg-[#166FE5]",
+        "w-full h-11 px-4 rounded-[4px] font-sans text-sm font-semibold inline-flex items-center justify-center gap-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F0F0F] disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.99] bg-white text-[#1F1F1F] border border-[#DADCE0] hover:bg-[#F7F8F8]",
         className
       )}
       {...props}
@@ -281,7 +276,7 @@ export function SocialButton({
             d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
           />
         </svg>
-      ) : isGoogle ? (
+      ) : (
         <svg className="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
           <path
             fill="#4285F4"
@@ -300,20 +295,8 @@ export function SocialButton({
             d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
           />
         </svg>
-      ) : (
-        <svg className="w-[18px] h-[18px] shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
-        </svg>
       )}
-      <span>
-        {isLoading
-          ? isGoogle
-            ? "Connecting to Google..."
-            : "Connecting to Facebook..."
-          : isGoogle
-            ? "Continue with Google"
-            : "Continue with Facebook"}
-      </span>
+      <span>{isLoading ? "Connecting to Google..." : "Continue with Google"}</span>
     </button>
   );
 }

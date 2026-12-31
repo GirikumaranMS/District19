@@ -21,7 +21,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   email_required: "Please enter an email address to finish creating your account.",
   invalid_profile: "We couldn't read your social profile details. Please try again.",
   provider_not_configured:
-    "Google/Facebook login is missing Supabase Auth keys in this environment. Sign in with email and password, or set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY and redeploy.",
+    "Google login is missing Supabase Auth keys in this environment. Sign in with email and password, or set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY and redeploy.",
   callback_failed:
     "We couldn't complete Google sign-in right now. Please try again, or create/sign in with email and password below.",
   admin_must_use_password:
@@ -84,7 +84,7 @@ export function CustomerAuthForm({
   const [accountNotFoundPrompt, setAccountNotFoundPrompt] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [socialLoading, setSocialLoading] = useState<"google" | "facebook" | null>(null);
+  const [socialLoading, setSocialLoading] = useState(false);
 
   useEffect(() => {
     setTab(initialTab);
@@ -201,7 +201,7 @@ export function CustomerAuthForm({
     }
   };
 
-  const handleCompleteFacebookEmail = async (e: React.FormEvent) => {
+  const handleCompleteOAuthEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setFieldErrors({ email: "Enter a valid email address to verify and finish signup." });
@@ -224,7 +224,7 @@ export function CustomerAuthForm({
         await refreshUser();
         onAuthenticated?.(data.user);
       } else {
-        setError(data.message || "Could not complete Facebook sign-in.");
+        setError(data.message || "Could not complete social sign-in.");
       }
     } catch {
       setError("Network error while completing sign-in. Please retry.");
@@ -233,21 +233,21 @@ export function CustomerAuthForm({
     }
   };
 
-  const handleSocialClick = async (provider: "google" | "facebook") => {
-    setSocialLoading(provider);
+  const handleSocialClick = async () => {
+    setSocialLoading(true);
     setError("");
-    const res = await startOAuthLogin(provider, returnUrl);
+    const res = await startOAuthLogin("google", returnUrl);
     if (!res.success) {
-      setSocialLoading(null);
-      setError(res.message || `Could not launch ${provider} sign-in.`);
+      setSocialLoading(false);
+      setError(res.message || "Could not launch Google sign-in.");
     }
   };
 
   if (needsEmailCompletion) {
     return (
-      <form onSubmit={handleCompleteFacebookEmail} noValidate className="space-y-4">
+      <form onSubmit={handleCompleteOAuthEmail} noValidate className="space-y-4">
         <div className="p-3 rounded-[4px] bg-amber-400/10 border border-amber-400/35 text-xs text-amber-200 leading-relaxed">
-          Facebook did not share an email address for your profile. Enter your email to finish creating your District19 account.
+          Enter your email address to finish creating your District19 account.
         </div>
 
         <AuthField
@@ -500,7 +500,7 @@ export function CustomerAuthForm({
         </form>
       )}
 
-      {/* Divider + Google & Facebook Social Login Buttons */}
+      {/* Divider + Google Social Login Button */}
       <div className="relative flex items-center py-1">
         <div className="flex-grow border-t border-white/10" />
         <span className="px-3 text-[11px] font-mono uppercase tracking-wider text-[#A3A3A3]">
@@ -509,18 +509,12 @@ export function CustomerAuthForm({
         <div className="flex-grow border-t border-white/10" />
       </div>
 
-      <div className="space-y-2.5">
+      <div>
         <SocialButton
           provider="google"
-          isLoading={socialLoading === "google"}
-          disabled={submitting || (Boolean(socialLoading) && socialLoading !== "google")}
-          onClick={() => handleSocialClick("google")}
-        />
-        <SocialButton
-          provider="facebook"
-          isLoading={socialLoading === "facebook"}
-          disabled={submitting || (Boolean(socialLoading) && socialLoading !== "facebook")}
-          onClick={() => handleSocialClick("facebook")}
+          isLoading={socialLoading}
+          disabled={submitting}
+          onClick={handleSocialClick}
         />
       </div>
     </div>

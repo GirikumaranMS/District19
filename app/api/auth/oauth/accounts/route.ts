@@ -35,7 +35,6 @@ export async function GET(req: Request) {
     accounts: user.oauthAccounts,
     providersConfigured: {
       google: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
-      facebook: Boolean(process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET),
     },
   });
 }
@@ -49,7 +48,7 @@ export async function DELETE(req: Request) {
 
   const url = new URL(req.url);
   const provider = (url.searchParams.get("provider") || "").trim().toLowerCase();
-  if (provider !== "google" && provider !== "facebook") {
+  if (provider !== "google") {
     return NextResponse.json({ message: "Invalid OAuth provider." }, { status: 400 });
   }
 

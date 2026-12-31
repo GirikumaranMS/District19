@@ -7,7 +7,6 @@ import { middleware } from "@/middleware";
 import { signToken } from "@/lib/auth/jwt";
 import { verifyTotpCode } from "@/lib/auth/totp";
 import {
-  computeFacebookAppSecretProof,
   resolveOrCreateOAuthUser,
   verifyGoogleIdTokenClaims,
 } from "@/lib/auth/oauth";
@@ -179,7 +178,7 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
     expect(res.isValid).toBe(false);
   });
 
-  it("Google OIDC nonce/claims & Facebook appsecret_proof helpers validate accurately", () => {
+  it("Google OIDC nonce/claims helper validates accurately", () => {
     const header = Buffer.from(JSON.stringify({ alg: "RS256" })).toString("base64url");
     const payload = Buffer.from(
       JSON.stringify({
@@ -192,9 +191,6 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
     const fakeIdToken = `${header}.${payload}.sig`;
     expect(verifyGoogleIdTokenClaims(fakeIdToken, "abc123", "test-client-id")).toBe(true);
     expect(verifyGoogleIdTokenClaims(fakeIdToken, "wrong-nonce", "test-client-id")).toBe(false);
-
-    const proof = computeFacebookAppSecretProof("fb_tok", "fb_sec");
-    expect(proof).toHaveLength(64);
   });
 
   it("OAuth with unverified email does not auto-claim guest orders until email verification completes", async () => {
@@ -213,8 +209,8 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
     });
 
     const oauthRes = await resolveOrCreateOAuthUser({
-      provider: "facebook",
-      providerAccountId: `fb_${Date.now()}`,
+      provider: "google",
+      providerAccountId: `goog_${Date.now()}`,
       email: unverifiedEmail,
       emailVerified: false,
       name: "Unverified User",

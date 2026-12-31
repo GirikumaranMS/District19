@@ -21,8 +21,8 @@ export async function GET(req: Request) {
       return NextResponse.json({ message: "Unsupported product size." }, { status: 400 });
     }
     const color = searchParams.get("color");
-    const parsedLimit = searchParams.get("limit") ? parseInt(searchParams.get("limit")!, 10) : 24;
-    const limit = Number.isFinite(parsedLimit) ? Math.min(100, Math.max(1, parsedLimit)) : 24;
+    const parsedLimit = searchParams.get("limit") ? parseInt(searchParams.get("limit")!, 10) : 160;
+    const limit = Number.isFinite(parsedLimit) ? Math.min(250, Math.max(1, parsedLimit)) : 160;
     const isFeatured = searchParams.get("isFeatured") === "true" ? true : undefined;
     const isNew = searchParams.get("isNew") === "true" ? true : undefined;
     const isBestSeller = searchParams.get("isBestSeller") === "true" ? true : undefined;

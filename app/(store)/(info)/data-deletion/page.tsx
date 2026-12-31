@@ -29,7 +29,7 @@ export default function DataDeletionPage() {
             1. What Gets Deleted
           </h2>
           <p>
-            Upon verifying your request, District19 deletes or anonymizes your user profile, linked Google or Facebook OAuth identifiers, saved shipping addresses, wishlist items, saved Custom Studio drafts, and active login sessions. Order invoices required by statutory tax law are retained strictly as anonymized accounting records.
+            Upon verifying your request, District19 deletes or anonymizes your user profile, linked Google OAuth identifiers, saved shipping addresses, wishlist items, saved Custom Studio drafts, and active login sessions. Order invoices required by statutory tax law are retained strictly as anonymized accounting records.
           </p>
         </section>
 
@@ -58,7 +58,7 @@ export default function DataDeletionPage() {
               with your registered email or order number so we can verify ownership.
             </li>
             <li>
-              If you signed in via Facebook, you can also revoke District19 app access from your Facebook Settings &rarr; Apps and Websites panel, then email us to clear stored profile data.
+              You can also revoke District19 sign-in permissions anytime from your Google Account Security settings, then email us to clear stored profile data.
             </li>
           </ol>
         </section>
