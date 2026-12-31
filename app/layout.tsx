@@ -6,8 +6,17 @@ import { CartProvider } from "@/lib/store/cart-context";
 import { WishlistProvider } from "@/lib/store/wishlist-context";
 import { InstagramDmProvider } from "@/components/ui/InstagramDmProvider";
 
+function resolveMetadataBase(): URL {
+  const raw = siteConfig.url?.trim() || "https://district19.in";
+  try {
+    return new URL(raw.startsWith("http://") || raw.startsWith("https://") ? raw : `https://${raw}`);
+  } catch {
+    return new URL("https://district19.in");
+  }
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
+  metadataBase: resolveMetadataBase(),
   title: {
     default: siteConfig.name,
     template: `%s | ${siteConfig.name}`,

@@ -194,7 +194,11 @@ async function runCoreMiddleware(request: NextRequest) {
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const isAdminLogin =
     pathname === "/admin/login" || pathname.startsWith("/admin/login/");
-  const isAccountRoute = pathname === "/account" || pathname.startsWith("/account/");
+  const isAccountRoute =
+    pathname === "/account" ||
+    pathname.startsWith("/account/") ||
+    pathname === "/wishlist" ||
+    pathname.startsWith("/wishlist/");
 
   if (isAccountRoute && !supabaseUserPresent) {
     const token = request.cookies.get("d19_token")?.value;

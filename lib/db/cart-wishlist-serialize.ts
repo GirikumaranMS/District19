@@ -275,17 +275,20 @@ export async function getOrCreateUserWishlist(userId: string) {
 }
 
 export function serializeWishlist(wishlist: Awaited<ReturnType<typeof getOrCreateUserWishlist>>) {
-  return wishlist.items
-    .filter((i) => i.product && i.product.isPublished)
+  const rawItems = Array.isArray(wishlist?.items) ? wishlist.items : [];
+  return rawItems
+    .filter((i) => Boolean(i?.product && i.product.isPublished))
     .map((i) => ({
       productId: i.product.id,
-      name: i.product.name,
-      slug: i.product.slug,
-      price: i.product.price,
-      compareAtPrice: i.product.compareAtPrice ?? undefined,
-      imageUrl: i.product.images[0]?.url || "/images/logo.png",
-      category: i.product.category?.name,
-      isNew: i.product.isNew,
-      isBestSeller: i.product.isBestSeller,
+      name: String(i.product.name || "District19 Piece"),
+      slug: String(i.product.slug || ""),
+      price: Number(i.product.price || 0),
+      ...(typeof i.product.compareAtPrice === "number"
+        ? { compareAtPrice: i.product.compareAtPrice }
+        : {}),
+      imageUrl: i.product.images?.[0]?.url || "/images/logo.png",
+      ...(i.product.category?.name ? { category: i.product.category.name } : {}),
+      isNew: Boolean(i.product.isNew),
+      isBestSeller: Boolean(i.product.isBestSeller),
     }));
 }

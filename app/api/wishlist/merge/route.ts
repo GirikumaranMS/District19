@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { validateCsrf } from "@/lib/security/csrf";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
+import { syncSupabaseUserToPrisma } from "@/lib/auth/supabase";
 import { serializeWishlist } from "@/lib/db/cart-wishlist-serialize";
 
 export async function POST(req: Request) {
@@ -9,7 +10,8 @@ export async function POST(req: Request) {
     const csrf = validateCsrf(req);
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-    const user = await getActiveSessionUser(req);
+    const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
+    const user = supabaseUser ?? (await getActiveSessionUser(req).catch(() => null));
     if (!user) {
       return NextResponse.json({ message: "Authentication required" }, { status: 401 });
     }

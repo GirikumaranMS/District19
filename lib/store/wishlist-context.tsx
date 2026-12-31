@@ -21,6 +21,8 @@ export interface WishlistItem {
 
 interface WishlistContextType {
   items: WishlistItem[];
+  isInitialized: boolean;
+  hasSyncedServer: boolean;
   toggleWishlist: (item: WishlistItem) => Promise<boolean>;
   removeFromWishlist: (productId: string) => Promise<void>;
   isInWishlist: (productId: string) => boolean;
@@ -44,6 +46,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const { user, isLoading: authLoading, requireAuth, consumeIntentFor, showToast } = useAuth();
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [hasSyncedServer, setHasSyncedServer] = useState(false);
   const [mergeFailed, setMergeFailed] = useState(false);
   const prevUserIdRef = useRef<string | null>(null);
 
@@ -102,6 +105,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
           setItems(data.items || []);
         }
       }
+      setHasSyncedServer(true);
 
       // Resume pending post-login wishlist action automatically
       const pending = consumeIntentFor("wishlist");
@@ -133,6 +137,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
       performServerSyncAndMerge();
     } else if (!currentId && prevUserIdRef.current !== null) {
       prevUserIdRef.current = null;
+      setHasSyncedServer(false);
       setMergeFailed(false);
       setItems(readLocalWishlist());
     }
@@ -164,6 +169,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
           if (res.ok) {
             const data = await res.json();
             setItems(data.items || []);
+            setHasSyncedServer(true);
             return true;
           }
         } catch {
@@ -211,6 +217,8 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     <WishlistContext.Provider
       value={{
         items,
+        isInitialized,
+        hasSyncedServer,
         toggleWishlist,
         removeFromWishlist,
         isInWishlist,
