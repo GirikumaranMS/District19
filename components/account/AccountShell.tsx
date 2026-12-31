@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Package,
@@ -16,8 +16,9 @@ import { useAuth } from "@/lib/store/auth-context";
 import { getTimeGreeting } from "@/lib/utils";
 
 export function AccountShell({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const pathname = usePathname();
-  const { user, isLoading, logout, openAuthModal } = useAuth();
+  const { user, isLoading, logout } = useAuth();
 
   const [greetingInfo, setGreetingInfo] = useState({
     greeting: "WELCOME BACK",
@@ -27,9 +28,9 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && !user) {
-      openAuthModal("account", { returnUrl: pathname || "/account" });
+      router.replace(`/login?redirect=${encodeURIComponent(pathname || "/account")}`);
     }
-  }, [user, isLoading, pathname, openAuthModal]);
+  }, [user, isLoading, pathname, router]);
 
   useEffect(() => {
     if (user?.name) {

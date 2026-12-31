@@ -8,7 +8,10 @@ export async function GET(req: Request) {
   try {
     const auth = await requireAuth(req, "CUSTOMER");
     if (auth.errorResponse) {
-      return NextResponse.json({ user: null }, { status: 200 });
+      return NextResponse.json(
+        { user: null, message: "Authentication required", code: "UNAUTHORIZED" },
+        { status: 401 }
+      );
     }
 
     const userRow = await prisma.user.findUnique({
@@ -27,24 +30,32 @@ export async function GET(req: Request) {
       },
     });
 
-    const user = userRow
-      ? {
-          id: userRow.id,
-          name: userRow.name,
-          email: userRow.email,
-          emailVerified: userRow.emailVerified,
-          role: userRow.role,
-          phone: userRow.phone,
-          avatar: userRow.avatar,
-          twoFactorEnabled: userRow.twoFactorEnabled,
-          hasPassword: Boolean(userRow.passwordHash),
-          lastLoginMethod: userRow.lastLoginMethod,
-        }
-      : null;
+    if (!userRow) {
+      return NextResponse.json(
+        { user: null, message: "Authentication required", code: "UNAUTHORIZED" },
+        { status: 401 }
+      );
+    }
+
+    const user = {
+      id: userRow.id,
+      name: userRow.name,
+      email: userRow.email,
+      emailVerified: userRow.emailVerified,
+      role: userRow.role,
+      phone: userRow.phone,
+      avatar: userRow.avatar,
+      twoFactorEnabled: userRow.twoFactorEnabled,
+      hasPassword: Boolean(userRow.passwordHash),
+      lastLoginMethod: userRow.lastLoginMethod,
+    };
 
     return NextResponse.json({ user });
   } catch (error) {
-    return NextResponse.json({ user: null }, { status: 200 });
+    return NextResponse.json(
+      { user: null, message: "Authentication required", code: "UNAUTHORIZED" },
+      { status: 401 }
+    );
   }
 }
 

@@ -111,7 +111,7 @@ export async function POST(req: Request) {
       },
       req,
       loginMethod: "password",
-      maxAgeSeconds: 24 * 60 * 60,
+      maxAgeSeconds: 7 * 24 * 60 * 60,
     });
 
     const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");

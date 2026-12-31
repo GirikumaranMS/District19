@@ -32,7 +32,12 @@ export function createSupabaseServerClient() {
     return null;
   }
 
-  const cookieStore = cookies();
+  let cookieStore: ReturnType<typeof cookies>;
+  try {
+    cookieStore = cookies();
+  } catch {
+    return null;
+  }
 
   return createServerClient(url, anonKey, {
     cookies: {

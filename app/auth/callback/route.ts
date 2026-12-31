@@ -111,6 +111,7 @@ export async function GET(req: Request) {
       return NextResponse.redirect(`${baseUrl}/login?oauth_error=account_disabled`);
     }
 
+    const sessionMaxAgeSeconds = isStaffRole(prismaUser.role) ? 8 * 60 * 60 : 7 * 24 * 60 * 60;
     const { token, maxAgeSeconds } = await createAuthenticatedSession({
       user: {
         id: prismaUser.id,
@@ -121,6 +122,7 @@ export async function GET(req: Request) {
       },
       req,
       loginMethod: prismaUser.lastLoginMethod || "google",
+      maxAgeSeconds: sessionMaxAgeSeconds,
     });
 
     await createAuditLog({

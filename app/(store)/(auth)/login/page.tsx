@@ -1,14 +1,16 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthCard } from "@/components/auth/AuthPrimitives";
 import { CustomerAuthForm } from "@/components/auth/CustomerAuthForm";
 import { sanitizeReturnUrl } from "@/lib/auth/safe-redirect";
+import { useAuth } from "@/lib/store/auth-context";
 
 function LoginView() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, isLoading } = useAuth();
   const redirectUrl = sanitizeReturnUrl(searchParams.get("redirect"), "/account");
   const isResetSuccess = searchParams.get("reset") === "success";
   const oauthError = searchParams.get("oauth_error");
@@ -17,6 +19,26 @@ function LoginView() {
   const [activeTab, setActiveTab] = useState<"login" | "register">("login");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    if (!isLoading && user) {
+      if (["SUPER_ADMIN", "MANAGER", "STAFF", "ADMIN"].includes(user.role)) {
+        router.replace("/admin");
+      } else {
+        router.replace(redirectUrl);
+      }
+    }
+  }, [isLoading, user, router, redirectUrl]);
+
+  if (isLoading || user) {
+    return (
+      <div className="w-full max-w-[440px] rounded-[6px] border border-white/10 bg-[#101010] p-8 text-center">
+        <div className="text-xs font-mono uppercase tracking-widest text-[#A3A3A3]">
+          {user ? "Restored session — redirecting..." : "Checking District19 session..."}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <AuthCard

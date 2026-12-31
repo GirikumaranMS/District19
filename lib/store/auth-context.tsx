@@ -147,9 +147,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const data = await res.json();
         setUser(data.user || null);
+      } else {
+        setUser(null);
       }
     } catch (err) {
       console.error("Failed to check auth state", err);
+      setUser(null);
     }
   }, []);
 
@@ -334,9 +337,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { success: false, message: "Browser environment required." };
     }
     const rawTarget = returnUrl || `${window.location.pathname}${window.location.search}`;
+    let cleanTarget = rawTarget;
+    try {
+      const parsed = new URL(rawTarget, window.location.origin);
+      ["error", "error_code", "error_description", "oauth_error"].forEach((k) =>
+        parsed.searchParams.delete(k)
+      );
+      cleanTarget = `${parsed.pathname}${parsed.search}`;
+    } catch {
+      cleanTarget = rawTarget;
+    }
     const safeTarget =
-      rawTarget.startsWith("/") && !rawTarget.startsWith("//") && !rawTarget.startsWith("/\\")
-        ? rawTarget
+      cleanTarget.startsWith("/") && !cleanTarget.startsWith("//") && !cleanTarget.startsWith("/\\")
+        ? cleanTarget
         : "/account";
 
     if (isSupabaseBrowserConfigured()) {

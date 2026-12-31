@@ -13,7 +13,7 @@ export type AuthResult =
   | { user?: never; errorResponse: NextResponse };
 
 const ADMIN_INACTIVITY_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8 hours inactivity timeout for staff/admin
-const CUSTOMER_INACTIVITY_TIMEOUT_MS = 24 * 60 * 60 * 1000; // 24 hours sliding session for customers
+const CUSTOMER_INACTIVITY_TIMEOUT_MS = 7 * 24 * 60 * 60 * 1000; // 7 days inactivity sliding session for customers
 
 /**
  * Server-side API Route Authorization Guard
@@ -169,9 +169,15 @@ export async function requireAuth(
         };
       }
       if (Date.now() - dbSession.lastActiveAt.getTime() > 60_000) {
+        const maxIdleMs = isStaffOrAbove(dbUser.role)
+          ? ADMIN_INACTIVITY_TIMEOUT_MS
+          : CUSTOMER_INACTIVITY_TIMEOUT_MS;
         await prisma.session.update({
           where: { id: dbSession.id },
-          data: { lastActiveAt: new Date() },
+          data: {
+            lastActiveAt: new Date(),
+            expiresAt: new Date(Date.now() + maxIdleMs),
+          },
         });
       }
     }

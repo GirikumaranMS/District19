@@ -12,7 +12,7 @@ import {
 import { getClientIp } from "@/lib/auth/rate-limiter";
 
 const ADMIN_INACTIVITY_MS = 8 * 60 * 60 * 1000;
-const CUSTOMER_INACTIVITY_MS = 24 * 60 * 60 * 1000;
+const CUSTOMER_INACTIVITY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days inactivity timeout for customers
 
 export async function getSessionPayload(req?: Request): Promise<TokenPayload | null> {
   let token: string | undefined;
@@ -39,7 +39,7 @@ export async function createAuthenticatedSession({
   user,
   req,
   loginMethod = "password",
-  maxAgeSeconds = 24 * 60 * 60,
+  maxAgeSeconds = 7 * 24 * 60 * 60,
 }: {
   user: {
     id: string;
@@ -167,8 +167,13 @@ export async function getActiveSessionUser(req?: Request) {
         return null;
       }
       if (Date.now() - session.lastActiveAt.getTime() > 60_000) {
+        const refreshedExpiry = new Date(Date.now() + maxIdleMs);
         await prisma.session.update({
           where: { id: session.id },
+          data: { lastActiveAt: new Date(), expiresAt: refreshedExpiry },
+        });
+        await prisma.user.update({
+          where: { id: user.id },
           data: { lastActiveAt: new Date() },
         });
       }
