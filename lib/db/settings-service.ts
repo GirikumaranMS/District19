@@ -86,9 +86,9 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
   supportPhone: "+91 94453 77955",
   currencySymbol: "₹",
   currencyCode: "INR",
-  freeShippingThreshold: 500,
+  freeShippingThreshold: 800,
   standardShippingFee: 200,
-  codAvailable: true,
+  codAvailable: false,
   codFee: 0,
   paymentGateway: "razorpay",
 

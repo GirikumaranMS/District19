@@ -715,24 +715,27 @@ describe("Phase 2: Payment Webhook Signature, Idempotency & Audit Trail", () => 
     });
   });
 
-  it("retires legacy Razorpay webhook endpoint cleanly with 410 until Stripe /api/webhooks/stripe is active", async () => {
+  it("rejects unsigned Razorpay webhook requests cleanly with 400", async () => {
     const req = new Request("http://localhost:3000/api/payments/webhook", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ event: "order.paid" }),
     });
     const res = await webhookPost(req);
-    expect(res.status).toBe(410);
+    expect(res.status).toBe(400);
   });
 
-  it("handles retired webhook check placeholder cleanly (410)", async () => {
+  it("rejects forged Razorpay webhook signature cleanly with 400", async () => {
     const req = new Request("http://localhost:3000/api/payments/webhook", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-razorpay-signature": "forged_signature",
+      },
       body: JSON.stringify({ id: "evt_test_12345" }),
     });
     const res = await webhookPost(req);
-    expect(res.status).toBe(410);
+    expect(res.status).toBe(400);
   });
 });
 
@@ -884,7 +887,7 @@ describe("Phase 3 Hardening: Staff vs Manager Order RBAC, Concurrency & Upload S
     expect(data.order.status).toBe("CANCELLED");
   });
 
-  it("verifies retired Razorpay race path returns 410 consistently under concurrency", async () => {
+  it("verifies unsigned Razorpay webhook requests return 400 consistently under concurrency", async () => {
     const makeWebhookReq = () =>
       new Request("http://localhost:3000/api/payments/webhook", {
         method: "POST",
@@ -897,8 +900,8 @@ describe("Phase 3 Hardening: Staff vs Manager Order RBAC, Concurrency & Upload S
       webhookPost(makeWebhookReq()),
     ]);
 
-    expect(resA.status).toBe(410);
-    expect(resB.status).toBe(410);
+    expect(resA.status).toBe(400);
+    expect(resB.status).toBe(400);
   });
 
   it("upload route rejects spoofed SVG disguised with .png extension (400 Bad Request)", async () => {

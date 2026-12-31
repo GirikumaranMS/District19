@@ -27,7 +27,7 @@ export default function PrivacyPolicyPage() {
 
         <section className="space-y-2">
           <h2 className="text-base font-bold uppercase text-white tracking-wide">2. Payment Security</h2>
-          <p>All transactions are tokenized and processed through PCI-DSS Level 1 compliant payment gateways (Stripe) using 256-bit SSL encryption.</p>
+          <p>All transactions are tokenized and processed through PCI-DSS Level 1 compliant payment gateways (Razorpay) using 256-bit SSL encryption.</p>
         </section>
 
         <section className="space-y-2">

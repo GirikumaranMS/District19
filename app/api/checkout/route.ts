@@ -9,7 +9,12 @@ import { getCustomerAccessPolicy } from "@/lib/db/policy-service";
 import { verifyGuestOtpCookie } from "@/lib/auth/guest-otp";
 import { verifyAndPriceLineItem, type VerifiedLineItem } from "@/lib/db/pricing-server";
 import { generateOrderNumber } from "@/lib/utils";
-import { getStripeClient, isStripeConfigured, toStripePaise } from "@/lib/stripe/client";
+import {
+  createRazorpayOrder,
+  getRazorpayConfig,
+  isRazorpayConfigured,
+  toRazorpayPaise,
+} from "@/lib/razorpay/client";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +23,19 @@ const checkoutSchema = z.object({
   couponCode: z.string().trim().max(40).optional().nullable(),
   clientTotal: z.number().nonnegative().optional(),
   notes: z.string().trim().max(500).optional().nullable(),
+  paymentMethod: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .refine(
+      (v): v is "UPI" | "CARD" | "NETBANKING" =>
+        v === "UPI" || v === "CARD" || v === "NETBANKING",
+      {
+        message:
+          "Please select a valid online payment method (UPI, Credit/Debit Card, or Net Banking). Cash on Delivery is not available.",
+      }
+    )
+    .default("UPI"),
   shippingAddress: z.object({
     fullName: z.string().trim().min(2, "Full name is required").max(120),
     email: z.string().trim().email("Valid email required"),
@@ -37,13 +55,21 @@ export async function POST(req: Request) {
     const csrf = validateCsrf(req);
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-    if (!isStripeConfigured()) {
+    if (!isRazorpayConfigured()) {
+      console.error(
+        "[Checkout] Razorpay credentials missing: set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in server environment."
+      );
       return NextResponse.json(
-        { message: "Stripe is not configured on this server. Set STRIPE_SECRET_KEY in .env." },
+        {
+          code: "PAYMENT_GATEWAY_UNAVAILABLE",
+          message:
+            "Online payments are temporarily unavailable. Please try again in a few moments.",
+        },
         { status: 503 }
       );
     }
 
+    const rzpConfig = getRazorpayConfig()!;
     const body = await req.json();
     const parsed = checkoutSchema.safeParse(body);
     if (!parsed.success) {
@@ -53,9 +79,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const { items, couponCode, clientTotal, notes, shippingAddress } = parsed.data;
+    const { items, couponCode, clientTotal, notes, paymentMethod, shippingAddress } = parsed.data;
 
-    // Resolve signed-in user (Supabase Auth or session cookie)
     const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
     const legacyUser = supabaseUser ? null : await getActiveSessionUser(req);
     const authUser = supabaseUser ?? legacyUser;
@@ -77,7 +102,6 @@ export async function POST(req: Request) {
       }
     }
 
-    // Re-price EVERY line item from PostgreSQL & verify available stock
     const verifiedItems: VerifiedLineItem[] = [];
     let printPricingCache: any = undefined;
     for (const raw of items) {
@@ -94,7 +118,6 @@ export async function POST(req: Request) {
 
     const subtotal = verifiedItems.reduce((sum, i) => sum + i.total, 0);
 
-    // Server-side coupon validation against PostgreSQL
     let discount = 0;
     let couponFreeShipping = false;
     let appliedCouponCode: string | null = null;
@@ -152,8 +175,16 @@ export async function POST(req: Request) {
       );
     }
 
-    // Create PENDING Order & Payment record in PostgreSQL (stock decrements in webhook on paid)
+    if (total <= 0) {
+      return NextResponse.json(
+        { message: "Order total must be greater than ₹0 for online payment." },
+        { status: 400 }
+      );
+    }
+
+    const amountPaise = toRazorpayPaise(total);
     const orderNumber = generateOrderNumber();
+
     const order = await prisma.order.create({
       data: {
         orderNumber,
@@ -161,7 +192,7 @@ export async function POST(req: Request) {
         guestEmail: shippingAddress.email,
         guestName: shippingAddress.fullName,
         guestPhone: shippingAddress.phone,
-        loginMethod: authUser ? (authUser.lastLoginMethod || "supabase") : "guest_otp",
+        loginMethod: authUser ? authUser.lastLoginMethod || "supabase" : "guest_otp",
         status: "PENDING",
         subtotal,
         discount,
@@ -200,11 +231,11 @@ export async function POST(req: Request) {
         },
         payment: {
           create: {
-            paymentProvider: "stripe",
+            paymentProvider: "razorpay",
             status: "PENDING",
             amount: total,
             currency: "INR",
-            paymentMethod: "CARD",
+            paymentMethod,
           },
         },
         shipment: {
@@ -216,7 +247,7 @@ export async function POST(req: Request) {
         events: {
           create: {
             status: "PENDING",
-            note: "Stripe Checkout session initialized; awaiting payment completion.",
+            note: `Razorpay ${paymentMethod} payment initialized; awaiting completion.`,
             actor: shippingAddress.email,
             actorType: "CUSTOMER",
           },
@@ -224,84 +255,55 @@ export async function POST(req: Request) {
       },
     });
 
-    const stripe = getStripeClient();
-    const origin =
-      req.headers.get("origin")?.replace(/\/+$/, "") ||
-      (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/+$/, "");
-
-    // Build Stripe line items in exact INR paise
-    const stripeLineItems = verifiedItems.map((item) => ({
-      price_data: {
-        currency: "inr",
-        product_data: {
-          name: `${item.productName} (${item.color} · ${item.size})`,
-          ...(item.imageUrl?.startsWith("https://") ? { images: [item.imageUrl] } : {}),
+    let razorpayOrder;
+    try {
+      razorpayOrder = await createRazorpayOrder({
+        amountPaise,
+        receipt: order.orderNumber,
+        notes: {
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          userId: authUser?.id || "",
+          couponCode: appliedCouponCode || "",
+          selectedMethod: paymentMethod,
         },
-        unit_amount: toStripePaise(item.price),
-      },
-      quantity: item.quantity,
-    }));
-
-    if (shippingFee > 0) {
-      stripeLineItems.push({
-        price_data: {
-          currency: "inr",
-          product_data: {
-            name:
-              shippingAddress.shippingMethod === "express"
-                ? "Express Courier Shipping"
-                : "Standard Shipping",
-          },
-          unit_amount: toStripePaise(shippingFee),
-        },
-        quantity: 1,
       });
+    } catch (rzpErr) {
+      console.error("[Checkout] Failed creating Razorpay order:", rzpErr);
+      await prisma.order.delete({ where: { id: order.id } }).catch(() => {});
+      return NextResponse.json(
+        { message: "Unable to connect to the payment gateway right now. Please try again." },
+        { status: 502 }
+      );
     }
-
-    let stripeDiscounts: Array<{ coupon: string }> | undefined;
-    if (discount > 0) {
-      const adhocCoupon = await stripe.coupons.create({
-        amount_off: toStripePaise(discount),
-        currency: "inr",
-        duration: "once",
-        name: appliedCouponCode || "DISCOUNT",
-      });
-      stripeDiscounts = [{ coupon: adhocCoupon.id }];
-    }
-
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      customer_email: shippingAddress.email,
-      line_items: stripeLineItems,
-      ...(stripeDiscounts ? { discounts: stripeDiscounts } : {}),
-      metadata: {
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        userId: authUser?.id || "",
-        couponCode: appliedCouponCode || "",
-      },
-      success_url: `${origin}/order-confirmation/${order.orderNumber}?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/checkout?cancelled=1`,
-    });
 
     await prisma.payment.update({
       where: { orderId: order.id },
       data: {
-        stripeSessionId: session.id,
-        transactionId: session.id,
+        transactionId: razorpayOrder.id,
+        rawResponse: JSON.stringify({ razorpayOrderId: razorpayOrder.id, amount: razorpayOrder.amount }),
       },
     });
 
     return NextResponse.json({
       success: true,
-      url: session.url,
-      sessionId: session.id,
+      provider: "razorpay",
+      keyId: rzpConfig.keyId,
+      razorpayOrderId: razorpayOrder.id,
+      amount: razorpayOrder.amount,
+      currency: razorpayOrder.currency || "INR",
       orderNumber: order.orderNumber,
+      paymentMethod,
+      prefill: {
+        name: shippingAddress.fullName,
+        email: shippingAddress.email,
+        contact: shippingAddress.phone,
+      },
     });
   } catch (err) {
-    console.error("Stripe checkout session error:", err);
+    console.error("[Checkout] Unexpected Razorpay checkout error:", err);
     return NextResponse.json(
-      { message: "Could not initialize Stripe checkout session." },
+      { message: "We couldn't start your payment right now. Your bag is saved — please try again." },
       { status: 500 }
     );
   }

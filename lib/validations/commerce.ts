@@ -33,8 +33,9 @@ export const variantUpsertSchema = z.object({
   imageUrl: z.string().url().nullable().optional(),
 });
 
-export const stripeCheckoutRequestSchema = z.object({
+export const checkoutRequestSchema = z.object({
   couponCode: z.string().trim().max(40).optional().nullable(),
+  paymentMethod: z.enum(["UPI", "CARD", "NETBANKING"]).default("UPI"),
   shippingAddress: z.object({
     fullName: z.string().trim().min(2).max(120),
     email: z.string().trim().email(),

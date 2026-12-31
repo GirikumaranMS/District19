@@ -11,8 +11,6 @@ import { getCustomerAccessPolicy } from "@/lib/db/policy-service";
 import { verifyAndPriceLineItem, type VerifiedLineItem } from "@/lib/db/pricing-server";
 import { verifyGuestOtpCookie } from "@/lib/auth/guest-otp";
 import { claimGuestOrdersForUser } from "@/lib/auth/claim-guest-orders";
-import { sendTransactionalEmail } from "@/lib/email/mailer";
-import { getOrderConfirmationEmailHtml } from "@/lib/email/templates";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +44,18 @@ export async function POST(req: Request) {
 
     if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ message: "Cart is empty" }, { status: 400 });
+    }
+
+    const normalizedMethod = String(paymentMethod || "UPI").trim().toUpperCase();
+    if (normalizedMethod === "COD" || !["UPI", "CARD", "NETBANKING"].includes(normalizedMethod)) {
+      return NextResponse.json(
+        {
+          code: "COD_UNAVAILABLE",
+          message:
+            "Cash on Delivery is unavailable. Please complete payment online via UPI, Card, or Net Banking.",
+        },
+        { status: 400 }
+      );
     }
 
     const addressParsed = shippingAddressSchema.safeParse(shippingAddress);
@@ -238,8 +248,7 @@ export async function POST(req: Request) {
     }
 
     const orderNumber = generateOrderNumber();
-    const isCodOrder = paymentMethod === "COD";
-    const initialOrderStatus = isCodOrder ? "PROCESSING" : "PENDING";
+    const initialOrderStatus = "PENDING";
 
     const order = await prisma.$transaction(async (tx) => {
       if (validCoupon && validCoupon.usageLimit) {
@@ -307,12 +316,12 @@ export async function POST(req: Request) {
           },
           payment: {
             create: {
-              paymentProvider: isCodOrder ? "cod" : "stripe",
-              transactionId: isCodOrder ? `COD_${orderNumber}_${Date.now()}` : null,
+              paymentProvider: "razorpay",
+              transactionId: null,
               status: "PENDING",
               amount: total,
               currency: "INR",
-              paymentMethod,
+              paymentMethod: normalizedMethod,
             },
           },
           shipment: {
@@ -324,9 +333,7 @@ export async function POST(req: Request) {
           events: {
             create: {
               status: initialOrderStatus,
-              note: isCodOrder
-                ? "Cash on Delivery order confirmed and queued for fulfillment."
-                : "Order created; awaiting online payment confirmation.",
+              note: "Order created; awaiting online payment confirmation.",
               actor: payload?.email || cleanAddress.email || "guest",
               actorType: "CUSTOMER",
             },
@@ -422,18 +429,6 @@ export async function POST(req: Request) {
         if (userCart) {
           await tx.cartItem.deleteMany({ where: { cartId: userCart.id } });
         }
-
-        if (isCodOrder) {
-          await tx.notification.create({
-            data: {
-              userId: payload.userId,
-              title: `Order #${orderNumber} Placed`,
-              message: "Your Cash on Delivery order is confirmed and queued for preparation.",
-              type: "ORDER",
-              link: `/track-order?order=${encodeURIComponent(orderNumber)}`,
-            },
-          });
-        }
       }
 
       return newOrder;
@@ -453,28 +448,11 @@ export async function POST(req: Request) {
         subtotal: order.subtotal,
         total: order.total,
         itemCount: verifiedItems.length,
-        paymentMethod: order.payment?.paymentMethod || paymentMethod,
+        paymentMethod: order.payment?.paymentMethod || normalizedMethod,
         isGuest: !payload,
         loginMethod,
       },
     });
-
-    if (isCodOrder) {
-      const recipient = cleanAddress.email || payload?.email;
-      if (recipient) {
-        await sendTransactionalEmail({
-          to: recipient,
-          subject: `Order Confirmed — #${order.orderNumber}`,
-          html: getOrderConfirmationEmailHtml({
-            orderNumber: order.orderNumber,
-            customerName: cleanAddress.fullName,
-            items: order.items,
-            total: order.total,
-            shippingAddress: order.shippingAddress,
-          }),
-        }).catch(() => {});
-      }
-    }
 
     return NextResponse.json({
       success: true,

@@ -90,9 +90,9 @@ export default function AdminSettingsPage() {
     authPolicy: "hybrid" as "hybrid" | "strict",
     guestCheckout: false,
     standardShippingFee: 200,
-    codAvailable: true,
+    codAvailable: false,
     codFee: 0,
-    paymentGateway: "stripe",
+    paymentGateway: "razorpay",
     customColorSurcharge: 0,
     customizerWeights: {} as Record<string, FabricWeightOption[]>,
 
@@ -1269,7 +1269,7 @@ export default function AdminSettingsPage() {
                   : "bg-[#141414] border-[#2a2a2a] text-white"
                   }`}
               >
-                <option value="stripe">STRIPE CHECKOUT (CARDS / LINK / UPI)</option>
+                <option value="razorpay">RAZORPAY STANDARD CHECKOUT (UPI / CARDS / NETBANKING)</option>
                 <option value="mock">MOCK GATEWAY / LOCAL DEMO SIMULATOR</option>
               </select>
             </div>

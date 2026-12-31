@@ -22,6 +22,34 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import siteConfig from "@/config/site";
 
+declare global {
+  interface Window {
+    Razorpay?: any;
+  }
+}
+
+function loadRazorpayCheckoutScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, isSyncing, subtotal, discount, shippingFee, total, clearCart, appliedCoupon } =
@@ -55,7 +83,7 @@ export default function CheckoutPage() {
     postalCode: "",
     country: "India",
     shippingMethod: "standard", // standard, express
-    paymentMethod: "UPI", // UPI, CARD, NETBANKING, COD
+    paymentMethod: "UPI", // UPI, CARD, NETBANKING
     notes: "",
   });
 
@@ -63,10 +91,16 @@ export default function CheckoutPage() {
     if (typeof window !== "undefined") {
       const sp = new URLSearchParams(window.location.search);
       if (sp.get("cancelled") === "1") {
-        setErrorMessage("Stripe payment was cancelled. Your bag is saved — retry whenever ready.");
+        setErrorMessage("Payment was cancelled. Your bag is saved — retry whenever ready.");
       }
     }
   }, []);
+
+  useEffect(() => {
+    if (currentStep === 4) {
+      void loadRazorpayCheckoutScript();
+    }
+  }, [currentStep]);
 
   // Prefill if logged in
   useEffect(() => {
@@ -227,55 +261,174 @@ export default function CheckoutPage() {
     };
 
     try {
-      // 1. Cash on Delivery (COD)
-      if (formData.paymentMethod === "COD") {
-        const res = await fetch("/api/orders", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            items: serializedItems,
-            clientTotal: finalTotal,
-            shippingAddress: addressPayload,
-            paymentMethod: "COD",
-            couponCode: appliedCoupon?.code,
-            notes: formData.notes,
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          setErrorMessage(data.message || "Failed to process COD order.");
-          setIsSubmitting(false);
-          return;
-        }
-        clearCart();
-        router.push(`/order-confirmation/${data.orderNumber}`);
-        return;
-      }
-
-      // 2. Online Payment via Stripe Checkout Session (/api/checkout)
-      const stripeRes = await fetch("/api/checkout", {
+      const checkoutRes = await fetch("/api/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-district19-client": "web",
+        },
         body: JSON.stringify({
           items: serializedItems,
           clientTotal: finalTotal,
           shippingAddress: addressPayload,
+          paymentMethod: formData.paymentMethod,
           couponCode: appliedCoupon?.code,
           notes: formData.notes,
         }),
       });
-      const stripeData = await stripeRes.json().catch(() => ({}));
-      if (!stripeRes.ok || !stripeData?.url) {
+      const checkoutData = await checkoutRes.json().catch(() => ({}));
+      if (!checkoutRes.ok || !checkoutData?.razorpayOrderId || !checkoutData?.keyId) {
         setErrorMessage(
-          stripeData?.message || "Could not initialize Stripe Checkout. Please try again."
+          checkoutData?.message ||
+            "We couldn't start your payment right now. Your bag is saved — please try again."
         );
         setIsSubmitting(false);
         return;
       }
 
-      window.location.assign(stripeData.url);
-    } catch (err: any) {
-      setErrorMessage(err.message || "Network error. Please try again.");
+      const scriptReady = await loadRazorpayCheckoutScript();
+      if (!scriptReady || !window.Razorpay) {
+        setErrorMessage(
+          "Payment window could not load. Check your connection or disable script blockers and retry — your bag is saved."
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
+      const selectedMethodKey =
+        formData.paymentMethod === "CARD"
+          ? "card"
+          : formData.paymentMethod === "NETBANKING"
+            ? "netbanking"
+            : "upi";
+
+      let outcomeHandled = false;
+
+      const rzp = new window.Razorpay({
+        key: checkoutData.keyId,
+        amount: checkoutData.amount,
+        currency: checkoutData.currency || "INR",
+        name: siteConfig.name,
+        description: `Order #${checkoutData.orderNumber}`,
+        order_id: checkoutData.razorpayOrderId,
+        prefill: {
+          name: checkoutData.prefill?.name || formData.fullName,
+          email: checkoutData.prefill?.email || formData.email,
+          contact: checkoutData.prefill?.contact || formData.phone,
+          method: selectedMethodKey,
+        },
+        config: {
+          display: {
+            blocks: {
+              selected: {
+                name:
+                  selectedMethodKey === "upi"
+                    ? "Pay via UPI"
+                    : selectedMethodKey === "card"
+                      ? "Pay via Card"
+                      : "Pay via Net Banking",
+                instruments: [{ method: selectedMethodKey }],
+              },
+            },
+            sequence: ["block.selected"],
+            preferences: {
+              show_default_blocks: true,
+            },
+          },
+        },
+        theme: { color: "#FBBF24" },
+        modal: {
+          ondismiss: async () => {
+            if (outcomeHandled) return;
+            outcomeHandled = true;
+            await fetch("/api/payments/verify", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-district19-client": "web",
+              },
+              body: JSON.stringify({
+                outcome: "cancelled",
+                orderNumber: checkoutData.orderNumber,
+                razorpay_order_id: checkoutData.razorpayOrderId,
+                reason: "Checkout closed by customer",
+              }),
+            }).catch(() => {});
+            setErrorMessage(
+              "Payment was cancelled. Your bag is saved — retry whenever ready."
+            );
+            setIsSubmitting(false);
+          },
+        },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          outcomeHandled = true;
+          try {
+            const verifyRes = await fetch("/api/payments/verify", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-district19-client": "web",
+              },
+              body: JSON.stringify({
+                outcome: "success",
+                orderNumber: checkoutData.orderNumber,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                method: formData.paymentMethod,
+              }),
+            });
+            const verifyData = await verifyRes.json().catch(() => ({}));
+            if (!verifyRes.ok || !verifyData?.success) {
+              setErrorMessage(
+                verifyData?.message ||
+                  "We couldn't verify your payment automatically. Your bag is preserved — contact support if charged."
+              );
+              setIsSubmitting(false);
+              return;
+            }
+            clearCart();
+            router.push(`/order-confirmation/${checkoutData.orderNumber}`);
+          } catch {
+            setErrorMessage(
+              "Network error while confirming payment. If amount was debited, check My Orders shortly."
+            );
+            setIsSubmitting(false);
+          }
+        },
+      });
+
+      rzp.on("payment.failed", async (resp: any) => {
+        if (outcomeHandled) return;
+        outcomeHandled = true;
+        const reason =
+          resp?.error?.description ||
+          resp?.error?.reason ||
+          "Payment was declined by your bank or UPI app.";
+        await fetch("/api/payments/verify", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-district19-client": "web",
+          },
+          body: JSON.stringify({
+            outcome: "failed",
+            orderNumber: checkoutData.orderNumber,
+            razorpay_order_id: checkoutData.razorpayOrderId,
+            reason,
+          }),
+        }).catch(() => {});
+        setErrorMessage(`${reason} Your bag is saved — please try again.`);
+        setIsSubmitting(false);
+      });
+
+      rzp.open();
+    } catch {
+      setErrorMessage("Network error while starting payment. Your bag is saved — please try again.");
       setIsSubmitting(false);
     }
   };
@@ -753,34 +906,6 @@ export default function CheckoutPage() {
                         </div>
                         <div className="text-[11px] text-neutral-400 font-mono">
                           All Major Indian Banks
-                        </div>
-                      </div>
-                    </div>
-                  </label>
-
-                  {/* Cash On Delivery */}
-                  <label
-                    className={`flex items-center justify-between p-4 border cursor-pointer transition-colors ${
-                      formData.paymentMethod === "COD"
-                        ? "bg-[#161616] border-white"
-                        : "bg-[#111111] border-[#262626] hover:border-[#444]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="COD"
-                        checked={formData.paymentMethod === "COD"}
-                        onChange={handleChange}
-                        className="accent-white"
-                      />
-                      <div>
-                        <div className="text-xs font-bold uppercase text-white">
-                          Cash on Delivery (COD)
-                        </div>
-                        <div className="text-[11px] text-neutral-400 font-mono">
-                          Pay upon parcel arrival at doorstep
                         </div>
                       </div>
                     </div>
