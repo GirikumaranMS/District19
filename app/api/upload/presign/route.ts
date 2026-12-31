@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     }
 
     const { filename, contentType, folder } = parsed.data;
-    if ((folder === "products" || folder === "banners") && !isStaffRole(sessionUser.role)) {
+    if (folder !== "custom-artwork" && !isStaffRole(sessionUser.role)) {
       return NextResponse.json(
         { message: "Only staff can upload product or banner assets." },
         { status: 403 }

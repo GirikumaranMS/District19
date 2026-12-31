@@ -12,6 +12,8 @@ import {
   ROLE_HIERARCHY,
   Role,
 } from "@/lib/auth/jwt";
+import { getR2Config, resolveR2PublicUrl } from "@/lib/storage/r2";
+import { isAllowedArtworkUrl } from "@/lib/customizer/design-schema";
 import nextConfig from "../next.config.mjs";
 
 describe("Phase 1: Foundation & Site Configuration", () => {
@@ -238,6 +240,50 @@ describe("Phase 1: Hardened Custom JWT & Exhaustive RBAC Matrix", () => {
       expect(isSuperAdmin(tc.role), `isSuperAdmin('${tc.role}')`).toBe(tc.isSuper);
       expect(isManagerOrAbove(tc.role), `isManagerOrAbove('${tc.role}')`).toBe(tc.isManager);
       expect(isStaffOrAbove(tc.role), `isStaffOrAbove('${tc.role}')`).toBe(tc.isStaff);
+    }
+  });
+});
+
+describe("Phase 5: Cloudflare R2 Storage Config & Artwork URL Validation", () => {
+  it("supports both R2_BUCKET and R2_BUCKET_NAME and resolves R2 public or proxy URLs", () => {
+    const prevEnv = { ...process.env };
+    try {
+      process.env.R2_ACCOUNT_ID = "acc_123";
+      process.env.R2_ACCESS_KEY_ID = "key_123";
+      process.env.R2_SECRET_ACCESS_KEY = "sec_123";
+      delete process.env.R2_BUCKET_NAME;
+      process.env.R2_BUCKET = "district19-media";
+      process.env.R2_PUBLIC_URL = "https://media.district19.in/";
+
+      const cfg = getR2Config();
+      expect(cfg?.bucketName).toBe("district19-media");
+      expect(cfg?.publicUrl).toBe("https://media.district19.in");
+      expect(resolveR2PublicUrl("custom-artwork/2026-12-31/art.png")).toBe(
+        "https://media.district19.in/custom-artwork/2026-12-31/art.png"
+      );
+
+      delete process.env.R2_PUBLIC_URL;
+      expect(resolveR2PublicUrl("custom-artwork/2026-12-31/art.png")).toBe(
+        "/api/artwork/r2?key=custom-artwork%2F2026-12-31%2Fart.png"
+      );
+    } finally {
+      process.env = prevEnv;
+    }
+  });
+
+  it("validates R2_PUBLIC_URL, r2.dev, local, and blocks SVG/untrusted artwork URLs", () => {
+    const prevPublic = process.env.R2_PUBLIC_URL;
+    try {
+      process.env.R2_PUBLIC_URL = "https://media.district19.in";
+      expect(isAllowedArtworkUrl("/api/artwork/sample.png")).toBe(true);
+      expect(isAllowedArtworkUrl("/api/artwork/r2?key=custom-artwork%2Fabc.png")).toBe(true);
+      expect(isAllowedArtworkUrl("https://pub-123.r2.dev/custom-artwork/art.webp")).toBe(true);
+      expect(isAllowedArtworkUrl("https://media.district19.in/custom-artwork/art.png")).toBe(true);
+      expect(isAllowedArtworkUrl("https://media.district19.in/custom-artwork/xss.svg")).toBe(false);
+      expect(isAllowedArtworkUrl("https://evil.example.com/art.png")).toBe(false);
+    } finally {
+      if (prevPublic === undefined) delete process.env.R2_PUBLIC_URL;
+      else process.env.R2_PUBLIC_URL = prevPublic;
     }
   });
 });

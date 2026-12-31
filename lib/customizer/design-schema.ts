@@ -11,11 +11,21 @@ import { STRICT_HEX_REGEX } from "./colors";
  * Artwork must reference a file produced by /api/upload: the private local
  * artwork route, public local uploads, or the configured cloud storage hosts.
  */
-const ARTWORK_URL =
-  /^(\/api\/artwork\/[0-9a-zA-Z_-]+\.(png|jpe?g|webp)|\/uploads\/[0-9a-zA-Z_-]+\/[0-9a-zA-Z_-]+\.(png|jpe?g|webp)|https:\/\/res\.cloudinary\.com\/[^\s"'<>]+|https:\/\/[a-z0-9.-]+\.amazonaws\.com\/[^\s"'<>]+)$/i;
+const BASE_ARTWORK_URL =
+  /^(\/api\/artwork\/[0-9a-zA-Z_-]+\.(png|jpe?g|webp)|\/api\/artwork\/r2\?key=[^\s"'<>]+|\/uploads\/[0-9a-zA-Z_-]+\/[0-9a-zA-Z_-]+\.(png|jpe?g|webp)|https:\/\/res\.cloudinary\.com\/[^\s"'<>]+|https:\/\/[a-z0-9.-]+\.amazonaws\.com\/[^\s"'<>]+|https:\/\/[a-z0-9.-]+\.r2\.dev\/[^\s"'<>]+)$/i;
 
 export function isAllowedArtworkUrl(url: unknown): url is string {
-  return typeof url === "string" && url.length <= 500 && ARTWORK_URL.test(url);
+  if (typeof url !== "string" || url.length === 0 || url.length > 500) return false;
+  if (url.toLowerCase().split("?")[0].endsWith(".svg")) return false;
+  if (BASE_ARTWORK_URL.test(url)) return true;
+
+  const r2PublicBase = (process.env.R2_PUBLIC_URL || process.env.NEXT_PUBLIC_R2_PUBLIC_URL)
+    ?.trim()
+    .replace(/\/+$/, "");
+  if (r2PublicBase && url.startsWith(`${r2PublicBase}/`) && !/[\s"'<>]/.test(url)) {
+    return true;
+  }
+  return false;
 }
 
 export const customPrintSchema = z
@@ -23,7 +33,13 @@ export const customPrintSchema = z
     placementKey: z.enum(PLACEMENT_KEYS as unknown as [PlacementKey, ...PlacementKey[]]),
     side: z.enum(["front", "back", "side"]),
     type: z.enum(["image", "text"]),
-    artworkUrl: z.string().max(500).regex(ARTWORK_URL).optional(),
+    artworkUrl: z
+      .string()
+      .max(500)
+      .refine((v) => isAllowedArtworkUrl(v), {
+        message: "Artwork URL must reference an authorized District19 upload.",
+      })
+      .optional(),
     fileName: z.string().max(120).optional(),
     text: z.string().max(60).optional(),
     font: z.string().max(40).optional(),

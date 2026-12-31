@@ -1,3 +1,21 @@
+const r2RemotePatterns = (() => {
+  const patterns = [
+    { protocol: "https", hostname: "**.r2.dev" },
+    { protocol: "https", hostname: "**.r2.cloudflarestorage.com" },
+    { protocol: "https", hostname: "media.district19.in" },
+  ];
+  const rawPublic = process.env.R2_PUBLIC_URL || process.env.NEXT_PUBLIC_R2_PUBLIC_URL;
+  if (rawPublic) {
+    try {
+      const host = new URL(rawPublic).hostname;
+      if (host && !patterns.some((p) => p.hostname === host)) {
+        patterns.push({ protocol: "https", hostname: host });
+      }
+    } catch {}
+  }
+  return patterns;
+})();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
@@ -22,6 +40,7 @@ const nextConfig = {
         protocol: "https",
         hostname: "**.amazonaws.com",
       },
+      ...r2RemotePatterns,
     ],
   },
   async redirects() {

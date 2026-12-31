@@ -91,6 +91,7 @@ import {
 import { drawSideDesign, forgetImage, loadImage, renderTextArtwork } from "@/lib/customizer/render-design";
 import type { CustomPrintPayload } from "@/lib/customizer/design-schema";
 import { useAuth } from "@/lib/store/auth-context";
+import { uploadImage } from "@/lib/storage/upload-client";
 import {
   ACTIVE_DRAFT_KEY,
   loadStudioDraftFromIdb,
@@ -967,18 +968,16 @@ export default function CustomizeStudioPage() {
 
     markState({ uploadState: "uploading", uploadError: undefined });
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", "custom-artwork");
-      const res = await fetch("/api/upload", { method: "POST", body: formData });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.url) {
-        markState({ uploadState: "done", uploadUrl: data.url });
-      } else {
-        markState({ uploadState: "error", uploadError: data.message || "Upload failed. Please try again." });
-      }
-    } catch {
-      markState({ uploadState: "error", uploadError: "Network error while uploading artwork." });
+      const uploaded = await uploadImage(file, "artwork");
+      markState({ uploadState: "done", uploadUrl: uploaded.url });
+    } catch (err) {
+      markState({
+        uploadState: "error",
+        uploadError:
+          err instanceof Error && err.message
+            ? err.message
+            : "Upload failed. Please try again.",
+      });
     }
   };
 

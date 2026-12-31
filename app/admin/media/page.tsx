@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Copy, Check, Upload, Trash2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { uploadImage } from "@/lib/storage/upload-client";
 
 interface MediaRow {
   id: string;
@@ -58,22 +59,14 @@ export default function AdminMediaPage() {
     setUploading(true);
     setError("");
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", category === "ALL" ? "products" : category);
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        headers: { "x-district19-client": "admin" },
-        body: formData,
+      const uploaded = await uploadImage(file, "admin", {
+        folder: category === "ALL" ? "products" : category,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.message || "Upload failed.");
-        return;
+      if (uploaded.url) {
+        await loadMedia(category);
       }
-      await loadMedia(category);
-    } catch {
-      setError("Network error uploading file.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error uploading file.");
     } finally {
       setUploading(false);
     }

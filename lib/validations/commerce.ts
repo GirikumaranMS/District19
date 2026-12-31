@@ -16,7 +16,9 @@ export const PRODUCT_SIZE_VALUES = [
 export const r2PresignSchema = z.object({
   filename: z.string().trim().min(1).max(160),
   contentType: z.enum(["image/png", "image/jpeg", "image/webp"]),
-  folder: z.enum(["products", "custom-artwork", "banners"]).default("custom-artwork"),
+  folder: z
+    .enum(["products", "custom-artwork", "banners", "hero", "collections"])
+    .default("custom-artwork"),
   fileSizeBytes: z.number().int().positive().max(15 * 1024 * 1024),
 });
 

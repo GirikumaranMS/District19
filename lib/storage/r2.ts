@@ -21,8 +21,10 @@ export function getR2Config(): R2Config | null {
   const accountId = process.env.R2_ACCOUNT_ID?.trim();
   const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
-  const bucketName = process.env.R2_BUCKET_NAME?.trim();
-  const publicUrl = process.env.R2_PUBLIC_URL?.trim().replace(/\/+$/, "");
+  const bucketName = (process.env.R2_BUCKET_NAME || process.env.R2_BUCKET)?.trim();
+  const publicUrl = (process.env.R2_PUBLIC_URL || process.env.NEXT_PUBLIC_R2_PUBLIC_URL)
+    ?.trim()
+    .replace(/\/+$/, "");
 
   if (!accountId || !accessKeyId || !secretAccessKey || !bucketName) {
     return null;
@@ -39,7 +41,7 @@ export function getR2Client(): { client: S3Client; config: R2Config } {
   const config = getR2Config();
   if (!config) {
     throw new Error(
-      "Cloudflare R2 is not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME."
+      "Cloudflare R2 is not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET (or R2_BUCKET_NAME)."
     );
   }
   if (!r2Client) {
@@ -72,10 +74,11 @@ export function buildR2ObjectKey(
 
 export function resolveR2PublicUrl(key: string): string {
   const config = getR2Config();
+  const cleanKey = key.replace(/^\/+/, "");
   if (config?.publicUrl) {
-    return `${config.publicUrl}/${key.replace(/^\/+/, "")}`;
+    return `${config.publicUrl}/${cleanKey}`;
   }
-  return key;
+  return `/api/artwork/r2?key=${encodeURIComponent(cleanKey)}`;
 }
 
 export async function createR2PresignedUploadUrl(params: {

@@ -60,7 +60,7 @@ export class StorageProvider {
 
     if (process.env.NODE_ENV === "production") {
       throw new Error(
-        "Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME) are required in production."
+        "Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET) are required in production."
       );
     }
 
