@@ -51,7 +51,7 @@ export default function TermsPage() {
           </h2>
           <p>
             All product prices are quoted in Indian Rupees (INR) and are subject to change without prior notice. Orders are strictly prepaid online via{" "}
-            <strong className="text-white">PayU Hosted Checkout</strong> using UPI, Credit/Debit Cards, or Net Banking. Cash on Delivery (COD) is not available. An order is confirmed for production only after successful server-side payment verification.
+            <strong className="text-white">Cashfree Payments</strong> using UPI, Credit/Debit Cards, or Net Banking. Cash on Delivery (COD) is not available. An order is confirmed for production only after successful server-side payment verification.
           </p>
         </section>
 

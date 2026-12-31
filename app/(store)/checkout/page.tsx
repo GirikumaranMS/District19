@@ -25,22 +25,37 @@ import {
   OTHER_LOCATION_VALUE,
 } from "@/config/india-locations";
 
-function submitPayuHostedForm(actionUrl: string, params: Record<string, string>) {
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = actionUrl;
-  form.style.display = "none";
+declare global {
+  interface Window {
+    Cashfree?: (opts: { mode: "sandbox" | "production" }) => {
+      checkout: (opts: {
+        paymentSessionId: string;
+        redirectTarget?: "_self" | "_blank" | "_modal";
+      }) => Promise<{ error?: { message?: string }; redirect?: boolean; paymentDetails?: any }>;
+    };
+  }
+}
 
-  Object.entries(params).forEach(([key, value]) => {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = key;
-    input.value = String(value ?? "");
-    form.appendChild(input);
+function loadCashfreeSdk(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Cashfree) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://sdk.cashfree.com/js/v3/cashfree.js"]'
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(Boolean(window.Cashfree)), { once: true });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Cashfree));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
   });
-
-  document.body.appendChild(form);
-  form.submit();
 }
 
 export default function CheckoutPage() {
@@ -115,6 +130,12 @@ export default function CheckoutPage() {
       }
     }
   }, []);
+
+  useEffect(() => {
+    if (currentStep === 2) {
+      void loadCashfreeSdk();
+    }
+  }, [currentStep]);
 
   // Prefill user profile & default saved address from PostgreSQL
   useEffect(() => {
@@ -410,7 +431,7 @@ export default function CheckoutPage() {
         }),
       });
       const checkoutData = await checkoutRes.json().catch(() => ({}));
-      if (!checkoutRes.ok || !checkoutData?.actionUrl || !checkoutData?.params) {
+      if (!checkoutRes.ok || !checkoutData?.paymentSessionId) {
         setErrorMessage(
           checkoutData?.message ||
             "We couldn't start your payment right now. Your bag is saved — please try again."
@@ -420,7 +441,70 @@ export default function CheckoutPage() {
         return;
       }
 
-      submitPayuHostedForm(checkoutData.actionUrl, checkoutData.params);
+      const sdkLoaded = await loadCashfreeSdk();
+      if (!sdkLoaded || !window.Cashfree) {
+        setErrorMessage(
+          "Payment window could not load. Check your connection or disable script blockers and retry — your bag is saved."
+        );
+        submitLockRef.current = false;
+        setIsSubmitting(false);
+        return;
+      }
+
+      const cashfree = window.Cashfree({
+        mode: checkoutData.mode === "sandbox" ? "sandbox" : "production",
+      });
+
+      const sdkResult = await cashfree.checkout({
+        paymentSessionId: checkoutData.paymentSessionId,
+        redirectTarget: "_self",
+      });
+
+      if (sdkResult?.error) {
+        const msg = sdkResult.error.message || "Payment was cancelled or could not proceed.";
+        await fetch("/api/payments/cashfree/verify", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-district19-client": "web",
+          },
+          body: JSON.stringify({
+            orderNumber: checkoutData.orderNumber,
+            outcome: msg.toLowerCase().includes("cancel") ? "cancelled" : "failed",
+            reason: msg,
+          }),
+        }).catch(() => {});
+        setErrorMessage(`${msg} Your bag is saved — please try again.`);
+        submitLockRef.current = false;
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (sdkResult?.paymentDetails) {
+        const verifyRes = await fetch("/api/payments/cashfree/verify", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-district19-client": "web",
+          },
+          body: JSON.stringify({
+            orderNumber: checkoutData.orderNumber,
+            outcome: "verify",
+          }),
+        });
+        const verifyData = await verifyRes.json().catch(() => ({}));
+        if (!verifyRes.ok || !verifyData?.success) {
+          setErrorMessage(
+            verifyData?.message ||
+              "We couldn't confirm your payment yet. Your bag is preserved — check My Orders shortly."
+          );
+          submitLockRef.current = false;
+          setIsSubmitting(false);
+          return;
+        }
+        clearCart();
+        router.push(`/order-confirmation/${encodeURIComponent(checkoutData.orderNumber)}?paid=1`);
+      }
     } catch {
       setErrorMessage("Network error while starting payment. Your bag is saved — please try again.");
       submitLockRef.current = false;
@@ -886,7 +970,7 @@ export default function CheckoutPage() {
                       Select Payment Method
                     </h2>
                     <p className="text-xs text-neutral-400 mt-1">
-                      Complete your order securely via PayU Hosted Checkout (UPI, Cards, Net Banking).
+                      Complete your order securely via Cashfree Payments (UPI, Cards, Net Banking).
                     </p>
                   </div>
                   <button

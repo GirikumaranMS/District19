@@ -36,7 +36,7 @@ export default function ReturnsRefundsPage() {
             2. Order Cancellation Window
           </h2>
           <p>
-            Orders paid online via PayU (UPI, Credit/Debit Cards, Net Banking) may be cancelled prior to entering print production (within [CANCELLATION WINDOW, e.g. 4 hours] of placing the order) from your{" "}
+            Orders paid online via Cashfree (UPI, Credit/Debit Cards, Net Banking) may be cancelled prior to entering print production (within [CANCELLATION WINDOW, e.g. 4 hours] of placing the order) from your{" "}
             <Link href="/account/orders" className="text-amber-400 hover:underline">
               My Orders
             </Link>{" "}
@@ -60,7 +60,7 @@ export default function ReturnsRefundsPage() {
           </h2>
           <p>
             Approved refunds (for pre-production cancellations or verified defective/transit-damaged items) are issued strictly back to the{" "}
-            <strong className="text-white">original online payment method used on PayU</strong> (UPI, Card, or Net Banking) within [REFUND TIMELINE, e.g. 5–7 business days]. Because Cash on Delivery is not offered, no cash refunds apply.
+            <strong className="text-white">original online payment method used on Cashfree</strong> (UPI, Card, or Net Banking) within [REFUND TIMELINE, e.g. 5–7 business days]. Because Cash on Delivery is not offered, no cash refunds apply.
           </p>
         </section>
 

@@ -90,7 +90,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
   standardShippingFee: 200,
   codAvailable: false,
   codFee: 0,
-  paymentGateway: "payu",
+  paymentGateway: "cashfree",
 
   whatsappNumber: "+91 94453 77955",
   whatsappBusinessId: "",

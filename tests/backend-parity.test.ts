@@ -19,7 +19,7 @@ import { GET as trackOrderGet } from "@/app/api/orders/track/route";
 import { POST as contactPost } from "@/app/api/contact/route";
 import { GET as adminCouponsGet, POST as adminCouponsPost } from "@/app/api/admin/coupons/route";
 import { POST as settingsPost, GET as settingsGet } from "@/app/api/admin/settings/route";
-import { formatPayuAmount, isPayuConfigured } from "@/lib/payu/client";
+import { getCashfreeBaseUrl, isCashfreeConfigured } from "@/lib/cashfree/client";
 import { POST as ordersPost } from "@/app/api/orders/route";
 
 describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => {
@@ -271,11 +271,14 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
     expect(check?.userId).toBe(customerUser.id);
   });
 
-  it("PayU INR helper formats rupees cleanly and checks key config", () => {
-    expect(formatPayuAmount(1299.5)).toBe("1299.50");
-    vi.stubEnv("PAYU_MERCHANT_KEY", "");
-    vi.stubEnv("PAYU_SALT", "");
-    expect(isPayuConfigured()).toBe(false);
+  it("Cashfree helper resolves base URL cleanly and checks key config", () => {
+    expect(getCashfreeBaseUrl("sandbox")).toBe("https://sandbox.cashfree.com/pg");
+    expect(getCashfreeBaseUrl("production")).toBe("https://api.cashfree.com/pg");
+    vi.stubEnv("CASHFREE_CLIENT_ID", "");
+    vi.stubEnv("CASHFREE_APP_ID", "");
+    vi.stubEnv("CASHFREE_CLIENT_SECRET", "");
+    vi.stubEnv("CASHFREE_SECRET_KEY", "");
+    expect(isCashfreeConfigured()).toBe(false);
     vi.unstubAllEnvs();
   });
 

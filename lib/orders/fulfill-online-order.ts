@@ -3,19 +3,20 @@ import { createAuditLog } from "@/lib/audit/logger";
 import { sendTransactionalEmail } from "@/lib/email/mailer";
 import { getOrderConfirmationEmailHtml } from "@/lib/email/templates";
 
-export interface FulfillPayuOrderInput {
+export interface FulfillCashfreeOrderInput {
   orderId?: string;
-  orderNumber?: string;
-  txnid: string;
-  mihpayid?: string | null;
+  orderNumber: string;
+  cfOrderId?: string | null;
+  cfPaymentId?: string | null;
   paidAmountInr?: number;
-  mode?: string | null;
-  source: "success" | "webhook";
+  currency?: string | null;
+  paymentGroup?: string | null;
+  source: "return" | "verify" | "webhook";
   eventId?: string;
   rawPayload?: string;
 }
 
-export interface FulfillPayuOrderResult {
+export interface FulfillCashfreeOrderResult {
   ok: boolean;
   duplicate?: boolean;
   alreadyCompleted?: boolean;
@@ -24,53 +25,72 @@ export interface FulfillPayuOrderResult {
   message?: string;
 }
 
-function normalizePayuMethodLabel(raw?: string | null): string {
+function normalizeCashfreeMethodLabel(raw?: string | null): string {
   const upper = String(raw || "").trim().toUpperCase();
-  if (upper === "UPI") return "UPI";
-  if (upper === "NB" || upper === "NETBANKING") return "NETBANKING";
-  if (upper === "CC" || upper === "DC" || upper === "CARD") return "CARD";
+  if (upper.includes("UPI")) return "UPI";
+  if (upper.includes("NET") || upper === "NB") return "NETBANKING";
+  if (upper.includes("CARD") || upper === "CC" || upper === "DC") return "CARD";
   return "UPI";
 }
 
-export async function finalizePayuOrderPayment(
-  input: FulfillPayuOrderInput
-): Promise<FulfillPayuOrderResult> {
-  const whereClause = input.orderId
-    ? { id: input.orderId }
-    : input.orderNumber
-      ? {
-          OR: [
-            { payment: { is: { transactionId: input.txnid } } },
-            { orderNumber: input.orderNumber },
-          ],
-        }
-      : {
-          OR: [
-            { payment: { is: { transactionId: input.txnid } } },
-            { payment: { is: { rawResponse: { contains: input.txnid } } } },
-          ],
-        };
+async function findOrderByCashfreeRefs(refs: {
+  orderId?: string;
+  orderNumber?: string;
+  cfOrderId?: string;
+  cfPaymentId?: string;
+}) {
+  if (refs.orderId) {
+    return prisma.order.findFirst({
+      where: { id: refs.orderId },
+      include: {
+        items: true,
+        payment: true,
+        user: { select: { id: true, email: true, name: true } },
+      },
+    });
+  }
 
-  const existingOrder = await prisma.order.findFirst({
-    where: whereClause,
+  const orConditions: any[] = [];
+  if (refs.orderNumber) {
+    orConditions.push({ orderNumber: refs.orderNumber });
+  }
+  if (refs.cfPaymentId) {
+    orConditions.push({ payment: { is: { transactionId: refs.cfPaymentId } } });
+    orConditions.push({ payment: { is: { rawResponse: { contains: refs.cfPaymentId } } } });
+  }
+  if (refs.cfOrderId) {
+    orConditions.push({ payment: { is: { transactionId: refs.cfOrderId } } });
+    orConditions.push({ payment: { is: { rawResponse: { contains: refs.cfOrderId } } } });
+  }
+
+  if (orConditions.length === 0) return null;
+
+  return prisma.order.findFirst({
+    where: { OR: orConditions },
     include: {
       items: true,
       payment: true,
       user: { select: { id: true, email: true, name: true } },
     },
   });
+}
+
+export async function finalizeCashfreeOrderPayment(
+  input: FulfillCashfreeOrderInput
+): Promise<FulfillCashfreeOrderResult> {
+  const existingOrder = await findOrderByCashfreeRefs({
+    orderId: input.orderId,
+    orderNumber: input.orderNumber,
+    cfOrderId: input.cfOrderId || undefined,
+    cfPaymentId: input.cfPaymentId || undefined,
+  });
 
   if (!existingOrder) {
     return { ok: false, statusCode: 404, message: "Order not found for transaction." };
   }
 
-  // Ensure incoming txnid matches what was issued on this order if present
-  if (
-    existingOrder.payment?.transactionId &&
-    existingOrder.payment.transactionId !== input.txnid &&
-    existingOrder.payment.status !== "COMPLETED"
-  ) {
-    return { ok: false, statusCode: 400, message: "Transaction ID mismatch." };
+  if (input.currency && input.currency.trim().toUpperCase() !== "INR") {
+    return { ok: false, statusCode: 400, message: "Unsupported currency." };
   }
 
   if (typeof input.paidAmountInr === "number") {
@@ -82,15 +102,14 @@ export async function finalizePayuOrderPayment(
     }
   }
 
-  // If already completed, record webhook event idempotently without re-processing stock/coupons/email
   if (existingOrder.payment?.status === "COMPLETED") {
     if (input.eventId) {
       try {
         await prisma.webhookEvent.create({
           data: {
             eventId: input.eventId,
-            source: "payu",
-            eventType: `payu.${input.source}`,
+            source: "cashfree",
+            eventType: `cashfree.${input.source}`,
             payload: input.rawPayload ?? null,
             processed: true,
           },
@@ -115,7 +134,8 @@ export async function finalizePayuOrderPayment(
     };
   }
 
-  const eventKey = input.eventId || `payu_${input.source}_${input.txnid}`;
+  const eventKey =
+    input.eventId || `cf_${input.source}_${input.cfPaymentId || input.orderNumber}`;
 
   try {
     await prisma.$transaction(
@@ -124,8 +144,8 @@ export async function finalizePayuOrderPayment(
           await tx.webhookEvent.create({
             data: {
               eventId: eventKey,
-              source: "payu",
-              eventType: `payu.${input.source}`,
+              source: "cashfree",
+              eventType: `cashfree.${input.source}`,
               payload: input.rawPayload ?? null,
               processed: true,
             },
@@ -140,21 +160,25 @@ export async function finalizePayuOrderPayment(
         });
 
         const rawRecord = JSON.stringify({
-          txnid: input.txnid,
-          mihpayid: input.mihpayid || null,
-          mode: input.mode || null,
+          orderId: existingOrder.orderNumber,
+          cfOrderId: input.cfOrderId || null,
+          cfPaymentId: input.cfPaymentId || null,
+          paymentGroup: input.paymentGroup || null,
           source: input.source,
         });
+
+        const resolvedTxnId =
+          input.cfPaymentId || input.cfOrderId || existingOrder.payment?.transactionId || existingOrder.orderNumber;
 
         if (existingOrder.payment) {
           await tx.payment.update({
             where: { id: existingOrder.payment.id },
             data: {
-              paymentProvider: "payu",
+              paymentProvider: "cashfree",
               status: "COMPLETED",
-              transactionId: input.mihpayid || input.txnid,
-              paymentMethod: input.mode
-                ? normalizePayuMethodLabel(input.mode)
+              transactionId: resolvedTxnId,
+              paymentMethod: input.paymentGroup
+                ? normalizeCashfreeMethodLabel(input.paymentGroup)
                 : existingOrder.payment.paymentMethod,
               rawResponse: rawRecord,
             },
@@ -163,12 +187,12 @@ export async function finalizePayuOrderPayment(
           await tx.payment.create({
             data: {
               orderId: existingOrder.id,
-              paymentProvider: "payu",
-              transactionId: input.mihpayid || input.txnid,
+              paymentProvider: "cashfree",
+              transactionId: resolvedTxnId,
               status: "COMPLETED",
               amount: existingOrder.total,
               currency: "INR",
-              paymentMethod: normalizePayuMethodLabel(input.mode),
+              paymentMethod: normalizeCashfreeMethodLabel(input.paymentGroup),
               rawResponse: rawRecord,
             },
           });
@@ -202,7 +226,7 @@ export async function finalizePayuOrderPayment(
                   quantity: -item.quantity,
                   previousStock: variant?.stock ?? item.quantity,
                   newStock: (variant?.stock ?? item.quantity) - item.quantity,
-                  reason: `PayU Payment #${existingOrder.orderNumber}`,
+                  reason: `Cashfree Payment #${existingOrder.orderNumber}`,
                   userId: existingOrder.userId,
                 },
               });
@@ -234,7 +258,7 @@ export async function finalizePayuOrderPayment(
                       quantity: -item.quantity,
                       previousStock: blank.available,
                       newStock: blank.available - item.quantity,
-                      reason: `Custom PayU Order #${existingOrder.orderNumber}`,
+                      reason: `Custom Cashfree Order #${existingOrder.orderNumber}`,
                       userId: existingOrder.userId,
                     },
                   });
@@ -280,7 +304,7 @@ export async function finalizePayuOrderPayment(
             data: {
               userId: existingOrder.userId,
               title: `Order #${existingOrder.orderNumber} Confirmed`,
-              message: "Payment received via PayU. Your order is queued for preparation.",
+              message: "Payment received via Cashfree. Your order is queued for preparation.",
               type: "ORDER",
               link: `/track-order?order=${encodeURIComponent(existingOrder.orderNumber)}`,
             },
@@ -291,10 +315,10 @@ export async function finalizePayuOrderPayment(
           data: {
             orderId: existingOrder.id,
             status: "PROCESSING",
-            note: `PayU payment confirmed (txnid: ${input.txnid}${
-              input.mihpayid ? `, mihpayid: ${input.mihpayid}` : ""
+            note: `Cashfree payment confirmed (${
+              input.cfPaymentId ? `cf_payment_id: ${input.cfPaymentId}` : existingOrder.orderNumber
             }) via ${input.source}.`,
-            actor: input.source === "webhook" ? "payu-webhook" : "payu-success",
+            actor: `cashfree-${input.source}`,
             actorType: "SYSTEM",
           },
         });
@@ -317,7 +341,7 @@ export async function finalizePayuOrderPayment(
         message: "One or more items went out of stock before payment completed.",
       };
     }
-    console.error(`[payu-${input.source}] Order fulfillment error:`, txErr);
+    console.error(`[cashfree-${input.source}] Order fulfillment error:`, txErr);
     return {
       ok: false,
       statusCode: 500,
@@ -333,9 +357,9 @@ export async function finalizePayuOrderPayment(
     entityId: existingOrder.id,
     afterState: {
       orderNumber: existingOrder.orderNumber,
-      provider: "payu",
-      txnid: input.txnid,
-      mihpayid: input.mihpayid || null,
+      provider: "cashfree",
+      cfOrderId: input.cfOrderId || null,
+      cfPaymentId: input.cfPaymentId || null,
       source: input.source,
       total: existingOrder.total,
     },
@@ -363,23 +387,18 @@ export async function finalizePayuOrderPayment(
   };
 }
 
-export async function recordPayuPaymentAttemptFailure(params: {
+export async function recordCashfreePaymentAttemptFailure(params: {
   orderNumber?: string;
   orderId?: string;
-  txnid?: string;
+  cfOrderId?: string;
   reason: string;
   status: "FAILED" | "CANCELLED";
   rawPayload?: string;
 }) {
-  const existingOrder = await prisma.order.findFirst({
-    where: params.orderId
-      ? { id: params.orderId }
-      : params.txnid
-        ? { payment: { is: { transactionId: params.txnid } } }
-        : params.orderNumber
-          ? { orderNumber: params.orderNumber }
-          : { id: "__nonexistent__" },
-    include: { payment: true },
+  const existingOrder = await findOrderByCashfreeRefs({
+    orderId: params.orderId,
+    orderNumber: params.orderNumber,
+    cfOrderId: params.cfOrderId,
   });
 
   if (!existingOrder || existingOrder.payment?.status === "COMPLETED") {
@@ -404,77 +423,50 @@ export async function recordPayuPaymentAttemptFailure(params: {
         status: existingOrder.status,
         note:
           params.status === "CANCELLED"
-            ? `Customer cancelled PayU checkout (${params.reason}).`
-            : `PayU payment failed (${params.reason}).`,
-        actor: "payu",
+            ? `Customer cancelled Cashfree checkout (${params.reason}).`
+            : `Cashfree payment failed (${params.reason}).`,
+        actor: "cashfree",
         actorType: "SYSTEM",
       },
     }),
   ]);
 }
 
-async function findOrderByPayuRefs(refs: {
+export async function recordCashfreeRefundEvent(params: {
   orderNumber?: string;
-  txnid?: string;
-  mihpayid?: string;
-}) {
-  const orConditions: any[] = [];
-  if (refs.mihpayid) {
-    orConditions.push({ payment: { is: { transactionId: refs.mihpayid } } });
-    orConditions.push({ payment: { is: { rawResponse: { contains: refs.mihpayid } } } });
-  }
-  if (refs.txnid) {
-    orConditions.push({ payment: { is: { transactionId: refs.txnid } } });
-    orConditions.push({ payment: { is: { rawResponse: { contains: refs.txnid } } } });
-  }
-  if (refs.orderNumber) {
-    orConditions.push({ orderNumber: refs.orderNumber });
-  }
-  if (orConditions.length === 0) return null;
-  return prisma.order.findFirst({
-    where: { OR: orConditions },
-    include: { payment: true },
-  });
-}
-
-export async function recordPayuRefundEvent(params: {
-  txnid?: string;
-  mihpayid?: string;
-  orderNumber?: string;
-  requestId?: string;
+  cfPaymentId?: string;
+  refundId?: string;
   refundAmountInr: number;
   refundStatus: string;
-  bankRefNum?: string;
-  refundMode?: string;
-  remark?: string;
+  refundArn?: string;
+  refundNote?: string;
   rawPayload?: string;
 }): Promise<{ ok: boolean; duplicate?: boolean; statusCode: number; orderNumber?: string; message?: string }> {
-  const existingOrder = await findOrderByPayuRefs({
-    txnid: params.txnid,
-    mihpayid: params.mihpayid,
+  const existingOrder = await findOrderByCashfreeRefs({
     orderNumber: params.orderNumber,
+    cfPaymentId: params.cfPaymentId,
   });
   if (!existingOrder) {
     return { ok: false, statusCode: 404, message: "Order not found for refund webhook." };
   }
 
   const normalizedStatus = params.refundStatus.trim().toLowerCase();
-  const refId = params.requestId || params.mihpayid || params.txnid || existingOrder.id;
-  const eventKey = `payu_refund_${refId}_${normalizedStatus}`;
+  const refId = params.refundId || params.cfPaymentId || existingOrder.id;
+  const eventKey = `cf_refund_${refId}_${normalizedStatus}`;
 
   try {
     await prisma.$transaction(async (tx) => {
       await tx.webhookEvent.create({
         data: {
           eventId: eventKey,
-          source: "payu",
-          eventType: `payu.refund.${normalizedStatus}`,
+          source: "cashfree",
+          eventType: `cashfree.refund.${normalizedStatus}`,
           payload: params.rawPayload ?? null,
           processed: true,
         },
       });
 
-      const isSuccess = normalizedStatus === "success";
+      const isSuccess = normalizedStatus === "success" || normalizedStatus === "processed";
       const currentRefunded = Number(existingOrder.refundedAmount ?? 0);
       const nextRefunded = isSuccess
         ? Math.min(existingOrder.total, currentRefunded + Math.max(0, params.refundAmountInr))
@@ -500,12 +492,11 @@ export async function recordPayuRefundEvent(params: {
       }
 
       const detailParts = [
-        `PayU Refund ${isSuccess ? "succeeded" : `status: ${normalizedStatus}`}`,
+        `Cashfree Refund ${isSuccess ? "succeeded" : `status: ${normalizedStatus}`}`,
         `Amount: ₹${params.refundAmountInr.toFixed(2)}`,
-        params.requestId ? `Ref: ${params.requestId}` : "",
-        params.bankRefNum ? `ARN/Bank Ref: ${params.bankRefNum}` : "",
-        params.refundMode ? `Mode: ${params.refundMode}` : "",
-        params.remark ? `Remark: ${params.remark}` : "",
+        params.refundId ? `Refund ID: ${params.refundId}` : "",
+        params.refundArn ? `ARN: ${params.refundArn}` : "",
+        params.refundNote ? `Note: ${params.refundNote}` : "",
       ].filter(Boolean);
 
       await tx.orderEvent.create({
@@ -513,7 +504,7 @@ export async function recordPayuRefundEvent(params: {
           orderId: existingOrder.id,
           status: existingOrder.status,
           note: detailParts.join(" · "),
-          actor: "payu-webhook",
+          actor: "cashfree-webhook",
           actorType: "SYSTEM",
         },
       });
@@ -535,8 +526,8 @@ export async function recordPayuRefundEvent(params: {
     entity: "Payment",
     entityId: existingOrder.id,
     afterState: {
-      event: "payu_refund",
-      requestId: params.requestId || null,
+      event: "cashfree_refund",
+      refundId: params.refundId || null,
       refundAmountInr: params.refundAmountInr,
       refundStatus: normalizedStatus,
     },
@@ -545,30 +536,32 @@ export async function recordPayuRefundEvent(params: {
   return { ok: true, statusCode: 200, orderNumber: existingOrder.orderNumber };
 }
 
-export async function recordPayuDisputeEvent(params: {
-  mihpayid: string;
-  cbId: string;
-  cbStatus: string;
-  cbAmount?: number;
-  cbType?: string;
-  reasonCode?: string;
-  dueDate?: string;
+export async function recordCashfreeDisputeEvent(params: {
+  orderNumber?: string;
+  cfPaymentId?: string;
+  disputeId: string;
+  disputeStatus: string;
+  disputeAmount?: number;
+  reasonDescription?: string;
   rawPayload?: string;
 }): Promise<{ ok: boolean; duplicate?: boolean; statusCode: number; orderNumber?: string; message?: string }> {
-  const existingOrder = await findOrderByPayuRefs({ mihpayid: params.mihpayid });
+  const existingOrder = await findOrderByCashfreeRefs({
+    orderNumber: params.orderNumber,
+    cfPaymentId: params.cfPaymentId,
+  });
   if (!existingOrder) {
     return { ok: false, statusCode: 404, message: "Order not found for dispute webhook." };
   }
 
-  const eventKey = `payu_dispute_${params.cbId}_${params.cbStatus.trim().toLowerCase().replace(/\s+/g, "_")}`;
+  const eventKey = `cf_dispute_${params.disputeId}_${params.disputeStatus.trim().toLowerCase().replace(/\s+/g, "_")}`;
 
   try {
     await prisma.$transaction(async (tx) => {
       await tx.webhookEvent.create({
         data: {
           eventId: eventKey,
-          source: "payu",
-          eventType: "payu.dispute",
+          source: "cashfree",
+          eventType: "cashfree.dispute",
           payload: params.rawPayload ?? null,
           processed: true,
         },
@@ -583,14 +576,12 @@ export async function recordPayuDisputeEvent(params: {
       }
 
       const detailParts = [
-        `PayU Dispute/Chargeback (${params.cbId})`,
-        `Status: ${params.cbStatus}`,
-        typeof params.cbAmount === "number" && Number.isFinite(params.cbAmount)
-          ? `Amount: ₹${params.cbAmount.toFixed(2)}`
+        `Cashfree Dispute (${params.disputeId})`,
+        `Status: ${params.disputeStatus}`,
+        typeof params.disputeAmount === "number" && Number.isFinite(params.disputeAmount)
+          ? `Amount: ₹${params.disputeAmount.toFixed(2)}`
           : "",
-        params.cbType ? `Type: ${params.cbType}` : "",
-        params.reasonCode ? `Reason: ${params.reasonCode}` : "",
-        params.dueDate ? `Due Date: ${params.dueDate}` : "",
+        params.reasonDescription ? `Reason: ${params.reasonDescription}` : "",
       ].filter(Boolean);
 
       await tx.orderEvent.create({
@@ -598,7 +589,7 @@ export async function recordPayuDisputeEvent(params: {
           orderId: existingOrder.id,
           status: holdEligible ? "ON_HOLD" : existingOrder.status,
           note: detailParts.join(" · "),
-          actor: "payu-webhook",
+          actor: "cashfree-webhook",
           actorType: "SYSTEM",
         },
       });
@@ -620,10 +611,10 @@ export async function recordPayuDisputeEvent(params: {
     entity: "Order",
     entityId: existingOrder.id,
     afterState: {
-      event: "payu_dispute",
-      cbId: params.cbId,
-      cbStatus: params.cbStatus,
-      cbAmount: params.cbAmount ?? null,
+      event: "cashfree_dispute",
+      disputeId: params.disputeId,
+      disputeStatus: params.disputeStatus,
+      disputeAmount: params.disputeAmount ?? null,
     },
   }).catch(() => {});
 

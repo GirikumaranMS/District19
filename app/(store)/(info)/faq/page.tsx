@@ -38,7 +38,7 @@ export default function FAQPage() {
     },
     {
       q: "What payment methods are accepted?",
-      a: "We accept 100% online prepaid payments via PayU Hosted Checkout, supporting UPI (GPay, PhonePe, Paytm, QR), Credit & Debit Cards (Visa, Mastercard, RuPay), and Net Banking. Cash on Delivery (COD) is not available.",
+      a: "We accept 100% online prepaid payments via Cashfree Payments, supporting UPI (GPay, PhonePe, Paytm, QR), Credit & Debit Cards (Visa, Mastercard, RuPay), and Net Banking. Cash on Delivery (COD) is not available.",
     },
     {
       q: "What is your return and cancellation policy?",

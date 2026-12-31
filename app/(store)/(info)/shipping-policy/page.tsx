@@ -38,7 +38,7 @@ export default function ShippingPolicyPage() {
             2. Free Shipping Threshold &amp; Prepaid Orders
           </h2>
           <p>
-            All orders are prepaid online via UPI, Credit/Debit Cards, or Net Banking through PayU (Cash on Delivery is unavailable). We provide{" "}
+            All orders are prepaid online via UPI, Credit/Debit Cards, or Net Banking through Cashfree Payments (Cash on Delivery is unavailable). We provide{" "}
             <strong>FREE Standard Shipping</strong> across India on all orders of{" "}
             <strong>₹{siteConfig.shipping.freeShippingThreshold} and above</strong>. For orders below ₹{siteConfig.shipping.freeShippingThreshold}, a flat standard delivery charge of ₹{siteConfig.shipping.flatShippingFee} applies at checkout.
           </p>

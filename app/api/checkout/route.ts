@@ -7,18 +7,15 @@ import { getActiveSessionUser } from "@/lib/auth/session-server";
 import { validateCsrf } from "@/lib/security/csrf";
 import { getCustomerAccessPolicy } from "@/lib/db/policy-service";
 import { verifyGuestOtpCookie } from "@/lib/auth/guest-otp";
+import { checkEndpointRateLimit, getClientIp } from "@/lib/auth/rate-limiter";
 import { verifyAndPriceLineItem, type VerifiedLineItem } from "@/lib/db/pricing-server";
 import { generateOrderNumber } from "@/lib/utils";
 import {
-  computePayuRequestHash,
-  formatPayuAmount,
-  generatePayuTxnid,
-  getPayuConfig,
-  getPayuPaymentUrl,
+  createCashfreeOrder,
+  getCashfreeConfig,
   getRequestOrigin,
-  isPayuConfigured,
-  sanitizePayuField,
-} from "@/lib/payu/client";
+  isCashfreeConfigured,
+} from "@/lib/cashfree/client";
 
 export const dynamic = "force-dynamic";
 
@@ -61,9 +58,9 @@ export async function POST(req: Request) {
     const csrf = validateCsrf(req);
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-    if (!isPayuConfigured()) {
+    if (!isCashfreeConfigured()) {
       console.error(
-        "[Checkout] PayU credentials missing: set PAYU_MERCHANT_KEY and PAYU_MERCHANT_SALT (or PAYU_SALT) in server environment."
+        "[Checkout] Cashfree credentials missing: set CASHFREE_CLIENT_ID and CASHFREE_CLIENT_SECRET in server environment."
       );
       return NextResponse.json(
         {
@@ -75,7 +72,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const payuConfig = getPayuConfig()!;
+    const cfConfig = getCashfreeConfig()!;
     const body = await req.json();
     const parsed = checkoutSchema.safeParse(body);
     if (!parsed.success) {
@@ -91,6 +88,18 @@ export async function POST(req: Request) {
     const legacyUser = supabaseUser ? null : await getActiveSessionUser(req);
     const authUser = supabaseUser ?? legacyUser;
     const policy = await getCustomerAccessPolicy();
+    const ip = getClientIp(req);
+
+    const rateKey = authUser
+      ? `checkout:user:${authUser.id}`
+      : `checkout:ip:${ip}`;
+    const rate = await checkEndpointRateLimit(rateKey, 15, 15);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { message: "Too many checkout attempts. Please wait a few minutes and try again." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
 
     if (!authUser) {
       if (!policy.GUEST_CHECKOUT) {
@@ -189,10 +198,8 @@ export async function POST(req: Request) {
     }
 
     const orderNumber = generateOrderNumber();
-    const txnid = generatePayuTxnid();
-    const amountFormatted = formatPayuAmount(total);
 
-    await prisma.order.create({
+    const order = await prisma.order.create({
       data: {
         orderNumber,
         userId: authUser?.id || null,
@@ -238,13 +245,12 @@ export async function POST(req: Request) {
         },
         payment: {
           create: {
-            paymentProvider: "payu",
-            transactionId: txnid,
+            paymentProvider: "cashfree",
+            transactionId: orderNumber,
             status: "PENDING",
             amount: total,
             currency: "INR",
             paymentMethod,
-            rawResponse: JSON.stringify({ txnid, amount: amountFormatted, mode: payuConfig.mode }),
           },
         },
         shipment: {
@@ -256,7 +262,7 @@ export async function POST(req: Request) {
         events: {
           create: {
             status: "PENDING",
-            note: `PayU Hosted Checkout (${paymentMethod}, txnid: ${txnid}) initialized; awaiting payment.`,
+            note: `Cashfree Checkout (${paymentMethod}) initialized; awaiting payment.`,
             actor: shippingAddress.email,
             actorType: "CUSTOMER",
           },
@@ -265,58 +271,57 @@ export async function POST(req: Request) {
     });
 
     const origin = getRequestOrigin(req);
-    const productinfo = sanitizePayuField(`District19 Order ${orderNumber}`, 95);
-    const firstname = sanitizePayuField(shippingAddress.fullName.split(/\s+/)[0] || shippingAddress.fullName, 50);
-    const email = sanitizePayuField(shippingAddress.email, 80);
-    const phoneDigits = shippingAddress.phone.replace(/\D/g, "");
-    const phone =
-      phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits || "9999999999";
-    const udf1 = sanitizePayuField(orderNumber, 40);
-    const udf2 = sanitizePayuField(paymentMethod, 20);
+    const returnUrl = `${origin}/payment-status?order_id={order_id}`;
+    const notifyUrl = `${origin}/api/cashfree-webhook`;
 
-    const hash = computePayuRequestHash({
-      key: payuConfig.merchantKey,
-      txnid,
-      amount: amountFormatted,
-      productinfo,
-      firstname,
-      email,
-      udf1,
-      udf2,
-      udf3: "",
-      udf4: "",
-      udf5: "",
-      salt: payuConfig.salt,
+    let cfOrder;
+    try {
+      cfOrder = await createCashfreeOrder({
+        orderId: order.orderNumber,
+        orderAmountInr: total,
+        customerId: authUser?.id || `guest_${shippingAddress.phone}`,
+        customerName: shippingAddress.fullName,
+        customerEmail: shippingAddress.email,
+        customerPhone: shippingAddress.phone,
+        returnUrl,
+        notifyUrl,
+        orderNote: `District19 Order #${order.orderNumber}`,
+      });
+    } catch (cfErr) {
+      console.error("[Checkout] Failed creating Cashfree order:", cfErr);
+      await prisma.order.delete({ where: { id: order.id } }).catch(() => {});
+      return NextResponse.json(
+        { message: "Unable to connect to the payment gateway right now. Please try again." },
+        { status: 502 }
+      );
+    }
+
+    await prisma.payment.update({
+      where: { orderId: order.id },
+      data: {
+        transactionId: String(cfOrder.cf_order_id || order.orderNumber),
+        rawResponse: JSON.stringify({
+          orderId: cfOrder.order_id,
+          cfOrderId: cfOrder.cf_order_id,
+          paymentSessionId: cfOrder.payment_session_id,
+          env: cfConfig.env,
+        }),
+      },
     });
-
-    const params: Record<string, string> = {
-      key: payuConfig.merchantKey,
-      txnid,
-      amount: amountFormatted,
-      productinfo,
-      firstname,
-      email,
-      phone,
-      surl: `${origin}/api/payments/payu/success`,
-      furl: `${origin}/api/payments/payu/failure`,
-      udf1,
-      udf2,
-      hash,
-    };
 
     return NextResponse.json({
       success: true,
-      provider: "payu",
-      mode: payuConfig.mode,
-      actionUrl: getPayuPaymentUrl(payuConfig.mode),
-      txnid,
-      orderNumber,
+      provider: "cashfree",
+      mode: cfConfig.env,
+      paymentSessionId: cfOrder.payment_session_id,
+      orderId: cfOrder.order_id,
+      cfOrderId: String(cfOrder.cf_order_id || ""),
+      orderNumber: order.orderNumber,
       amount: total,
-      amountFormatted,
-      params,
+      currency: "INR",
     });
   } catch (err) {
-    console.error("[Checkout] Unexpected PayU checkout error:", err);
+    console.error("[Checkout] Unexpected Cashfree checkout error:", err);
     return NextResponse.json(
       { message: "We couldn't start your payment right now. Your bag is saved — please try again." },
       { status: 500 }

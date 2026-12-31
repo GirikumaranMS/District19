@@ -704,7 +704,7 @@ describe("Phase 2: Payment Webhook Signature, Idempotency & Audit Trail", () => 
         carrier: "Bluedart",
         payment: {
           create: {
-            paymentProvider: "PAYU",
+            paymentProvider: "CASHFREE",
             status: "PENDING",
             amount: 999,
             currency: "INR",
@@ -715,33 +715,32 @@ describe("Phase 2: Payment Webhook Signature, Idempotency & Audit Trail", () => 
     });
   });
 
-  it("rejects unsigned PayU webhook requests cleanly with 400", async () => {
-    process.env.PAYU_MERCHANT_KEY = "test_key";
-    process.env.PAYU_SALT = "test_salt";
-    const req = new Request("http://localhost:3000/api/payments/webhook", {
+  it("rejects unsigned Cashfree webhook requests cleanly with 401", async () => {
+    process.env.CASHFREE_CLIENT_ID = "cf_test_id";
+    process.env.CASHFREE_CLIENT_SECRET = "cf_test_secret";
+    const req = new Request("http://localhost:3000/api/cashfree-webhook", {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ txnid: "D19TEST", status: "success" }).toString(),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "PAYMENT_SUCCESS_WEBHOOK", data: { order: { order_id: "D19TEST" } } }),
     });
     const res = await webhookPost(req);
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(401);
   });
 
-  it("rejects forged PayU webhook signature cleanly with 400", async () => {
-    process.env.PAYU_MERCHANT_KEY = "test_key";
-    process.env.PAYU_SALT = "test_salt";
-    const req = new Request("http://localhost:3000/api/payments/webhook", {
+  it("rejects forged Cashfree webhook signature cleanly with 401", async () => {
+    process.env.CASHFREE_CLIENT_ID = "cf_test_id";
+    process.env.CASHFREE_CLIENT_SECRET = "cf_test_secret";
+    const req = new Request("http://localhost:3000/api/cashfree-webhook", {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        key: "test_key",
-        txnid: "D19TEST",
-        status: "success",
-        hash: "0".repeat(128),
-      }).toString(),
+      headers: {
+        "Content-Type": "application/json",
+        "x-webhook-timestamp": String(Date.now()),
+        "x-webhook-signature": "forged_signature_base64==",
+      },
+      body: JSON.stringify({ type: "PAYMENT_SUCCESS_WEBHOOK", data: { order: { order_id: "D19TEST" } } }),
     });
     const res = await webhookPost(req);
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(401);
   });
 });
 
@@ -893,14 +892,14 @@ describe("Phase 3 Hardening: Staff vs Manager Order RBAC, Concurrency & Upload S
     expect(data.order.status).toBe("CANCELLED");
   });
 
-  it("verifies unsigned PayU webhook requests return 400 consistently under concurrency", async () => {
-    process.env.PAYU_MERCHANT_KEY = "test_key";
-    process.env.PAYU_SALT = "test_salt";
+  it("verifies unsigned Cashfree webhook requests return 401 consistently under concurrency", async () => {
+    process.env.CASHFREE_CLIENT_ID = "cf_test_id";
+    process.env.CASHFREE_CLIENT_SECRET = "cf_test_secret";
     const makeWebhookReq = () =>
-      new Request("http://localhost:3000/api/payments/webhook", {
+      new Request("http://localhost:3000/api/cashfree-webhook", {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ txnid: "D19TESTCONCURRENT", status: "success" }).toString(),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "PAYMENT_SUCCESS_WEBHOOK", data: { order: { order_id: "D19CONC" } } }),
       });
 
     const [resA, resB] = await Promise.all([
@@ -908,8 +907,8 @@ describe("Phase 3 Hardening: Staff vs Manager Order RBAC, Concurrency & Upload S
       webhookPost(makeWebhookReq()),
     ]);
 
-    expect(resA.status).toBe(400);
-    expect(resB.status).toBe(400);
+    expect(resA.status).toBe(401);
+    expect(resB.status).toBe(401);
   });
 
   it("upload route rejects spoofed SVG disguised with .png extension (400 Bad Request)", async () => {

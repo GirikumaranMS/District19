@@ -39,11 +39,11 @@ export default function PrivacyPolicyPage() {
 
         <section className="space-y-2">
           <h2 className="text-base font-bold uppercase text-white tracking-wide">
-            2. Online Payments via PayU
+            2. Online Payments via Cashfree
           </h2>
           <p>
             All prepaid transactions (UPI, Credit/Debit Cards, and Net Banking) are tokenized and processed securely through{" "}
-            <strong className="text-white">PayU Hosted Checkout</strong>, a PCI-DSS Level 1 compliant payment gateway using 256-bit SSL encryption and server-side SHA-512 hash verification. Cash on Delivery is not supported.
+            <strong className="text-white">Cashfree Payments</strong>, a PCI-DSS Level 1 compliant payment gateway using 256-bit SSL encryption and HMAC-SHA256 webhook verification. Cash on Delivery is not supported.
           </p>
         </section>
 
