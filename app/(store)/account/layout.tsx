@@ -7,7 +7,7 @@ import { AccountShell } from "@/components/account/AccountShell";
 
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
-  const sessionUser = supabaseUser ?? (await getActiveSessionUser());
+  const sessionUser = supabaseUser ?? (await getActiveSessionUser().catch(() => null));
 
   if (!sessionUser) {
     const pathname = headers().get("x-pathname") || "/account";

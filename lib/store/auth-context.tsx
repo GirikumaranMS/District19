@@ -64,6 +64,7 @@ interface AuthContextType {
   ) => Promise<{
     success: boolean;
     message?: string;
+    code?: string;
     user?: UserProfile;
     requires2FA?: boolean;
   }>;
@@ -249,6 +250,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       return {
         success: false,
+        code: data.code,
         message: data.message || "Invalid credentials",
         requires2FA: data.requires2FA,
       };

@@ -8,20 +8,20 @@ export const dynamic = "force-dynamic";
 
 export default async function AccountOrdersPage() {
   let userId: string | null = null;
+  let initialError = "";
+  let orders: any[] = [];
+
   try {
     const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
     if (supabaseUser) {
       userId = supabaseUser.id;
     } else {
-      const legacyUser = await getActiveSessionUser();
+      const legacyUser = await getActiveSessionUser().catch(() => null);
       userId = legacyUser?.id ?? null;
     }
-  } catch {
-    userId = null;
-  }
 
-  const orders = userId
-    ? await prisma.order.findMany({
+    if (userId) {
+      const rows = await prisma.order.findMany({
         where: { userId },
         orderBy: { createdAt: "desc" },
         include: {
@@ -29,8 +29,13 @@ export default async function AccountOrdersPage() {
           payment: true,
           shipment: true,
         },
-      })
-    : [];
+      });
+      orders = JSON.parse(JSON.stringify(rows));
+    }
+  } catch (err) {
+    console.error("[account/orders] Failed to load orders:", err);
+    initialError = "Could not load your orders right now. Please tap Retry below.";
+  }
 
-  return <AccountOrdersClient initialOrders={JSON.parse(JSON.stringify(orders))} />;
+  return <AccountOrdersClient initialOrders={orders} initialError={initialError} />;
 }

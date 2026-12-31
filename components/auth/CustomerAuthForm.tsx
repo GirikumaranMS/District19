@@ -22,6 +22,8 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   invalid_profile: "We couldn't read your social profile details. Please try again.",
   provider_not_configured:
     "Google/Facebook login is missing Supabase Auth keys in this environment. Sign in with email and password, or set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY and redeploy.",
+  callback_failed:
+    "We couldn't complete Google sign-in right now. Please try again, or create/sign in with email and password below.",
   admin_must_use_password:
     "Staff and administrator accounts must sign in with email and password via the Admin portal.",
   account_disabled: "This account has been deactivated. Contact customer support.",
@@ -79,6 +81,7 @@ export function CustomerAuthForm({
   const [needs2FA, setNeeds2FA] = useState(false);
 
   const [localError, setLocalError] = useState("");
+  const [accountNotFoundPrompt, setAccountNotFoundPrompt] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [socialLoading, setSocialLoading] = useState<"google" | "facebook" | null>(null);
@@ -133,6 +136,7 @@ export function CustomerAuthForm({
 
     setSubmitting(true);
     setError("");
+    setAccountNotFoundPrompt(false);
     const res = await login(
       email.trim(),
       password,
@@ -148,6 +152,9 @@ export function CustomerAuthForm({
     if (res.success && res.user) {
       onAuthenticated?.(res.user);
     } else {
+      if (res.code === "ACCOUNT_NOT_FOUND") {
+        setAccountNotFoundPrompt(true);
+      }
       setError(res.message || "Invalid email or password.");
     }
   };
@@ -280,9 +287,43 @@ export function CustomerAuthForm({
         <div
           role="alert"
           aria-live="assertive"
-          className="p-3 rounded-[4px] bg-red-950/70 border border-red-800 text-red-200 text-xs"
+          className="p-3 rounded-[4px] bg-red-950/70 border border-red-800 text-red-200 text-xs space-y-2"
         >
-          {localError}
+          <p>{localError}</p>
+          {accountNotFoundPrompt && tab === "login" && (
+            <button
+              type="button"
+              onClick={() => {
+                setTab("register");
+                onTabChange?.("register");
+                setAccountNotFoundPrompt(false);
+                setError("");
+                setFieldErrors({});
+              }}
+              className="text-amber-400 hover:text-amber-300 font-semibold underline"
+            >
+              Create an account first &rarr;
+            </button>
+          )}
+        </div>
+      )}
+
+      {onErrorChange && accountNotFoundPrompt && tab === "login" && (
+        <div className="p-3 rounded-[4px] bg-amber-400/10 border border-amber-400/40 text-amber-200 text-xs flex items-center justify-between gap-3">
+          <span>New to District19? Create your account first to sign in.</span>
+          <button
+            type="button"
+            onClick={() => {
+              setTab("register");
+              onTabChange?.("register");
+              setAccountNotFoundPrompt(false);
+              setError("");
+              setFieldErrors({});
+            }}
+            className="px-2.5 py-1 bg-amber-400 hover:bg-amber-300 text-[#0A0A0A] font-semibold uppercase tracking-wider rounded-[3px] shrink-0"
+          >
+            Create Account
+          </button>
         </div>
       )}
 
@@ -297,9 +338,8 @@ export function CustomerAuthForm({
             setFieldErrors({});
             setNeeds2FA(false);
           }}
-          className={`min-h-[38px] text-xs font-semibold uppercase tracking-wider rounded-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-            tab === "login" ? "bg-amber-400 text-[#0A0A0A]" : "text-[#A3A3A3] hover:text-[#F5F5F5]"
-          }`}
+          className={`min-h-[38px] text-xs font-semibold uppercase tracking-wider rounded-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${tab === "login" ? "bg-amber-400 text-[#0A0A0A]" : "text-[#A3A3A3] hover:text-[#F5F5F5]"
+            }`}
         >
           Sign In
         </button>
@@ -312,9 +352,8 @@ export function CustomerAuthForm({
             setFieldErrors({});
             setNeeds2FA(false);
           }}
-          className={`min-h-[38px] text-xs font-semibold uppercase tracking-wider rounded-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-            tab === "register" ? "bg-amber-400 text-[#0A0A0A]" : "text-[#A3A3A3] hover:text-[#F5F5F5]"
-          }`}
+          className={`min-h-[38px] text-xs font-semibold uppercase tracking-wider rounded-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${tab === "register" ? "bg-amber-400 text-[#0A0A0A]" : "text-[#A3A3A3] hover:text-[#F5F5F5]"
+            }`}
         >
           Create Account
         </button>

@@ -59,10 +59,13 @@ export async function POST(req: Request) {
     });
 
     if (!user) {
-      const failed = await recordFailedAttempt(cleanIdentifier, clientIp);
+      await recordFailedAttempt(cleanIdentifier, clientIp);
       return NextResponse.json(
-        { message: failed.message },
-        { status: 401 }
+        {
+          code: "ACCOUNT_NOT_FOUND",
+          message: "No District19 account found for this email. Please create an account first.",
+        },
+        { status: 404 }
       );
     }
 

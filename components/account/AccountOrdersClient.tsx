@@ -11,13 +11,14 @@ import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 
 interface AccountOrdersClientProps {
   initialOrders: any[];
+  initialError?: string;
 }
 
-export function AccountOrdersClient({ initialOrders }: AccountOrdersClientProps) {
+export function AccountOrdersClient({ initialOrders, initialError = "" }: AccountOrdersClientProps) {
   const router = useRouter();
   const [orders, setOrders] = useState<any[]>(initialOrders);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState("");
+  const [actionError, setActionError] = useState(initialError);
 
   const refreshOrders = async () => {
     try {
@@ -65,8 +66,18 @@ export function AccountOrdersClient({ initialOrders }: AccountOrdersClientProps)
       </div>
 
       {actionError && (
-        <div className="p-3 bg-red-950/60 border border-red-800 text-red-400 text-xs font-mono">
-          {actionError}
+        <div className="p-3 bg-red-950/60 border border-red-800 text-red-400 text-xs font-mono flex items-center justify-between gap-3">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setActionError("");
+              void refreshOrders();
+            }}
+            className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white uppercase tracking-wider rounded shrink-0"
+          >
+            Retry
+          </button>
         </div>
       )}
 
@@ -167,8 +178,12 @@ export function AccountOrdersClient({ initialOrders }: AccountOrdersClientProps)
                         {item.imageUrl && (
                           <Image
                             src={item.imageUrl}
-                            alt={item.productName}
+                            alt={item.productName || "District19 item"}
                             fill
+                            unoptimized={
+                              typeof item.imageUrl === "string" &&
+                              (item.imageUrl.startsWith("http") || item.imageUrl.startsWith("data:"))
+                            }
                             className="object-cover"
                             sizes="60px"
                           />

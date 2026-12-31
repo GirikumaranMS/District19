@@ -62,22 +62,16 @@ export function createSupabaseAdminClient() {
 }
 
 /**
- * Resolves the authenticated Supabase Auth user (`auth.getUser()`) and links or
- * creates the matching Prisma `User` record (matching by `supabaseUserId` first, then email).
+ * Links or creates a Prisma `User` record from a verified Supabase Auth user object.
  */
-export async function syncSupabaseUserToPrisma(): Promise<User | null> {
-  const supabase = createSupabaseServerClient();
-  if (!supabase) return null;
-
-  const {
-    data: { user: sbUser },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !sbUser) {
-    return null;
-  }
-
+export async function syncSupabaseUserRecord(sbUser: {
+  id: string;
+  email?: string;
+  email_confirmed_at?: string | null;
+  confirmed_at?: string | null;
+  user_metadata?: Record<string, any>;
+  app_metadata?: Record<string, any>;
+}): Promise<User | null> {
   const existingBySub = await prisma.user.findUnique({
     where: { supabaseUserId: sbUser.id },
   });
@@ -93,8 +87,8 @@ export async function syncSupabaseUserToPrisma(): Promise<User | null> {
   const fullName =
     String(
       sbUser.user_metadata?.full_name ||
-        sbUser.user_metadata?.name ||
-        email.split("@")[0]
+      sbUser.user_metadata?.name ||
+      email.split("@")[0]
     ).trim() || "District19 Member";
 
   const avatar =
@@ -103,7 +97,7 @@ export async function syncSupabaseUserToPrisma(): Promise<User | null> {
     null;
 
   const provider = String(sbUser.app_metadata?.provider || "supabase");
-  const emailVerified = Boolean(sbUser.email_confirmed_at);
+  const emailVerified = Boolean(sbUser.email_confirmed_at || sbUser.confirmed_at);
 
   const existingByEmail = await prisma.user.findUnique({
     where: { email },
@@ -142,9 +136,29 @@ export async function syncSupabaseUserToPrisma(): Promise<User | null> {
 
   if (emailVerified) {
     await claimGuestOrdersForUser(linkedUser.id, linkedUser.email, linkedUser.phone).catch(
-      () => {}
+      () => { }
     );
   }
 
   return linkedUser;
+}
+
+/**
+ * Resolves the authenticated Supabase Auth user (`auth.getUser()`) and links or
+ * creates the matching Prisma `User` record (matching by `supabaseUserId` first, then email).
+ */
+export async function syncSupabaseUserToPrisma(): Promise<User | null> {
+  const supabase = createSupabaseServerClient();
+  if (!supabase) return null;
+
+  const {
+    data: { user: sbUser },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !sbUser) {
+    return null;
+  }
+
+  return syncSupabaseUserRecord(sbUser);
 }

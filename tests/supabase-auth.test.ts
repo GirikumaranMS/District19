@@ -29,6 +29,7 @@ vi.mock("@supabase/ssr", () => ({
 
 import { GET as authCallbackGet } from "@/app/auth/callback/route";
 import { GET as googleOAuthStartGet } from "@/app/api/auth/oauth/google/route";
+import { POST as loginPost } from "@/app/api/auth/login/route";
 import { isSupabaseAuthConfigured, isStaffRole } from "@/lib/auth/supabase";
 import { getAppBaseUrl } from "@/lib/auth/oauth";
 
@@ -296,5 +297,44 @@ describe("Supabase Auth & Google OAuth Callback Flow", () => {
     expect(res.headers.get("location")).toBe(
       "https://bynabngloabjgqezpnlf.supabase.co/auth/v1/authorize?provider=google"
     );
+  });
+
+  it("redirects gracefully to callback_failed instead of throwing HTTP 500 on unexpected callback errors", async () => {
+    mockExchangeCodeForSession.mockRejectedValueOnce(new Error("Simulated network drop"));
+
+    const res = await authCallbackGet(
+      new Request("http://127.0.0.1:3000/auth/callback?code=err-code&next=/", {
+        headers: {
+          "x-forwarded-host": "district19.in",
+          "x-forwarded-proto": "https",
+        },
+      })
+    );
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(
+      "https://district19.in/login?oauth_error=callback_failed&redirect=%2F"
+    );
+  });
+
+  it("tells unregistered email login attempts to create an account first (ACCOUNT_NOT_FOUND)", async () => {
+    const res = await loginPost(
+      new Request("http://localhost:3000/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify({
+          email: `no-account-${Date.now()}@district19.in`,
+          password: "SomePassword123",
+        }),
+      })
+    );
+
+    expect(res.status).toBe(404);
+    const data = await res.json();
+    expect(data.code).toBe("ACCOUNT_NOT_FOUND");
+    expect(data.message).toContain("create an account first");
   });
 });
