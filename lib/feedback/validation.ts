@@ -67,14 +67,17 @@ export interface ApprovedFeedbackItem {
   createdAt: string;
 }
 
+export type RatingBreakdown = Record<1 | 2 | 3 | 4 | 5, number>;
+
 export interface ApprovedFeedbackSummary {
   feedbacks: ApprovedFeedbackItem[];
   averageRating: number;
   totalRatings: number;
+  breakdown: RatingBreakdown;
 }
 
 export async function getApprovedFeedbackSummary(): Promise<ApprovedFeedbackSummary> {
-  const [rows, stats] = await Promise.all([
+  const [rows, stats, grouped] = await Promise.all([
     prisma.customerFeedback.findMany({
       where: { status: "APPROVED" },
       orderBy: { createdAt: "desc" },
@@ -92,7 +95,19 @@ export async function getApprovedFeedbackSummary(): Promise<ApprovedFeedbackSumm
       _avg: { rating: true },
       _count: { id: true },
     }),
+    prisma.customerFeedback.groupBy({
+      by: ["rating"],
+      where: { status: "APPROVED" },
+      _count: { id: true },
+    }),
   ]);
+
+  const breakdown: RatingBreakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+  for (const row of grouped) {
+    if (row.rating >= 1 && row.rating <= 5) {
+      breakdown[row.rating as 1 | 2 | 3 | 4 | 5] = row._count.id;
+    }
+  }
 
   const totalRatings = stats._count.id;
   const rawAvg = stats._avg.rating ?? 0;
@@ -108,5 +123,6 @@ export async function getApprovedFeedbackSummary(): Promise<ApprovedFeedbackSumm
     })),
     averageRating,
     totalRatings,
+    breakdown,
   };
 }

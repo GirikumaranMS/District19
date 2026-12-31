@@ -242,6 +242,8 @@ describe("Customer Feedback & Rating Feature", () => {
     expect(pubAfterApprove.feedbacks.some((f: any) => f.id === s1Data.feedback.id)).toBe(true);
     expect(pubAfterApprove.feedbacks.some((f: any) => f.id === s2Data.feedback.id)).toBe(true);
     expect(pubAfterApprove.totalRatings).toBeGreaterThanOrEqual(2);
+    expect(pubAfterApprove.breakdown?.["5"]).toBeGreaterThanOrEqual(1);
+    expect(pubAfterApprove.breakdown?.["2"]).toBeGreaterThanOrEqual(1);
 
     // Hide s2Data
     const hideRes = await adminFeedbackPatch(

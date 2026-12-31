@@ -1,30 +1,41 @@
 "use client";
 
-import React, { useState } from "react";
-import { CheckCircle2, MessageSquarePlus, Star, AlertCircle } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Reveal } from "@/components/ui/Reveal";
+import React, { useEffect, useRef, useState } from "react";
+import { AlertCircle, CheckCircle2, Loader2, Star } from "lucide-react";
+import { useAuth } from "@/lib/store/auth-context";
 import {
   decodeFeedbackForDisplay,
   FEEDBACK_MAX_COMMENT_LENGTH,
   type ApprovedFeedbackItem,
+  type RatingBreakdown,
 } from "@/lib/feedback/validation";
 
 interface CustomerFeedbackSectionProps {
   initialFeedbacks: ApprovedFeedbackItem[];
   initialAverageRating: number;
   initialTotalRatings: number;
+  initialBreakdown: RatingBreakdown;
 }
 
-function StarRow({ rating, size = "sm" }: { rating: number; size?: "sm" | "md" }) {
-  const dim = size === "md" ? "w-4 h-4" : "w-3.5 h-3.5";
+const RATING_LABELS: Record<number, string> = {
+  1: "Poor",
+  2: "Fair",
+  3: "Good",
+  4: "Great",
+  5: "Loved it",
+};
+
+const QUICK_TAGS = ["Fit", "Fabric", "Print quality", "Delivery"] as const;
+
+function StarDisplay({ rating, size = "sm" }: { rating: number; size?: "sm" | "md" }) {
+  const dim = size === "md" ? "w-5 h-5" : "w-4 h-4";
   return (
     <div className="flex items-center gap-1" aria-label={`${rating} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((star) => (
         <Star
           key={star}
           className={`${dim} ${
-            star <= rating ? "fill-[#FBBF24] text-[#FBBF24]" : "fill-neutral-800 text-neutral-700"
+            star <= rating ? "fill-[#FBBF24] text-[#FBBF24]" : "text-[#404040]"
           }`}
           aria-hidden="true"
         />
@@ -37,10 +48,13 @@ export function CustomerFeedbackSection({
   initialFeedbacks,
   initialAverageRating,
   initialTotalRatings,
+  initialBreakdown,
 }: CustomerFeedbackSectionProps) {
+  const { user } = useAuth();
   const [feedbacks] = useState<ApprovedFeedbackItem[]>(initialFeedbacks);
   const [averageRating] = useState<number>(initialAverageRating);
   const [totalRatings] = useState<number>(initialTotalRatings);
+  const [breakdown] = useState<RatingBreakdown>(initialBreakdown);
 
   const [rating, setRating] = useState<number>(0);
   const [hoverRating, setHoverRating] = useState<number>(0);
@@ -48,27 +62,61 @@ export function CustomerFeedbackSection({
   const [comment, setComment] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [thankYouMsg, setThankYouMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+
+  const prefilledUserRef = useRef(false);
+  const firstStarBtnRef = useRef<HTMLButtonElement | null>(null);
+  const commentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (user?.name && !prefilledUserRef.current && !name.trim()) {
+      setName(user.name);
+      prefilledUserRef.current = true;
+    }
+  }, [user, name]);
 
   const activeStars = hoverRating || rating;
+  const activeWord = activeStars > 0 ? RATING_LABELS[activeStars] : "";
 
   const handleStarKeyDown = (e: React.KeyboardEvent, value: number) => {
     if (e.key === "ArrowRight" || e.key === "ArrowUp") {
       e.preventDefault();
-      setRating(Math.min(5, (value || 1) + 1));
+      setRating(Math.min(5, (value || 0) + 1));
     } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
       e.preventDefault();
       setRating(Math.max(1, (value || 2) - 1));
     }
   };
 
+  const handleInsertTag = (tag: string) => {
+    if (isSubmitting) return;
+    setErrorMsg("");
+    const snippet = `${tag}: `;
+    setComment((prev) => {
+      if (prev.toLowerCase().includes(`${tag.toLowerCase()}:`)) {
+        return prev;
+      }
+      const next = prev.trim().length === 0 ? snippet : `${prev.trimEnd()}\n${snippet}`;
+      return next.length <= FEEDBACK_MAX_COMMENT_LENGTH
+        ? next
+        : prev;
+    });
+    commentTextareaRef.current?.focus();
+  };
+
+  const focusReviewForm = () => {
+    firstStarBtnRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    firstStarBtnRef.current?.focus({ preventScroll: true });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMsg("");
-    setThankYouMsg("");
+    setSuccessMsg("");
 
     if (rating < 1 || rating > 5) {
-      setErrorMsg("Please choose a star rating from 1 to 5.");
+      setErrorMsg("Please select a star rating from 1 to 5.");
       return;
     }
 
@@ -100,19 +148,17 @@ export function CustomerFeedbackSection({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrorMsg(data.message || "Could not submit your feedback. Please try again.");
+        setErrorMsg(data.message || "Could not post your review. Please try again.");
         return;
       }
 
-      setThankYouMsg(
-        data.message ||
-          "Thank you for your feedback! Your rating has been submitted and is pending review."
-      );
+      setSuccessMsg("Submitted for approval");
       setRating(0);
-      setName("");
+      setHoverRating(0);
       setComment("");
+      setName(user?.name || "");
     } catch {
-      setErrorMsg("Network error while submitting feedback. Please try again.");
+      setErrorMsg("Network error while posting your review. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -122,241 +168,288 @@ export function CustomerFeedbackSection({
     <section
       id="feedback"
       aria-labelledby="feedback-heading"
-      className="py-16 sm:py-20 bg-[#0A0A0A] border-b border-white/10 scroll-mt-[calc(var(--header-h)+24px)]"
+      className="min-h-[75vh] bg-[#0A0A0A] text-[#F5F5F5] py-12 sm:py-16 font-sans"
     >
-      <div className="d19-container space-y-10">
-        {/* Header & Rating Summary */}
-        <Reveal>
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/10 pb-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#FBBF24]/10 border border-[#FBBF24]/30 text-[#FBBF24] text-[10px] font-mono font-bold tracking-widest uppercase">
-                <MessageSquarePlus className="w-3 h-3" aria-hidden="true" />
-                <span>CUSTOMER VOICE</span>
-              </div>
-              <h2
-                id="feedback-heading"
-                className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-white"
-              >
-                FEEDBACK
-              </h2>
-              <p className="text-xs sm:text-sm text-[#A3A3A3]">
-                Real ratings and comments shared by District19 customers.
-              </p>
-            </div>
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        {/* Compact Header */}
+        <header className="border-b border-[#262626] pb-6 space-y-2">
+          <h1
+            id="feedback-heading"
+            className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-white"
+          >
+            FEEDBACK
+          </h1>
+          <p className="text-sm sm:text-base text-[#B3B3B3]">
+            Honest fit notes and reviews from people who wear District19.
+          </p>
+        </header>
 
-            <div className="flex items-center gap-4 bg-[#111111] border border-white/10 rounded-[8px] px-4 py-3 self-start md:self-auto">
-              <div>
-                <div className="text-[10px] font-mono uppercase tracking-wider text-[#A3A3A3]">
-                  AVERAGE RATING
-                </div>
-                <div className="flex items-baseline gap-2 mt-0.5">
-                  <span className="text-2xl font-black font-mono text-white tabular-nums">
-                    {totalRatings > 0 ? averageRating.toFixed(1) : "—"}
-                  </span>
-                  <span className="text-xs font-mono text-[#A3A3A3]">/ 5.0</span>
-                </div>
-              </div>
-              <div className="h-8 w-px bg-white/10" aria-hidden="true" />
-              <div className="space-y-1">
-                <StarRow rating={Math.round(averageRating)} size="md" />
-                <div className="text-[11px] font-mono text-[#D4D4D4]">
-                  {totalRatings} {totalRatings === 1 ? "rating" : "ratings"}
-                </div>
-              </div>
-            </div>
-          </div>
-        </Reveal>
-
+        {/* Two-column layout: Reviews left (~60%) on desktop, Sticky form right (~40%); Mobile stacked with form first */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Submission Form (5 cols) */}
-          <Reveal className="lg:col-span-5">
+          {/* Reviews Column (Left on desktop, Second on mobile) */}
+          <div className="lg:col-span-7 order-2 lg:order-1 space-y-6">
+            {totalRatings === 0 ? (
+              <div className="bg-[#141414] border border-[#262626] rounded-lg p-8 sm:p-12 text-center space-y-4">
+                <h2 className="text-xl font-bold text-white">
+                  Be the first to review District19
+                </h2>
+                <p className="text-sm text-[#B3B3B3] max-w-md mx-auto">
+                  We only publish genuine feedback from customers. Share how the fit, cotton weight, and print held up for you.
+                </p>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={focusReviewForm}
+                    className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-md bg-[#1D1D1D] hover:bg-[#262626] border border-[#333333] text-sm font-semibold text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+                  >
+                    Write the first review
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Average & 5-to-1 Star Breakdown */}
+                <div className="bg-[#141414] border border-[#262626] rounded-lg p-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
+                    <div className="sm:col-span-5 space-y-2 sm:border-r sm:border-[#262626] sm:pr-6">
+                      <div className="text-4xl font-black text-white tabular-nums">
+                        {averageRating.toFixed(1)}
+                      </div>
+                      <StarDisplay rating={Math.round(averageRating)} size="md" />
+                      <p className="text-sm text-[#B3B3B3]">
+                        Based on {totalRatings} {totalRatings === 1 ? "review" : "reviews"}
+                      </p>
+                    </div>
+
+                    <div className="sm:col-span-7 space-y-2" aria-label="Rating breakdown">
+                      {([5, 4, 3, 2, 1] as const).map((starLevel) => {
+                        const count = breakdown[starLevel] ?? 0;
+                        const pct = totalRatings > 0 ? Math.round((count / totalRatings) * 100) : 0;
+                        return (
+                          <div key={starLevel} className="flex items-center gap-3 text-xs">
+                            <span className="w-12 text-[#D4D4D4] shrink-0">
+                              {starLevel} {starLevel === 1 ? "star" : "stars"}
+                            </span>
+                            <div className="flex-1 h-2 bg-[#0A0A0A] border border-[#262626] rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-[#FBBF24] transition-[width] duration-300"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className="w-8 text-right text-[#B3B3B3] tabular-nums shrink-0">
+                              {count}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Individual Review Cards */}
+                <div className="space-y-4">
+                  {feedbacks.map((item) => {
+                    const displayName = decodeFeedbackForDisplay(item.name);
+                    const displayComment = decodeFeedbackForDisplay(item.comment);
+                    const formattedDate = new Date(item.createdAt).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    });
+
+                    return (
+                      <article
+                        key={item.id}
+                        className="bg-[#141414] border border-[#262626] rounded-lg p-5 sm:p-6 space-y-3 transition-colors duration-150 hover:border-[#363636]"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="text-sm font-semibold text-white truncate">
+                              {displayName}
+                            </span>
+                            <StarDisplay rating={item.rating} size="sm" />
+                          </div>
+                          <time dateTime={item.createdAt} className="text-xs text-[#B3B3B3] shrink-0">
+                            {formattedDate}
+                          </time>
+                        </div>
+
+                        {displayComment ? (
+                          <p className="text-sm text-[#E5E5E5] leading-relaxed whitespace-pre-line break-words">
+                            {displayComment}
+                          </p>
+                        ) : (
+                          <p className="text-sm text-[#B3B3B3]">
+                            Rated {item.rating} out of 5 stars.
+                          </p>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Sticky Review Form Column (Right on desktop, First on mobile) */}
+          <div className="lg:col-span-5 order-1 lg:order-2 lg:sticky lg:top-24">
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="bg-[#111111] border border-white/10 rounded-[8px] p-6 space-y-5"
+              aria-busy={isSubmitting}
+              className="bg-[#141414] border border-[#262626] rounded-lg p-6 space-y-5"
             >
               <div className="space-y-1">
-                <h3 className="text-sm font-black uppercase tracking-wide text-white">
-                  Share Your Experience
-                </h3>
-                <p className="text-xs text-[#A3A3A3]">
-                  Fields marked * are required.
+                <h2 className="text-lg font-bold text-white">Leave a review</h2>
+                <p className="text-sm text-[#B3B3B3]">
+                  Select a rating and tell us what you think.
                 </p>
               </div>
 
-              {thankYouMsg && (
+              {successMsg && (
                 <div
                   role="status"
-                  className="p-3.5 bg-emerald-950/60 border border-emerald-700/70 rounded-[4px] flex items-start gap-2.5 text-xs text-emerald-300"
+                  className="p-3.5 bg-emerald-950/50 border border-emerald-700/70 rounded-md flex items-center gap-2.5 text-sm text-emerald-200"
                 >
-                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
-                  <span>{thankYouMsg}</span>
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                  <span>{successMsg}</span>
                 </div>
               )}
 
               {errorMsg && (
                 <div
                   role="alert"
-                  className="p-3.5 bg-red-950/60 border border-red-800/80 rounded-[4px] flex items-start gap-2.5 text-xs text-red-300"
+                  className="p-3.5 bg-red-950/60 border border-red-800/80 rounded-md flex items-start gap-2.5 text-sm text-red-200"
                 >
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" aria-hidden="true" />
                   <span>{errorMsg}</span>
                 </div>
               )}
 
-              {/* 1-5 Star Selector */}
+              {/* Unboxed Large Stars + Label */}
               <div className="space-y-2">
-                <span
-                  id="feedback-rating-label"
-                  className="block text-xs font-mono font-bold uppercase tracking-wider text-neutral-300"
-                >
-                  Rating *
+                <span id="feedback-rating-label" className="block text-sm font-medium text-[#E5E5E5]">
+                  Your rating *
                 </span>
-                <div
-                  role="radiogroup"
-                  aria-labelledby="feedback-rating-label"
-                  className="flex items-center gap-1.5"
-                >
-                  {[1, 2, 3, 4, 5].map((star) => {
-                    const selected = rating === star;
-                    const lit = star <= activeStars;
-                    return (
-                      <button
-                        key={star}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        aria-label={`${star} ${star === 1 ? "star" : "stars"}`}
-                        onClick={() => setRating(star)}
-                        onMouseEnter={() => setHoverRating(star)}
-                        onMouseLeave={() => setHoverRating(0)}
-                        onKeyDown={(e) => handleStarKeyDown(e, star)}
-                        className="w-11 h-11 flex items-center justify-center rounded-[4px] bg-[#161616] border border-white/10 hover:border-[#FBBF24]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] transition-colors"
-                      >
-                        <Star
-                          className={`w-5 h-5 transition-colors ${
-                            lit ? "fill-[#FBBF24] text-[#FBBF24]" : "text-neutral-600"
-                          }`}
-                          aria-hidden="true"
-                        />
-                      </button>
-                    );
-                  })}
-                  <span className="ml-2 text-xs font-mono text-[#A3A3A3]">
-                    {rating > 0 ? `${rating} / 5` : "Select stars"}
+                <div className="flex flex-wrap items-center gap-3">
+                  <div
+                    role="radiogroup"
+                    aria-labelledby="feedback-rating-label"
+                    className="flex items-center gap-1"
+                  >
+                    {[1, 2, 3, 4, 5].map((star) => {
+                      const selected = rating === star;
+                      const lit = star <= activeStars;
+                      return (
+                        <button
+                          key={star}
+                          ref={star === 1 ? firstStarBtnRef : undefined}
+                          type="button"
+                          role="radio"
+                          disabled={isSubmitting}
+                          aria-checked={selected}
+                          aria-label={`${star} ${star === 1 ? "star" : "stars"} - ${RATING_LABELS[star]}`}
+                          onClick={() => {
+                            setRating(star);
+                            setErrorMsg("");
+                          }}
+                          onMouseEnter={() => setHoverRating(star)}
+                          onMouseLeave={() => setHoverRating(0)}
+                          onKeyDown={(e) => handleStarKeyDown(e, star)}
+                          className="p-1.5 rounded-md transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          <Star
+                            className={`w-8 h-8 transition-colors duration-150 ${
+                              lit ? "fill-[#FBBF24] text-[#FBBF24]" : "text-[#525252] hover:text-[#737373]"
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <span className="text-sm font-medium text-[#E5E5E5] min-w-[70px]">
+                    {activeWord ? activeWord : <span className="text-[#B3B3B3] font-normal">Tap to rate</span>}
                   </span>
                 </div>
               </div>
 
               {/* Name */}
               <div className="space-y-1.5">
-                <label
-                  htmlFor="feedback-name"
-                  className="block text-xs font-mono font-bold uppercase tracking-wider text-neutral-300"
-                >
-                  Name *
+                <label htmlFor="feedback-name" className="block text-sm font-medium text-[#E5E5E5]">
+                  Your name *
                 </label>
                 <input
                   id="feedback-name"
                   type="text"
                   required
+                  disabled={isSubmitting}
                   maxLength={80}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Your name"
-                  className="w-full h-11 px-3.5 bg-[#161616] border border-white/10 rounded-[4px] text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#FBBF24] focus:ring-1 focus:ring-[#FBBF24]"
+                  placeholder="Enter your name"
+                  className="w-full h-11 px-3.5 bg-[#0A0A0A] border border-[#262626] rounded-md text-sm text-white placeholder-[#737373] transition-colors duration-150 focus:outline-none focus:border-[#E5E5E5] focus:ring-1 focus:ring-[#E5E5E5] disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
 
-              {/* Optional Comment */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label
-                    htmlFor="feedback-comment"
-                    className="block text-xs font-mono font-bold uppercase tracking-wider text-neutral-300"
-                  >
-                    Comment (optional)
+              {/* Comment + Quick Tags */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="feedback-comment" className="block text-sm font-medium text-[#E5E5E5]">
+                    Your review <span className="text-[#B3B3B3] font-normal">(optional)</span>
                   </label>
-                  <span className="text-[11px] font-mono text-[#A3A3A3] tabular-nums">
-                    {comment.length}/{FEEDBACK_MAX_COMMENT_LENGTH}
+                  <span className="text-xs text-[#B3B3B3] tabular-nums">
+                    {comment.length} / {FEEDBACK_MAX_COMMENT_LENGTH}
                   </span>
                 </div>
+
+                <div className="flex flex-wrap items-center gap-2" aria-label="Quick topic tags">
+                  {QUICK_TAGS.map((tag) => {
+                    const alreadyAdded = comment.toLowerCase().includes(`${tag.toLowerCase()}:`);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => handleInsertTag(tag)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] disabled:opacity-50 disabled:cursor-not-allowed ${
+                          alreadyAdded
+                            ? "bg-[#262626] border-[#404040] text-white"
+                            : "bg-[#0A0A0A] border-[#262626] text-[#D4D4D4] hover:border-[#404040] hover:text-white"
+                        }`}
+                      >
+                        + {tag}
+                      </button>
+                    );
+                  })}
+                </div>
+
                 <textarea
+                  ref={commentTextareaRef}
                   id="feedback-comment"
                   rows={4}
+                  disabled={isSubmitting}
                   maxLength={FEEDBACK_MAX_COMMENT_LENGTH}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  placeholder="Tell us about the fit, fabric feel, or print quality..."
-                  className="w-full p-3.5 bg-[#161616] border border-white/10 rounded-[4px] text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#FBBF24] focus:ring-1 focus:ring-[#FBBF24]"
+                  placeholder="Write about the fit, fabric weight, print quality, or delivery..."
+                  className="w-full p-3.5 bg-[#0A0A0A] border border-[#262626] rounded-md text-sm text-white placeholder-[#737373] transition-colors duration-150 focus:outline-none focus:border-[#E5E5E5] focus:ring-1 focus:ring-[#E5E5E5] disabled:opacity-60 disabled:cursor-not-allowed"
                 />
+                <p className="text-xs text-[#B3B3B3]">
+                  Reviews go through quick moderation to filter spam before appearing publicly.
+                </p>
               </div>
 
-              <Button
+              <button
                 type="submit"
-                variant="primary"
-                size="lg"
-                isLoading={isSubmitting}
-                className="w-full bg-[#FBBF24] hover:bg-amber-300 text-black font-black uppercase text-xs tracking-wider"
+                disabled={isSubmitting}
+                className="w-full min-h-[44px] px-5 py-3 rounded-md bg-[#FBBF24] hover:bg-[#F59E0B] text-[#0A0A0A] text-sm font-bold transition-colors duration-150 inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                SUBMIT FEEDBACK
-              </Button>
+                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                <span>{isSubmitting ? "Posting review..." : "Post review"}</span>
+              </button>
             </form>
-          </Reveal>
-
-          {/* Approved Feedback Display (7 cols) */}
-          <div className="lg:col-span-7">
-            {feedbacks.length === 0 ? (
-              <div className="bg-[#111111] border border-white/10 rounded-[8px] p-10 text-center space-y-2">
-                <Star className="w-6 h-6 mx-auto text-[#FBBF24]/70" aria-hidden="true" />
-                <p className="text-base font-bold uppercase tracking-wide text-white">
-                  No reviews yet
-                </p>
-                <p className="text-xs text-[#A3A3A3] font-mono">
-                  Approved customer feedback will appear here once submitted and reviewed.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {feedbacks.map((item) => {
-                  const displayName = decodeFeedbackForDisplay(item.name);
-                  const displayComment = decodeFeedbackForDisplay(item.comment);
-                  const formattedDate = new Date(item.createdAt).toLocaleDateString("en-IN", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  });
-                  return (
-                    <article
-                      key={item.id}
-                      className="bg-[#111111] border border-white/10 rounded-[8px] p-5 flex flex-col justify-between gap-4"
-                    >
-                      <div className="space-y-3">
-                        <StarRow rating={item.rating} />
-                        {displayComment ? (
-                          <p className="text-sm text-neutral-200 leading-relaxed break-words">
-                            &ldquo;{displayComment}&rdquo;
-                          </p>
-                        ) : (
-                          <p className="text-xs font-mono text-[#A3A3A3] italic">
-                            Rated {item.rating} out of 5 stars
-                          </p>
-                        )}
-                      </div>
-                      <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2 text-xs font-mono">
-                        <span className="font-bold text-white truncate">{displayName}</span>
-                        <time
-                          dateTime={item.createdAt}
-                          className="text-[#A3A3A3] shrink-0 text-[11px]"
-                        >
-                          {formattedDate}
-                        </time>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
           </div>
         </div>
       </div>
