@@ -55,6 +55,7 @@ export default function CheckoutPage() {
   const [saveDetails, setSaveDetails] = useState(true);
   const [savedDefaultFingerprint, setSavedDefaultFingerprint] = useState<string>("");
   const promptedGuardRef = useRef(false);
+  const submitLockRef = useRef(false);
 
   // Guest OTP verification state (active only when GUEST_CHECKOUT is enabled)
   const [otpCode, setOtpCode] = useState("");
@@ -341,6 +342,8 @@ export default function CheckoutPage() {
   };
 
   const handlePlaceOrder = async () => {
+    if (submitLockRef.current || isSubmitting) return;
+    submitLockRef.current = true;
     setIsSubmitting(true);
     setErrorMessage("");
 
@@ -412,6 +415,7 @@ export default function CheckoutPage() {
           checkoutData?.message ||
             "We couldn't start your payment right now. Your bag is saved — please try again."
         );
+        submitLockRef.current = false;
         setIsSubmitting(false);
         return;
       }
@@ -419,6 +423,7 @@ export default function CheckoutPage() {
       submitPayuHostedForm(checkoutData.actionUrl, checkoutData.params);
     } catch {
       setErrorMessage("Network error while starting payment. Your bag is saved — please try again.");
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };

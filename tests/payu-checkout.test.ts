@@ -259,7 +259,8 @@ describe("PayU Hosted Checkout, COD Removal & Verification Flow", () => {
     const checkoutData = await checkoutRes.json();
     expect(checkoutData.provider).toBe("payu");
     expect(checkoutData.actionUrl).toBe("https://test.payu.in/_payment");
-    expect(checkoutData.params.enforce_paymethod).toBe("upi");
+    expect(checkoutData.params.phone).toBe("9445377955");
+    expect(checkoutData.params.enforce_paymethod).toBeUndefined();
 
     const expectedReqHash = computePayuRequestHash({
       key,

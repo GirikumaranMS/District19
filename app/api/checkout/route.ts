@@ -17,7 +17,6 @@ import {
   getPayuPaymentUrl,
   getRequestOrigin,
   isPayuConfigured,
-  mapMethodToPayuEnforce,
   sanitizePayuField,
 } from "@/lib/payu/client";
 
@@ -269,7 +268,9 @@ export async function POST(req: Request) {
     const productinfo = sanitizePayuField(`District19 Order ${orderNumber}`, 95);
     const firstname = sanitizePayuField(shippingAddress.fullName.split(/\s+/)[0] || shippingAddress.fullName, 50);
     const email = sanitizePayuField(shippingAddress.email, 80);
-    const phone = shippingAddress.phone.replace(/[^0-9+]/g, "").slice(-15) || "9999999999";
+    const phoneDigits = shippingAddress.phone.replace(/\D/g, "");
+    const phone =
+      phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits || "9999999999";
     const udf1 = sanitizePayuField(orderNumber, 40);
     const udf2 = sanitizePayuField(paymentMethod, 20);
 
@@ -298,13 +299,8 @@ export async function POST(req: Request) {
       phone,
       surl: `${origin}/api/payments/payu/success`,
       furl: `${origin}/api/payments/payu/failure`,
-      curl: `${origin}/api/payments/payu/failure`,
       udf1,
       udf2,
-      udf3: "",
-      udf4: "",
-      udf5: "",
-      enforce_paymethod: mapMethodToPayuEnforce(paymentMethod),
       hash,
     };
 
