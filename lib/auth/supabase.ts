@@ -11,15 +11,23 @@ export function isStaffRole(role: string | null | undefined): boolean {
   return Boolean(role && STAFF_ROLES.has(role.toUpperCase()));
 }
 
+export function getSupabaseServerConfig(): { url: string | undefined; anonKey: string | undefined } {
+  return {
+    url: process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL,
+    anonKey:
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+      process.env.SUPABASE_ANON_KEY,
+  };
+}
+
 export function isSupabaseAuthConfigured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  );
+  const { url, anonKey } = getSupabaseServerConfig();
+  return Boolean(url && anonKey);
 }
 
 export function createSupabaseServerClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const { url, anonKey } = getSupabaseServerConfig();
   if (!url || !anonKey) {
     return null;
   }
@@ -45,7 +53,7 @@ export function createSupabaseServerClient() {
 }
 
 export function createSupabaseAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const { url } = getSupabaseServerConfig();
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return null;
   return createClient(url, serviceKey, {

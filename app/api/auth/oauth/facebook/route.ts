@@ -8,12 +8,18 @@ import {
   redirectWithOAuthError,
   sanitizeReturnUrl,
   signOAuthCookieToken,
+  startSupabaseServerOAuth,
 } from "@/lib/auth/oauth";
 
 export async function GET(req: Request) {
   const baseUrl = getAppBaseUrl(req);
   const url = new URL(req.url);
   const returnUrl = sanitizeReturnUrl(url.searchParams.get("redirect"), "/account");
+
+  const supabaseRedirect = await startSupabaseServerOAuth(req, "facebook", baseUrl, returnUrl);
+  if (supabaseRedirect) {
+    return supabaseRedirect;
+  }
 
   const appId = process.env.FACEBOOK_APP_ID;
   if (!appId) {

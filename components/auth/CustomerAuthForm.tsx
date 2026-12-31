@@ -21,7 +21,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   email_required: "Please enter an email address to finish creating your account.",
   invalid_profile: "We couldn't read your social profile details. Please try again.",
   provider_not_configured:
-    "Social login credentials are not configured yet. Please sign in with email and password or check SETUP.md.",
+    "Google/Facebook login is missing Supabase Auth keys in this environment. Sign in with email and password, or set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY and redeploy.",
   admin_must_use_password:
     "Staff and administrator accounts must sign in with email and password via the Admin portal.",
   account_disabled: "This account has been deactivated. Contact customer support.",

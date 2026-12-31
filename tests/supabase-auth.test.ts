@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll, vi, beforeEach } from "vitest";
 import prisma from "@/lib/db/prisma";
 
-const { mockExchangeCodeForSession, mockGetUser, mockSignOut } = vi.hoisted(() => ({
+const { mockExchangeCodeForSession, mockGetUser, mockSignOut, mockSignInWithOAuth } = vi.hoisted(() => ({
   mockExchangeCodeForSession: vi.fn(),
   mockGetUser: vi.fn(),
   mockSignOut: vi.fn(),
+  mockSignInWithOAuth: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({
@@ -21,11 +22,13 @@ vi.mock("@supabase/ssr", () => ({
       exchangeCodeForSession: mockExchangeCodeForSession,
       getUser: mockGetUser,
       signOut: mockSignOut,
+      signInWithOAuth: mockSignInWithOAuth,
     },
   })),
 }));
 
 import { GET as authCallbackGet } from "@/app/auth/callback/route";
+import { GET as googleOAuthStartGet } from "@/app/api/auth/oauth/google/route";
 import { isSupabaseAuthConfigured, isStaffRole } from "@/lib/auth/supabase";
 import { getAppBaseUrl } from "@/lib/auth/oauth";
 
@@ -263,5 +266,35 @@ describe("Supabase Auth & Google OAuth Callback Flow", () => {
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("http://localhost:3000/login?oauth_error=account_disabled");
     expect(res.headers.get("set-cookie") || "").not.toContain("d19_token=");
+  });
+
+  it("initiates Supabase PKCE OAuth server-side from /api/auth/oauth/google when Supabase env exists", async () => {
+    mockSignInWithOAuth.mockResolvedValueOnce({
+      error: null,
+      data: {
+        url: "https://bynabngloabjgqezpnlf.supabase.co/auth/v1/authorize?provider=google",
+      },
+    });
+
+    const res = await googleOAuthStartGet(
+      new Request("http://127.0.0.1:3000/api/auth/oauth/google?redirect=/checkout", {
+        headers: {
+          "x-forwarded-host": "district19.in",
+          "x-forwarded-proto": "https",
+        },
+      })
+    );
+
+    expect(mockSignInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: {
+        redirectTo: "https://district19.in/auth/callback?next=%2Fcheckout",
+        queryParams: { access_type: "offline", prompt: "select_account" },
+      },
+    });
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(
+      "https://bynabngloabjgqezpnlf.supabase.co/auth/v1/authorize?provider=google"
+    );
   });
 });

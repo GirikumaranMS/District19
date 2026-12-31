@@ -112,6 +112,69 @@ export function sanitizeReturnUrl(rawUrl: string | null | undefined, fallback = 
   return fallback;
 }
 
+import { createServerClient } from "@supabase/ssr";
+import { getSupabaseServerConfig } from "@/lib/auth/supabase";
+
+export async function startSupabaseServerOAuth(
+  req: Request,
+  provider: "google" | "facebook",
+  baseUrl: string,
+  returnUrl: string
+): Promise<NextResponse | null> {
+  const { url, anonKey } = getSupabaseServerConfig();
+  if (!url || !anonKey) {
+    return null;
+  }
+
+  const cookieHeader = req.headers.get("cookie") || "";
+  const requestCookies = cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const idx = part.indexOf("=");
+      if (idx === -1) return { name: part, value: "" };
+      return {
+        name: decodeURIComponent(part.slice(0, idx).trim()),
+        value: decodeURIComponent(part.slice(idx + 1).trim()),
+      };
+    });
+
+  const cookiesToSet: Array<{ name: string; value: string; options?: Record<string, any> }> = [];
+  const supabase = createServerClient(url, anonKey, {
+    cookies: {
+      getAll() {
+        return requestCookies;
+      },
+      setAll(list) {
+        cookiesToSet.push(...list);
+      },
+    },
+  });
+
+  const redirectTo = `${baseUrl}/auth/callback?next=${encodeURIComponent(returnUrl)}`;
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo,
+      ...(provider === "google"
+        ? { queryParams: { access_type: "offline", prompt: "select_account" } }
+        : {}),
+    },
+  });
+
+  if (error || !data?.url) {
+    console.error(`Server Supabase ${provider} OAuth failed:`, error?.message);
+    return redirectWithOAuthError(baseUrl, "network_error", returnUrl);
+  }
+
+  const res = NextResponse.redirect(data.url);
+  for (const { name, value, options } of cookiesToSet) {
+    res.cookies.set(name, value, options);
+  }
+  return res;
+}
+
 export function getAppBaseUrl(req?: Request): string {
   if (req) {
     const url = new URL(req.url);
