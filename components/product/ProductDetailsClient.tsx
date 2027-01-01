@@ -33,6 +33,7 @@ import { useCart } from "@/lib/store/cart-context";
 import { useWishlist } from "@/lib/store/wishlist-context";
 import { getWeightTierLabel } from "@/config/garments";
 import { PRODUCT_SIZES } from "@/config/sizes";
+import { trackStoreEvent } from "@/lib/analytics/client";
 
 interface ProductDetailsClientProps {
   product: any;
@@ -118,6 +119,16 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
     } catch (e) {
       console.error(e);
     }
+    trackStoreEvent({
+      eventType: "PRODUCT_VIEW",
+      productId: product.id,
+      productSlug: product.slug,
+      productName: product.name,
+      metadata: {
+        category: product.category?.name || null,
+        price: product.price,
+      },
+    });
   }, [product]);
 
   const pricing = getDisplayPricing({

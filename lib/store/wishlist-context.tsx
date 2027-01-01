@@ -6,6 +6,7 @@ import {
   hasPendingWishlistMerge,
   markPendingWishlistMerge,
 } from "@/lib/store/intent-storage";
+import { trackStoreEvent } from "@/lib/analytics/client";
 
 export interface WishlistItem {
   productId: string;
@@ -168,8 +169,17 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
           });
           if (res.ok) {
             const data = await res.json();
-            setItems(data.items || []);
+            const nextItems = data.items || [];
+            setItems(nextItems);
             setHasSyncedServer(true);
+            if (nextItems.some((i: any) => i.productId === item.productId)) {
+              trackStoreEvent({
+                eventType: "WISHLIST_ADD",
+                productId: item.productId,
+                productSlug: item.slug,
+                productName: item.name,
+              });
+            }
             return true;
           }
         } catch {
@@ -177,15 +187,24 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      const wasPresent = items.some((i) => i.productId === item.productId);
       setItems((prev) => {
         const exists = prev.some((i) => i.productId === item.productId);
         return exists
           ? prev.filter((i) => i.productId !== item.productId)
           : [...prev, item];
       });
+      if (!wasPresent) {
+        trackStoreEvent({
+          eventType: "WISHLIST_ADD",
+          productId: item.productId,
+          productSlug: item.slug,
+          productName: item.name,
+        });
+      }
       return true;
     },
-    [user, requireAuth]
+    [user, requireAuth, items]
   );
 
   const removeFromWishlist = useCallback(

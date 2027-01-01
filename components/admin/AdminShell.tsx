@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
@@ -346,13 +347,24 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 
           <Link
             href="/admin/dashboard"
-            className="inline-flex items-center gap-2.5 px-1.5 focus:outline-none"
+            className="inline-flex items-center gap-2.5 px-1.5 group rounded-[8px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)]"
           >
-            <span className="w-7 h-7 rounded-[8px] bg-[var(--admin-accent)] text-[var(--admin-accent-fg)] flex items-center justify-center font-black text-xs shrink-0">
-              D19
-            </span>
-            <span className="text-base font-extrabold tracking-tight text-[var(--admin-text)]">
-              DISTRICT19
+            <div
+              style={{ backgroundColor: "#0A0A0A" }}
+              className="relative w-9 h-9 rounded-full overflow-hidden border border-[var(--admin-border)] group-hover:border-[var(--admin-accent)] transition-colors shrink-0"
+            >
+              <Image
+                src="/images/logo-transparent.png"
+                alt="District19 emblem"
+                fill
+                priority
+                unoptimized
+                className="object-contain p-0.5"
+              />
+            </div>
+            <span className="text-base font-black tracking-tight uppercase leading-none text-[var(--admin-text)]">
+              DISTRICT
+              <span style={{ color: isLight ? "#D97706" : "#FBBF24" }}>19</span>
             </span>
           </Link>
         </div>
@@ -539,7 +551,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 
         {/* Sidebar */}
         <aside
-          className={`fixed md:sticky top-16 left-0 z-20 h-[calc(100vh-4rem)] shrink-0 bg-[var(--admin-sidebar)] border-r border-[var(--admin-border)] flex flex-col justify-between transition-all duration-200 ${
+          className={`fixed md:sticky top-16 left-0 z-20 h-[calc(100vh-4rem)] shrink-0 bg-[var(--admin-sidebar)] border-r border-[var(--admin-border)] flex flex-col transition-all duration-200 ${
             isSidebarCollapsed ? "md:w-[72px]" : "md:w-64"
           } w-64 ${
             isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
@@ -622,37 +634,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
-
-          {/* Pinned Sidebar Footer */}
-          <div className="p-3 border-t border-[var(--admin-border)] space-y-1 shrink-0 bg-[var(--admin-sidebar)]">
-            {!isSidebarCollapsed && (
-              <div className="px-3 py-1 text-[11px] text-[var(--admin-text-subtle)] truncate">
-                {user.email}
-              </div>
-            )}
-            <Link
-              href="/"
-              target="_blank"
-              title="View storefront"
-              className={`flex items-center ${
-                isSidebarCollapsed ? "justify-center px-2" : "justify-between px-3"
-              } min-h-[38px] rounded-[8px] text-xs font-medium text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-2)] transition-colors`}
-            >
-              {!isSidebarCollapsed && <span>View storefront</span>}
-              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-            </Link>
-            <button
-              type="button"
-              onClick={() => logout("/admin/login")}
-              title="Sign out"
-              className={`flex items-center ${
-                isSidebarCollapsed ? "justify-center px-2" : "gap-2 px-3"
-              } w-full min-h-[38px] rounded-[8px] text-xs font-medium text-red-500 hover:bg-red-500/10 transition-colors`}
-            >
-              <LogOut className="w-3.5 h-3.5 shrink-0" />
-              {!isSidebarCollapsed && <span>Sign out</span>}
-            </button>
-          </div>
         </aside>
 
         {/* Main Workspace + Breadcrumb Bar */}

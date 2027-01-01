@@ -22,6 +22,7 @@ import {
   SearchableLocationSelect,
   type LocationOption,
 } from "@/components/checkout/SearchableLocationSelect";
+import { trackStoreEvent } from "@/lib/analytics/client";
 
 declare global {
   interface Window {
@@ -183,9 +184,22 @@ export default function CheckoutPage() {
     .filter(Boolean)
     .join(" ");
 
+  const checkoutTrackedRef = useRef(false);
   useEffect(() => {
     void loadCashfreeSdk();
   }, []);
+
+  useEffect(() => {
+    if (checkoutTrackedRef.current || isSyncing || items.length === 0) return;
+    checkoutTrackedRef.current = true;
+    trackStoreEvent({
+      eventType: "BEGIN_CHECKOUT",
+      metadata: {
+        itemCount: items.length,
+        subtotal,
+      },
+    });
+  }, [items.length, isSyncing, subtotal]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {

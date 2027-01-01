@@ -957,3 +957,25 @@ model CrmCommunicationLog {
   @@index([userId, createdAt])
   @@map("crm_communication_logs")
 }
+
+model StoreAnalyticsEvent {
+  id           String   @id @default(cuid())
+  sessionId    String   @map("session_id")
+  userId       String?  @map("user_id")
+  eventType    String   @map("event_type")
+  path         String?
+  productId    String?  @map("product_id")
+  productSlug  String?  @map("product_slug")
+  productName  String?  @map("product_name")
+  searchQuery  String?  @map("search_query")
+  resultCount  Int?     @map("result_count")
+  metadataJson String?  @map("metadata_json")
+  deviceType   String?  @map("device_type")
+  referrerHost String?  @map("referrer_host")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt, eventType])
+  @@index([eventType, productId, createdAt])
+  @@index([sessionId, createdAt])
+  @@map("store_analytics_events")
+}

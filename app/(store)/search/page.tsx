@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, Suspense } from "react";
+import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2, LayoutGrid, List } from "lucide-react";
+import { trackStoreEvent } from "@/lib/analytics/client";
 import {
   filterIndexedProducts,
   getCachedSearchIndex,
@@ -81,6 +82,20 @@ function SearchPageContent() {
     }
     return fallbackProducts;
   }, [indexItems, fallbackProducts, query]);
+
+  const lastTrackedSearchRef = useRef<string>("");
+  useEffect(() => {
+    const cleanQ = query.trim();
+    if (loading || cleanQ.length < 2) return;
+    const key = `${cleanQ.toLowerCase()}::${products.length}`;
+    if (lastTrackedSearchRef.current === key) return;
+    lastTrackedSearchRef.current = key;
+    trackStoreEvent({
+      eventType: "SEARCH",
+      searchQuery: cleanQ,
+      resultCount: products.length,
+    });
+  }, [query, loading, products.length]);
 
   return (
     <div className="d19-container py-8 sm:py-10 space-y-8">

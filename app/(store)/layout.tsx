@@ -4,6 +4,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { WhatsAppWidget } from "@/components/ui/WhatsAppWidget";
+import { StorefrontAnalyticsTracker } from "@/components/analytics/StorefrontAnalyticsTracker";
 
 export default function StoreLayout({
   children,
@@ -26,6 +27,7 @@ export default function StoreLayout({
       <Footer />
       <CartDrawer />
       <WhatsAppWidget />
+      <StorefrontAnalyticsTracker />
     </div>
   );
 }

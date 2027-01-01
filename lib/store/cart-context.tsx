@@ -8,6 +8,7 @@ import {
   hasPendingCartMerge,
   markPendingCartMerge,
 } from "@/lib/store/intent-storage";
+import { trackStoreEvent } from "@/lib/analytics/client";
 
 export interface CartItem {
   id: string;
@@ -381,6 +382,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 { ...normalizedItem, id: normalizedItem.customDesign?.designId || "tmp" },
               ])
             );
+            trackStoreEvent({
+              eventType: "ADD_TO_CART",
+              productId: normalizedItem.productId,
+              productSlug: normalizedItem.slug,
+              productName: normalizedItem.name,
+              metadata: {
+                color: normalizedItem.color,
+                size: normalizedItem.size,
+                price: normalizedItem.price,
+                quantity: normalizedItem.quantity,
+                isCustom: Boolean(normalizedItem.isCustom),
+              },
+            });
             setIsOpen(true);
             return true;
           }
@@ -406,6 +420,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           }
         }
         return [...prev, { ...normalizedItem, id }];
+      });
+      trackStoreEvent({
+        eventType: "ADD_TO_CART",
+        productId: normalizedItem.productId,
+        productSlug: normalizedItem.slug,
+        productName: normalizedItem.name,
+        metadata: {
+          color: normalizedItem.color,
+          size: normalizedItem.size,
+          price: normalizedItem.price,
+          quantity: normalizedItem.quantity,
+          isCustom: Boolean(normalizedItem.isCustom),
+        },
       });
       setIsOpen(true);
       return true;
