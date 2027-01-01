@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 
@@ -12,14 +12,14 @@ interface AdminThemeContextType {
 }
 
 const AdminThemeContext = createContext<AdminThemeContextType>({
-  theme: "dark",
+  theme: "light",
   toggleTheme: () => {},
   setTheme: () => {},
-  isLight: false,
+  isLight: true,
 });
 
 export function AdminThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<AdminTheme>("dark");
+  const [theme, setThemeState] = useState<AdminTheme>("light");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export function AdminThemeProvider({ children }: { children: React.ReactNode }) 
       if (savedTheme === "light" || savedTheme === "dark") {
         setThemeState(savedTheme);
       }
-    } catch (e) {
+    } catch {
       // ignore
     }
     setMounted(true);
@@ -38,7 +38,7 @@ export function AdminThemeProvider({ children }: { children: React.ReactNode }) 
     setThemeState(newTheme);
     try {
       localStorage.setItem("district19-admin-theme", newTheme);
-    } catch (e) {
+    } catch {
       // ignore
     }
   };
@@ -47,11 +47,17 @@ export function AdminThemeProvider({ children }: { children: React.ReactNode }) 
     setTheme(theme === "dark" ? "light" : "dark");
   };
 
-  const isLight = mounted && theme === "light";
+  const isLight = mounted ? theme === "light" : true;
 
   return (
     <AdminThemeContext.Provider value={{ theme, toggleTheme, setTheme, isLight }}>
-      <div className={isLight ? "admin-light-mode text-slate-900 bg-[#F4F5F7]" : "admin-dark-mode text-white bg-[#080808]"}>
+      <div
+        className={`min-h-screen font-sans antialiased transition-colors duration-200 ${
+          isLight
+            ? "admin-light-mode bg-[var(--admin-bg)] text-[var(--admin-text)]"
+            : "admin-dark-mode bg-[var(--admin-bg)] text-[var(--admin-text)]"
+        }`}
+      >
         {children}
       </div>
     </AdminThemeContext.Provider>

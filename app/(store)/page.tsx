@@ -1,8 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
-import prisma from "@/lib/db/prisma";
 import siteConfig from "@/config/site";
-import { withPriorPrices } from "@/lib/pricing-history";
+import { getCachedHomePageData } from "@/lib/cache/catalog-cache";
 import { HeroSlider } from "@/components/home/HeroSlider";
 import { LatestDrop } from "@/components/home/LatestDrop";
 import { CommunityReviews } from "@/components/home/CommunityReviews";
@@ -35,69 +34,16 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  // 1. Fetch Latest Drop products from live PostgreSQL database
-  // In production (NODE_ENV=production), filter out sample DEMO products
-  const isProduction = process.env.NODE_ENV === "production";
   let products: any[] = [];
-  try {
-    products = await prisma.product.findMany({
-      where: {
-        isPublished: true,
-        ...(isProduction ? { NOT: { tags: { contains: "demo" } } } : {}),
-      },
-      take: 8,
-      orderBy: { createdAt: "desc" },
-      include: {
-        category: { select: { name: true, slug: true } },
-        images: { orderBy: { sortOrder: "asc" } },
-        variants: {
-          where: { isActive: true },
-          select: { id: true, colorName: true, colorHex: true, size: true, price: true, stock: true },
-        },
-        reviews: {
-          where: { isApproved: true },
-          select: { rating: true },
-        },
-        priceHistory: {
-          orderBy: { effectiveFrom: "asc" },
-          select: { price: true, effectiveFrom: true },
-        },
-      },
-    });
-    products = withPriorPrices(products);
-  } catch (error) {
-    console.error("Error fetching homepage products:", error);
-  }
-
-  // 2. Fetch real approved community reviews from DB (No fake reviews seeded!)
   let reviews: any[] = [];
-  try {
-    reviews = await prisma.review.findMany({
-      where: { isApproved: true },
-      take: 6,
-      orderBy: { createdAt: "desc" },
-      include: {
-        product: { select: { name: true } },
-      },
-    });
-  } catch (error) {
-    console.error("Error fetching homepage reviews:", error);
-  }
-
-  // 3. Fetch custom hero slides from database if configured
   let customSlides: any[] | undefined = undefined;
   try {
-    const heroBlock = await prisma.contentBlock.findUnique({
-      where: { blockKey: "hero_slides" },
-    });
-    if (heroBlock?.content) {
-      const parsed = JSON.parse(heroBlock.content);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        customSlides = parsed;
-      }
-    }
+    const { value } = await getCachedHomePageData();
+    products = value.products;
+    reviews = value.reviews;
+    customSlides = value.customSlides;
   } catch (error) {
-    console.error("Error fetching hero slides:", error);
+    console.error("Error fetching homepage data:", error);
   }
 
   const sameAs = [

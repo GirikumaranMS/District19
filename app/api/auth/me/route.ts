@@ -10,7 +10,7 @@ export async function GET(req: Request) {
     if (auth.errorResponse) {
       return NextResponse.json(
         { user: null, message: "Authentication required", code: "UNAUTHORIZED" },
-        { status: 401 }
+        { status: 401, headers: { "Cache-Control": "no-store, no-cache, must-revalidate, private" } }
       );
     }
 
@@ -50,7 +50,10 @@ export async function GET(req: Request) {
       lastLoginMethod: userRow.lastLoginMethod,
     };
 
-    return NextResponse.json({ user });
+    return NextResponse.json(
+      { user },
+      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate, private" } }
+    );
   } catch (error) {
     return NextResponse.json(
       { user: null, message: "Authentication required", code: "UNAUTHORIZED" },

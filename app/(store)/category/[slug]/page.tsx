@@ -1,8 +1,7 @@
 import React from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import prisma from "@/lib/db/prisma";
-import { withPriorPrices } from "@/lib/pricing-history";
+import { getCachedCategoryPage } from "@/lib/cache/catalog-cache";
 import { ProductGrid } from "@/components/product/ProductGrid";
 
 interface Props {
@@ -11,9 +10,9 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   try {
-    const category = await prisma.category.findUnique({
-      where: { slug: params.slug },
-    });
+    const {
+      value: { category },
+    } = await getCachedCategoryPage(params.slug);
 
     if (!category) return { title: "Category" };
 
@@ -31,12 +30,13 @@ export default async function CategoryPage({ params }: Props) {
   const { slug } = params;
 
   let category: { id: string; name: string; description: string | null } | null = null;
+  let products: any[] = [];
   let dbUnavailable = false;
 
   try {
-    category = await prisma.category.findUnique({
-      where: { slug },
-    });
+    const { value } = await getCachedCategoryPage(slug);
+    category = value.category;
+    products = value.products;
   } catch (error) {
     console.error("Error fetching category:", error);
     dbUnavailable = true;
@@ -44,35 +44,6 @@ export default async function CategoryPage({ params }: Props) {
 
   if (!dbUnavailable && !category) {
     notFound();
-  }
-
-  let products: any[] = [];
-  if (category) {
-    try {
-      products = await prisma.product.findMany({
-        where: {
-          categoryId: category.id,
-          isPublished: true,
-        },
-        orderBy: { createdAt: "desc" },
-        include: {
-          category: { select: { name: true, slug: true } },
-          images: { orderBy: { sortOrder: "asc" } },
-          variants: {
-            where: { isActive: true },
-            select: { id: true, colorName: true, colorHex: true, size: true, price: true, stock: true },
-          },
-          reviews: { where: { isApproved: true }, select: { rating: true } },
-          priceHistory: {
-            orderBy: { effectiveFrom: "asc" },
-            select: { price: true, effectiveFrom: true },
-          },
-        },
-      });
-      products = withPriorPrices(products);
-    } catch (error) {
-      console.error("Error fetching category products:", error);
-    }
   }
 
   const displayName = category?.name || slug.replace(/-/g, " ");

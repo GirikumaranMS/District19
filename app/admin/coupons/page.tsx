@@ -5,6 +5,12 @@ import { Plus, Trash2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
+import {
+  AdminPageHeader,
+  AdminCard,
+  AdminButton,
+  AdminBadge,
+} from "@/components/admin/AdminUI";
 
 interface CouponRow {
   id: string;
@@ -127,100 +133,89 @@ export default function AdminCouponsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#222] pb-6">
-        <div>
-          <span className="text-xs font-mono font-bold tracking-widest uppercase text-neutral-400">
-            Promotional Engine
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white mt-1">
-            COUPONS & DISCOUNTS ({coupons.length})
-          </h1>
-        </div>
-
-        <Button
-          variant="primary"
-          size="md"
-          onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>CREATE COUPON</span>
-        </Button>
-      </div>
+      <AdminPageHeader
+        title={`Coupons (${coupons.length})`}
+        subtitle="Create and manage discount codes and free-shipping promos."
+        actions={
+          <AdminButton type="button" variant="primary" onClick={() => setIsModalOpen(true)}>
+            <Plus className="w-4 h-4" /> Create coupon
+          </AdminButton>
+        }
+      />
 
       {error && (
-        <div className="p-3 bg-red-950/60 border border-red-800 text-red-400 text-xs font-mono">
+        <div className="p-3.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-sm">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="py-20 flex items-center justify-center gap-2 text-xs font-mono text-neutral-400">
-          <RefreshCw className="w-4 h-4 animate-spin" /> LOADING COUPONS...
-        </div>
+        <AdminCard>
+          <div className="py-12 flex items-center justify-center gap-2 text-sm text-[var(--admin-text-muted)]">
+            <RefreshCw className="w-4 h-4 animate-spin" /> Loading coupons...
+          </div>
+        </AdminCard>
       ) : coupons.length === 0 ? (
-        <div className="p-10 bg-[#0E0E0E] border border-[#222] text-center text-xs font-mono text-neutral-400">
-          No promotional coupons created yet.
-        </div>
+        <AdminCard>
+          <div className="py-12 text-center text-sm text-[var(--admin-text-muted)]">
+            No promotional coupons created yet.
+          </div>
+        </AdminCard>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {coupons.map((c) => (
-            <div key={c.id} className="p-6 bg-[#0E0E0E] border border-[#222] space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="px-3 py-1 bg-[#1c1c1c] border border-amber-500/40 text-amber-400 font-mono font-black text-sm uppercase">
-                  {c.code}
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleActive(c)}
-                    className={`text-[10px] font-mono px-2 py-0.5 border uppercase font-bold ${
-                      c.isActive
-                        ? "bg-emerald-950 text-emerald-400 border-emerald-800"
-                        : "bg-neutral-900 text-neutral-400 border-neutral-700"
-                    }`}
-                  >
-                    {c.isActive ? "ACTIVE" : "PAUSED"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteCoupon(c.id)}
-                    className="p-1 text-neutral-500 hover:text-red-400"
-                    aria-label={`Delete coupon ${c.code}`}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              <p className="text-xs text-neutral-300 font-sans">
-                {c.description || "Store promotional code"}
-              </p>
-
-              <div className="space-y-1 text-xs font-mono text-neutral-400 pt-2 border-t border-[#222]">
-                <div className="flex justify-between">
-                  <span>Discount:</span>
-                  <strong className="text-white">
-                    {c.discountType === "FREE_SHIPPING"
-                      ? "FREE SHIPPING"
-                      : c.discountType === "PERCENTAGE"
-                        ? `${c.discountValue}% OFF`
-                        : `₹${c.discountValue} OFF`}
-                  </strong>
-                </div>
-                <div className="flex justify-between">
-                  <span>Min Order:</span>
-                  <span className="text-white">₹{c.minOrderAmount || 0}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Used Count:</span>
-                  <span className="text-white">
-                    {c.usageCount}
-                    {c.usageLimit ? ` / ${c.usageLimit}` : ""}
+            <AdminCard key={c.id}>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2.5 py-1 rounded-md bg-[var(--admin-accent-soft)] text-[var(--admin-accent-text)] font-mono font-bold text-sm">
+                    {c.code}
                   </span>
+                  <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => handleToggleActive(c)}>
+                      <AdminBadge tone={c.isActive ? "success" : "neutral"}>
+                        {c.isActive ? "Active" : "Paused"}
+                      </AdminBadge>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCoupon(c.id)}
+                      className="p-1 text-[var(--admin-text-subtle)] hover:text-red-500"
+                      aria-label={`Delete coupon ${c.code}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-sm text-[var(--admin-text-muted)]">
+                  {c.description || "Store promotional code"}
+                </p>
+
+                <div className="space-y-1.5 text-xs text-[var(--admin-text-muted)] pt-3 border-t border-[var(--admin-border)]">
+                  <div className="flex justify-between">
+                    <span>Discount</span>
+                    <strong className="text-[var(--admin-text)]">
+                      {c.discountType === "FREE_SHIPPING"
+                        ? "Free shipping"
+                        : c.discountType === "PERCENTAGE"
+                          ? `${c.discountValue}% off`
+                          : `₹${c.discountValue} off`}
+                    </strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Minimum order</span>
+                    <span className="text-[var(--admin-text)] tabular-nums">₹{c.minOrderAmount || 0}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Used count</span>
+                    <span className="text-[var(--admin-text)] tabular-nums">
+                      {c.usageCount}
+                      {c.usageLimit ? ` / ${c.usageLimit}` : ""}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
+            </AdminCard>
           ))}
         </div>
       )}

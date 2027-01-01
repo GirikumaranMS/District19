@@ -36,20 +36,36 @@ export interface ShopFiltersState {
   price: string;
   sort: string;
   q: string;
+  page?: number;
 }
 
 interface ShopCatalogClientProps {
   products: any[];
   filters: ShopFiltersState;
+  pagination?: {
+    page: number;
+    totalPages: number;
+    totalCount: number;
+    limit: number;
+  };
 }
 
-export function ShopCatalogClient({ products, filters }: ShopCatalogClientProps) {
+export function ShopCatalogClient({
+  products,
+  filters,
+  pagination,
+}: ShopCatalogClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
   const navigateWithFilters = (patch: Partial<ShopFiltersState>) => {
-    const next: ShopFiltersState = { ...filters, ...patch };
+    const resetToFirstPage = patch.page === undefined;
+    const next: ShopFiltersState = {
+      ...filters,
+      ...patch,
+      page: resetToFirstPage ? 1 : patch.page,
+    };
     const sp = new URLSearchParams();
     if (next.category && next.category !== "all") sp.set("category", next.category);
     if (next.tag && next.tag !== "all") sp.set("tag", next.tag);
@@ -58,10 +74,11 @@ export function ShopCatalogClient({ products, filters }: ShopCatalogClientProps)
     if (next.price && next.price !== "all") sp.set("price", next.price);
     if (next.sort && next.sort !== "featured") sp.set("sort", next.sort);
     if (next.q) sp.set("q", next.q);
+    if (next.page && next.page > 1) sp.set("page", String(next.page));
 
     const qs = sp.toString();
     startTransition(() => {
-      router.replace(`/shop${qs ? `?${qs}` : ""}`, { scroll: false });
+      router.replace(`/shop${qs ? `?${qs}` : ""}`, { scroll: patch.page !== undefined });
     });
   };
 
@@ -106,7 +123,11 @@ export function ShopCatalogClient({ products, filters }: ShopCatalogClientProps)
         </button>
 
         <span className="text-xs font-mono text-neutral-400 uppercase">
-          Showing <strong className="text-white">{products.length}</strong> pieces
+          Showing <strong className="text-white">{products.length}</strong>
+          {pagination && pagination.totalCount > products.length
+            ? ` of ${pagination.totalCount}`
+            : ""}{" "}
+          pieces
           {isPending ? " · Updating..." : ""}
         </span>
 
@@ -326,7 +347,40 @@ export function ShopCatalogClient({ products, filters }: ShopCatalogClientProps)
               )}
             </div>
           ) : (
-            <ProductGrid products={products} columns={3} />
+            <div className="space-y-8">
+              <ProductGrid products={products} columns={3} prioritizeFirstFour />
+              {pagination && pagination.totalPages > 1 && (
+                <nav
+                  aria-label="Catalog pagination"
+                  className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-[#222222]"
+                >
+                  <span className="text-xs font-mono text-neutral-400">
+                    Page <strong className="text-white">{pagination.page}</strong> of{" "}
+                    <strong className="text-white">{pagination.totalPages}</strong> ({pagination.totalCount} total)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={pagination.page <= 1 || isPending}
+                      onClick={() => navigateWithFilters({ page: pagination.page - 1 })}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={pagination.page >= pagination.totalPages || isPending}
+                      onClick={() => navigateWithFilters({ page: pagination.page + 1 })}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </nav>
+              )}
+            </div>
           )}
         </div>
       </div>

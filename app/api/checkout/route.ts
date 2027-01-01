@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db/prisma";
 import { siteConfig } from "@/config/site";
+import { resolveLocationShippingQuote } from "@/lib/shipping/location-rates";
 import { syncSupabaseUserToPrisma } from "@/lib/auth/supabase";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
 import { validateCsrf } from "@/lib/security/csrf";
@@ -23,6 +24,7 @@ const checkoutSchema = z.object({
   items: z.array(z.any()).min(1, "Cart cannot be empty").max(40),
   couponCode: z.string().trim().max(40).optional().nullable(),
   clientTotal: z.number().nonnegative().optional(),
+  marketingOptIn: z.boolean().optional(),
   notes: z.string().trim().max(500).optional().nullable(),
   paymentMethod: z
     .string()
@@ -44,6 +46,7 @@ const checkoutSchema = z.object({
     addressLine1: z.string().trim().min(3, "Address line 1 is required").max(200),
     addressLine2: z.string().trim().max(200).optional().nullable(),
     area: z.string().trim().max(150).optional().nullable(),
+    district: z.string().trim().max(100).optional().nullable(),
     city: z.string().trim().min(2, "City is required").max(100),
     state: z.string().trim().min(2, "State is required").max(100),
     postalCode: z.string().trim().min(4, "Postal code is required").max(20),
@@ -82,7 +85,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const { items, couponCode, clientTotal, notes, paymentMethod, shippingAddress } = parsed.data;
+    const { items, couponCode, clientTotal, marketingOptIn, notes, paymentMethod, shippingAddress } = parsed.data;
 
     const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
     const legacyUser = supabaseUser ? null : await getActiveSessionUser(req);
@@ -170,14 +173,29 @@ export async function POST(req: Request) {
       }
     }
 
-    const freeThreshold = policy.FREE_SHIPPING_THRESHOLD ?? siteConfig.shipping.freeShippingThreshold;
-    const flatFee = siteConfig.shipping.flatShippingFee || 200;
-    const expressAddOn = shippingAddress.shippingMethod === "express" ? 149 : 0;
-    const shippingFee =
-      (couponFreeShipping || subtotal >= freeThreshold) && expressAddOn === 0
-        ? 0
-        : expressAddOn || flatFee;
+    const shippingQuote = await resolveLocationShippingQuote({
+      state: shippingAddress.state,
+      district: shippingAddress.district,
+      city: shippingAddress.city,
+      pincode: shippingAddress.postalCode,
+      subtotal,
+      shippingMethod: shippingAddress.shippingMethod,
+      couponFreeShipping,
+    });
 
+    if (!shippingQuote.ok || !shippingQuote.serviceable) {
+      return NextResponse.json(
+        {
+          code: shippingQuote.code || "LOCATION_UNSERVICEABLE",
+          message:
+            shippingQuote.message ||
+            "Delivery is unavailable for the selected PIN code / location.",
+        },
+        { status: shippingQuote.code === "LOCATION_UNSERVICEABLE" ? 422 : 400 }
+      );
+    }
+
+    const shippingFee = shippingQuote.shippingFee;
     const total = Math.max(0, Math.round(subtotal - discount + shippingFee));
 
     if (clientTotal !== undefined && Math.abs(Math.round(clientTotal) - total) > 1) {
@@ -198,6 +216,22 @@ export async function POST(req: Request) {
     }
 
     const orderNumber = generateOrderNumber();
+    const persistedShippingAddress = {
+      ...shippingAddress,
+      state: shippingQuote.resolved.state,
+      district: shippingQuote.resolved.district,
+      city: shippingQuote.resolved.city,
+      postalCode: shippingQuote.resolved.pincode,
+    };
+
+    if (authUser?.id && typeof marketingOptIn === "boolean") {
+      await prisma.user
+        .update({
+          where: { id: authUser.id },
+          data: { marketingOptIn },
+        })
+        .catch(() => {});
+    }
 
     const order = await prisma.order.create({
       data: {
@@ -214,8 +248,15 @@ export async function POST(req: Request) {
         tax: 0,
         total,
         couponCode: appliedCouponCode,
-        shippingAddress: JSON.stringify(shippingAddress),
-        billingAddress: JSON.stringify(shippingAddress),
+        shippingAddress: JSON.stringify(persistedShippingAddress),
+        billingAddress: JSON.stringify(persistedShippingAddress),
+        shippingState: shippingQuote.resolved.state,
+        shippingDistrict: shippingQuote.resolved.district,
+        shippingCity: shippingQuote.resolved.city,
+        shippingPincode: shippingQuote.resolved.pincode,
+        shippingRuleSource: shippingQuote.ruleSource,
+        shippingBaseCharge: shippingQuote.baseShippingCharge,
+        shippingFreeMinOrder: shippingQuote.freeShippingMinOrder,
         notes: notes || null,
         carrier: "Bluedart Express",
         estimatedDelivery: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),

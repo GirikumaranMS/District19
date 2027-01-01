@@ -5,6 +5,7 @@ import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
 import { sendTransactionalEmail } from "@/lib/email/mailer";
 import { getOrderStatusUpdateEmailHtml } from "@/lib/email/templates";
+import { invalidateProductCache } from "@/lib/cache/redis";
 
 const CANCELLABLE_STATUSES = new Set(["PENDING", "PROCESSING", "CONFIRMED"]);
 
@@ -137,6 +138,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       beforeState: { status: order.status },
       afterState: { status: "CANCELLED", reason },
     });
+
+    await invalidateProductCache().catch(() => {});
 
     await sendTransactionalEmail({
       to: auth.user.email,

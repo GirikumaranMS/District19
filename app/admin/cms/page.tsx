@@ -10,10 +10,15 @@ import {
   Plus,
   Upload,
   Image as ImageIcon,
-  Sparkles,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import {
+  AdminPageHeader,
+  AdminCard,
+  AdminButton,
+  AdminField,
+  adminInputClass,
+  adminTextareaClass,
+} from "@/components/admin/AdminUI";
 
 interface HeroSlide {
   id: string;
@@ -239,59 +244,38 @@ export default function AdminCMSPage() {
   };
 
   return (
-    <div className="space-y-8 w-full">
-      <div className="border-b border-[#222] pb-6 flex items-center justify-between">
-        <div>
-          <span className="text-xs font-mono font-bold tracking-widest uppercase text-neutral-400">
-            Storefront CMS & Media Management
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white mt-1">
-            HERO SLIDES & HOMEPAGE CMS
-          </h1>
-        </div>
-        <Button
-          type="button"
-          onClick={handleSaveCMS}
-          variant="primary"
-          size="md"
-          className="text-xs tracking-widest"
-        >
-          SAVE ALL CHANGES
-        </Button>
-      </div>
+    <div className="space-y-6 w-full">
+      <AdminPageHeader
+        title="Homepage CMS"
+        subtitle="Manage hero slides, promotional copy, and the storefront announcement bar."
+        actions={
+          <AdminButton type="button" onClick={handleSaveCMS}>
+            Save changes
+          </AdminButton>
+        }
+      />
 
-      <form onSubmit={handleSaveCMS} className="space-y-8">
+      <form onSubmit={handleSaveCMS} className="space-y-6">
         {/* Section 1: Hero Carousel Slides */}
-        <div className="p-6 bg-[#0E0E0E] border border-[#222] space-y-6">
-          <div className="flex items-center justify-between border-b border-[#222] pb-3">
-            <div>
-              <h3 className="text-sm font-mono font-bold uppercase tracking-widest text-white">
-                1. Hero Carousel Slides ({slides.length} Slides)
-              </h3>
-              <p className="text-xs text-neutral-400 mt-0.5">
-                Reorder slides, edit copy, and upload custom images from media storage.
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addSlide}
-              className="text-xs flex items-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" /> ADD SLIDE
-            </Button>
-          </div>
-
+        <AdminCard
+          title={`Hero carousel slides (${slides.length})`}
+          subtitle="Reorder slides, edit copy, and upload hero images."
+          actions={
+            <AdminButton type="button" variant="secondary" size="sm" onClick={addSlide}>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add slide</span>
+            </AdminButton>
+          }
+        >
           <div className="space-y-4">
             {slides.map((slide, idx) => (
               <div
                 key={slide.id || idx}
-                className="p-4 bg-[#141414] border border-[#262626] rounded-sm space-y-4"
+                className="p-4 rounded-xl bg-[var(--admin-surface-2)]/60 border border-[var(--admin-border)] space-y-4"
               >
-                <div className="flex items-center justify-between border-b border-[#222] pb-2">
-                  <span className="text-xs font-mono font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#262626] text-white flex items-center justify-center text-[10px]">
+                <div className="flex items-center justify-between border-b border-[var(--admin-border)] pb-2.5">
+                  <span className="text-xs font-semibold text-[var(--admin-text)] flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-full bg-[var(--admin-accent-soft)] text-[var(--admin-accent-text)] flex items-center justify-center text-[11px] font-semibold">
                       {idx + 1}
                     </span>
                     Slide {idx + 1}: {slide.kicker}
@@ -301,8 +285,8 @@ export default function AdminCMSPage() {
                       type="button"
                       disabled={idx === 0}
                       onClick={() => moveSlide(idx, "up")}
-                      className="p-1.5 text-neutral-400 hover:text-white disabled:opacity-30 disabled:hover:text-neutral-400 transition"
-                      title="Move Up"
+                      className="p-1.5 rounded text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] disabled:opacity-30 transition"
+                      title="Move up"
                     >
                       <ArrowUp className="w-4 h-4" />
                     </button>
@@ -310,16 +294,16 @@ export default function AdminCMSPage() {
                       type="button"
                       disabled={idx === slides.length - 1}
                       onClick={() => moveSlide(idx, "down")}
-                      className="p-1.5 text-neutral-400 hover:text-white disabled:opacity-30 disabled:hover:text-neutral-400 transition"
-                      title="Move Down"
+                      className="p-1.5 rounded text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] disabled:opacity-30 transition"
+                      title="Move down"
                     >
                       <ArrowDown className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => deleteSlide(idx)}
-                      className="p-1.5 text-red-400 hover:text-red-300 transition ml-2"
-                      title="Delete Slide"
+                      className="p-1.5 rounded text-red-600 dark:text-red-400 hover:bg-red-500/10 transition ml-1"
+                      title="Delete slide"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -328,11 +312,11 @@ export default function AdminCMSPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                   {/* Left Column: Image Preview & Upload */}
-                  <div className="space-y-2">
-                    <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400">
-                      Slide Image
+                  <div className="space-y-2.5">
+                    <label className="block text-xs font-medium text-[var(--admin-text-muted)]">
+                      Slide image
                     </label>
-                    <div className="relative aspect-[16/9] w-full bg-black border border-[#2a2a2a] overflow-hidden rounded">
+                    <div className="relative aspect-[16/9] w-full rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)] overflow-hidden">
                       {slide.image ? (
                         <Image
                           src={slide.image}
@@ -342,136 +326,138 @@ export default function AdminCMSPage() {
                           className="object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-neutral-600">
+                        <div className="w-full h-full flex items-center justify-center text-[var(--admin-text-subtle)]">
                           <ImageIcon className="w-6 h-6" />
                         </div>
                       )}
                       {uploadingIndex === idx && (
-                        <div className="absolute inset-0 bg-black/80 flex items-center justify-center text-xs text-white font-mono">
+                        <div className="absolute inset-0 bg-black/75 flex items-center justify-center text-xs text-white">
                           Uploading...
                         </div>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 mt-2">
-                      <label className="flex-1 cursor-pointer bg-[#222] hover:bg-[#2a2a2a] text-white text-[11px] font-mono py-1.5 px-3 rounded text-center transition flex items-center justify-center gap-1.5">
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>Upload File</span>
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp"
-                          className="hidden"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) handleFileUpload(idx, file);
-                          }}
-                        />
-                      </label>
-                    </div>
-                    <Input
-                      label="Image Path / URL"
-                      value={slide.image}
-                      onChange={(e) => updateSlideField(idx, "image", e.target.value)}
-                      placeholder="/images/hero/hero-1.webp"
-                    />
+                    <label className="cursor-pointer w-full inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-2)] text-xs font-medium text-[var(--admin-text)] transition">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Upload file</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleFileUpload(idx, file);
+                        }}
+                      />
+                    </label>
+                    <AdminField label="Image path or URL">
+                      <input
+                        value={slide.image}
+                        onChange={(e) => updateSlideField(idx, "image", e.target.value)}
+                        placeholder="/images/hero/hero-1.webp"
+                        className={adminInputClass}
+                      />
+                    </AdminField>
                   </div>
 
                   {/* Middle & Right Column: Copy & Actions */}
                   <div className="md:col-span-2 space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <Input
-                        label="Kicker (Small Badge)"
-                        value={slide.kicker}
-                        onChange={(e) => updateSlideField(idx, "kicker", e.target.value)}
-                      />
-                      <Input
-                        label="Headline"
-                        value={slide.headline}
-                        onChange={(e) => updateSlideField(idx, "headline", e.target.value)}
-                      />
+                      <AdminField label="Kicker badge">
+                        <input
+                          value={slide.kicker}
+                          onChange={(e) => updateSlideField(idx, "kicker", e.target.value)}
+                          className={adminInputClass}
+                        />
+                      </AdminField>
+                      <AdminField label="Headline">
+                        <input
+                          value={slide.headline}
+                          onChange={(e) => updateSlideField(idx, "headline", e.target.value)}
+                          className={adminInputClass}
+                        />
+                      </AdminField>
                     </div>
-                    <div className="space-y-1">
-                      <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400">
-                        Subtitle / Description
-                      </label>
+                    <AdminField label="Subtitle">
                       <textarea
                         rows={2}
                         value={slide.subtitle}
                         onChange={(e) => updateSlideField(idx, "subtitle", e.target.value)}
-                        className="w-full bg-[#181818] border border-[#2a2a2a] p-2.5 text-xs text-white focus:outline-none focus:border-white rounded"
+                        className={adminTextareaClass}
                       />
-                    </div>
+                    </AdminField>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <Input
-                        label="Primary CTA Text"
-                        value={slide.primaryCta?.text || ""}
-                        onChange={(e) => updateSlideCta(idx, "text", e.target.value)}
-                      />
-                      <Input
-                        label="Primary CTA Link"
-                        value={slide.primaryCta?.href || ""}
-                        onChange={(e) => updateSlideCta(idx, "href", e.target.value)}
-                      />
+                      <AdminField label="Primary CTA text">
+                        <input
+                          value={slide.primaryCta?.text || ""}
+                          onChange={(e) => updateSlideCta(idx, "text", e.target.value)}
+                          className={adminInputClass}
+                        />
+                      </AdminField>
+                      <AdminField label="Primary CTA link">
+                        <input
+                          value={slide.primaryCta?.href || ""}
+                          onChange={(e) => updateSlideCta(idx, "href", e.target.value)}
+                          className={adminInputClass}
+                        />
+                      </AdminField>
                     </div>
                   </div>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </AdminCard>
 
         {/* Section 2: Promotional Banner Settings */}
-        <div className="p-6 bg-[#0E0E0E] border border-[#222] space-y-4">
-          <h3 className="text-sm font-mono font-bold uppercase tracking-widest text-white border-b border-[#222] pb-2">
-            2. Editorial Promotional Banner
-          </h3>
-          <Input
-            label="Banner Headline"
-            value={promoTitle}
-            onChange={(e) => setPromoTitle(e.target.value)}
-          />
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300">
-              Banner Paragraph
-            </label>
-            <textarea
-              rows={3}
-              value={promoContent}
-              onChange={(e) => setPromoContent(e.target.value)}
-              className="w-full bg-[#141414] border border-[#2a2a2a] p-3 text-xs text-white focus:outline-none focus:border-white rounded"
-            />
+        <AdminCard title="Editorial promotional banner">
+          <div className="space-y-4">
+            <AdminField label="Banner headline">
+              <input
+                value={promoTitle}
+                onChange={(e) => setPromoTitle(e.target.value)}
+                className={adminInputClass}
+              />
+            </AdminField>
+            <AdminField label="Banner paragraph">
+              <textarea
+                rows={3}
+                value={promoContent}
+                onChange={(e) => setPromoContent(e.target.value)}
+                className={adminTextareaClass}
+              />
+            </AdminField>
           </div>
-        </div>
+        </AdminCard>
 
         {/* Section 3: Announcement Bar */}
-        <div className="p-6 bg-[#0E0E0E] border border-[#222] space-y-4">
-          <h3 className="text-sm font-mono font-bold uppercase tracking-widest text-white border-b border-[#222] pb-2">
-            3. Storefront Announcement Ticker
-          </h3>
+        <AdminCard title="Storefront announcement bar">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Announcement Text"
-              value={announcementText}
-              onChange={(e) => setAnnouncementText(e.target.value)}
-            />
-            <Input
-              label="Target Route"
-              value={announcementLink}
-              onChange={(e) => setAnnouncementLink(e.target.value)}
-            />
+            <AdminField label="Announcement text">
+              <input
+                value={announcementText}
+                onChange={(e) => setAnnouncementText(e.target.value)}
+                className={adminInputClass}
+              />
+            </AdminField>
+            <AdminField label="Target route">
+              <input
+                value={announcementLink}
+                onChange={(e) => setAnnouncementLink(e.target.value)}
+                className={adminInputClass}
+              />
+            </AdminField>
           </div>
-        </div>
+        </AdminCard>
 
-        <div className="flex flex-wrap items-center gap-4 pt-2">
-          <Button type="submit" variant="primary" size="lg" className="text-xs tracking-widest px-8">
-            PUBLISH HOMEPAGE CHANGES
-          </Button>
+        <div className="flex flex-wrap items-center gap-4 pt-1">
+          <AdminButton type="submit">Publish homepage changes</AdminButton>
           {isSaved && (
-            <span className="text-xs text-emerald-400 font-mono font-bold flex items-center gap-1.5">
-              <Check className="w-4 h-4" /> Live Homepage & Hero Carousel Updated!
+            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+              <Check className="w-4 h-4" /> Live homepage and hero carousel updated.
             </span>
           )}
           {saveError && (
-            <span className="text-xs text-red-400 font-mono font-bold">
+            <span className="text-xs font-medium text-red-600 dark:text-red-400">
               {saveError}
             </span>
           )}

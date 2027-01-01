@@ -3,6 +3,7 @@ import { z } from "zod";
 import prisma from "@/lib/db/prisma";
 import { requireManager } from "@/lib/auth/guards";
 import { validateCsrf } from "@/lib/security/csrf";
+import { invalidateCatalogCaches } from "@/lib/cache/redis";
 
 const moderateReviewSchema = z.object({
   id: z.string().min(1),
@@ -50,6 +51,7 @@ export async function PATCH(req: Request) {
         ...(adminReply !== undefined ? { adminReply } : {}),
       },
     });
+    await invalidateCatalogCaches();
     return NextResponse.json({ success: true, review });
   } catch {
     return NextResponse.json({ message: "Review not found" }, { status: 404 });
@@ -69,6 +71,7 @@ export async function DELETE(req: Request) {
 
   try {
     await prisma.review.delete({ where: { id } });
+    await invalidateCatalogCaches();
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ message: "Review not found" }, { status: 404 });

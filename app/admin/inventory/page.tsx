@@ -6,6 +6,17 @@ import { formatCurrency } from "@/lib/utils";
 import { PRODUCT_SIZES, compareProductSizes } from "@/config/sizes";
 import { GARMENT_LIST } from "@/config/garments";
 import { PRESET_COLORS } from "@/lib/customizer/colors";
+import {
+  AdminPageHeader,
+  AdminCard,
+  AdminButton,
+  AdminBadge,
+  AdminField,
+  adminInputClass,
+  adminSelectClass,
+  adminThClass,
+  adminTdClass,
+} from "@/components/admin/AdminUI";
 
 export default function AdminInventoryPage() {
   const [activeTab, setActiveTab] = useState<"skus" | "blanks">("skus");
@@ -177,73 +188,68 @@ export default function AdminInventoryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#222] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <span className="text-xs font-mono font-bold tracking-widest uppercase text-amber-400">
-            Stock Controller
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white mt-1">
-            INVENTORY MANAGEMENT ({activeTab === "skus" ? `${variants.length} SKUs` : `${blanks.length} Blanks`})
-          </h1>
-        </div>
-
-        <div className="inline-flex border border-[#2a2a2a] bg-[#111111] p-1 rounded-[4px]">
-          <button
-            type="button"
-            onClick={() => setActiveTab("skus")}
-            className={`px-3 py-1.5 text-xs font-mono font-bold uppercase inline-flex items-center gap-1.5 ${
-              activeTab === "skus" ? "bg-amber-400 text-black" : "text-neutral-400 hover:text-white"
-            }`}
-          >
-            <Package className="w-3.5 h-3.5" />
-            <span>Product SKUs</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("blanks")}
-            className={`px-3 py-1.5 text-xs font-mono font-bold uppercase inline-flex items-center gap-1.5 ${
-              activeTab === "blanks" ? "bg-amber-400 text-black" : "text-neutral-400 hover:text-white"
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Custom Studio Blanks</span>
-          </button>
-        </div>
-      </div>
+      <AdminPageHeader
+        title={`Inventory (${activeTab === "skus" ? `${variants.length} SKUs` : `${blanks.length} blanks`})`}
+        subtitle="Manage ready-to-ship SKU stock and Custom Studio blank inventory."
+        actions={
+          <div className="inline-flex rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab("skus")}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                activeTab === "skus"
+                  ? "bg-[var(--admin-accent)] text-[var(--admin-accent-fg)] font-semibold"
+                  : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+              }`}
+            >
+              <Package className="w-3.5 h-3.5" />
+              <span>Product SKUs</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("blanks")}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                activeTab === "blanks"
+                  ? "bg-[var(--admin-accent)] text-[var(--admin-accent-fg)] font-semibold"
+                  : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Custom studio blanks</span>
+            </button>
+          </div>
+        }
+      />
 
       {/* Search Input */}
       <div className="relative max-w-md">
-        <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-[var(--admin-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           placeholder={
             activeTab === "skus"
-              ? "SEARCH SKUS, SIZES (XXS-5XL), OR COLORS..."
-              : "SEARCH GARMENT, GSM, SIZE (XXS-5XL), OR COLOR..."
+              ? "Search SKUs, sizes (XXS–5XL), or colors"
+              : "Search garment, GSM, size (XXS–5XL), or color"
           }
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-[#111111] border border-[#222] pl-10 pr-4 py-2.5 text-xs font-mono uppercase text-white placeholder-neutral-500 focus:outline-none focus:border-amber-400"
+          className={`${adminInputClass} pl-9`}
         />
       </div>
 
       {activeTab === "blanks" && (
-        <form
-          onSubmit={handleAddOrSetBlankSize}
-          className="p-4 border border-[#262626] bg-[#101010] space-y-3"
+        <AdminCard
+          title="Add or set blank size stock (XXS – 5XL)"
+          actions={
+            statusMessage ? (
+              <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                {statusMessage}
+              </span>
+            ) : undefined
+          }
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add / Set Stock for Size (XXS – 5XL)</span>
-            </h2>
-            {statusMessage && (
-              <span className="text-xs font-mono text-emerald-400">{statusMessage}</span>
-            )}
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 items-end">
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Garment</label>
+          <form onSubmit={handleAddOrSetBlankSize} className="grid grid-cols-2 sm:grid-cols-6 gap-3 items-end">
+            <AdminField label="Garment">
               <select
                 value={blankGarment}
                 onChange={(e) => {
@@ -252,7 +258,7 @@ export default function AdminInventoryPage() {
                   const cfg = GARMENT_LIST.find((g) => g.slug === slug);
                   if (cfg) setBlankGsm(cfg.defaultWeightGsm);
                 }}
-                className="w-full bg-[#181818] border border-[#2c2c2c] px-2.5 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
+                className={adminSelectClass}
               >
                 {GARMENT_LIST.map((g) => (
                   <option key={g.slug} value={g.slug}>
@@ -260,13 +266,12 @@ export default function AdminInventoryPage() {
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Weight (GSM)</label>
+            </AdminField>
+            <AdminField label="Weight (GSM)">
               <select
                 value={blankGsm}
                 onChange={(e) => setBlankGsm(Number(e.target.value))}
-                className="w-full bg-[#181818] border border-[#2c2c2c] px-2.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-400"
+                className={adminSelectClass}
               >
                 {selectedGarmentCfg.fabricWeights.map((fw) => (
                   <option key={fw.gsm} value={fw.gsm}>
@@ -274,13 +279,12 @@ export default function AdminInventoryPage() {
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Color</label>
+            </AdminField>
+            <AdminField label="Color">
               <select
                 value={blankColor}
                 onChange={(e) => setBlankColor(e.target.value)}
-                className="w-full bg-[#181818] border border-[#2c2c2c] px-2.5 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
+                className={adminSelectClass}
               >
                 {PRESET_COLORS.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -288,13 +292,12 @@ export default function AdminInventoryPage() {
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Size</label>
+            </AdminField>
+            <AdminField label="Size">
               <select
                 value={blankSize}
                 onChange={(e) => setBlankSize(e.target.value)}
-                className="w-full bg-[#181818] border border-[#2c2c2c] px-2.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-400"
+                className={adminSelectClass}
               >
                 {PRODUCT_SIZES.map((sz) => (
                   <option key={sz} value={sz}>
@@ -302,183 +305,185 @@ export default function AdminInventoryPage() {
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">On-Hand Stock</label>
+            </AdminField>
+            <AdminField label="On-hand stock">
               <input
                 type="number"
                 min={0}
                 value={blankOnHand}
                 onChange={(e) => setBlankOnHand(e.target.value)}
-                className="w-full bg-[#181818] border border-[#2c2c2c] px-2.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-400"
+                className={adminInputClass}
               />
-            </div>
-            <button
-              type="submit"
-              disabled={savingBlank}
-              className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-black font-black text-xs font-mono uppercase tracking-wider disabled:opacity-50"
-            >
-              {savingBlank ? "SAVING..." : "SET STOCK"}
-            </button>
-          </div>
-        </form>
+            </AdminField>
+            <AdminButton type="submit" isLoading={savingBlank} className="w-full h-10">
+              <Plus className="w-3.5 h-3.5" />
+              <span>Set stock</span>
+            </AdminButton>
+          </form>
+        </AdminCard>
       )}
 
       {/* Inventory Table */}
-      <div className="border border-[#222] bg-[#0E0E0E] overflow-x-auto">
+      <AdminCard noPadding>
         {loading ? (
-          <div className="p-8 text-center text-xs font-mono text-neutral-400">
-            LOADING INVENTORY...
+          <div className="p-8 text-center text-sm text-[var(--admin-text-muted)]">
+            Loading inventory...
           </div>
         ) : activeTab === "skus" ? (
-          <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-[#141414] text-neutral-400 border-b border-[#222]">
-              <tr>
-                <th className="p-3">SKU CODE</th>
-                <th className="p-3">PRODUCT</th>
-                <th className="p-3">COLOR</th>
-                <th className="p-3">SIZE</th>
-                <th className="p-3">PRICE</th>
-                <th className="p-3">AVAILABLE STOCK</th>
-                <th className="p-3">STATUS</th>
-                <th className="p-3 text-right">QUICK ADJUST</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#1c1c1c]">
-              {filteredVariants.length === 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="bg-[var(--admin-surface-2)]">
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-neutral-500 font-mono">
-                    No inventory variants match your search.
-                  </td>
+                  <th className={adminThClass}>SKU code</th>
+                  <th className={adminThClass}>Product</th>
+                  <th className={adminThClass}>Color</th>
+                  <th className={adminThClass}>Size</th>
+                  <th className={adminThClass}>Price</th>
+                  <th className={adminThClass}>Available stock</th>
+                  <th className={adminThClass}>Status</th>
+                  <th className={`${adminThClass} text-right`}>Quick adjust</th>
                 </tr>
-              ) : (
-                filteredVariants.map((v) => {
-                  const isLowStock = v.stock <= 15 && v.stock > 0;
-                  const isOut = v.stock <= 0;
+              </thead>
+              <tbody>
+                {filteredVariants.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="p-8 text-center text-sm text-[var(--admin-text-muted)]">
+                      No inventory variants match your search.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredVariants.map((v) => {
+                    const isLowStock = v.stock <= 15 && v.stock > 0;
+                    const isOut = v.stock <= 0;
 
-                  return (
-                    <tr key={v.id} className="hover:bg-[#141414] transition-colors">
-                      <td className="p-3 font-bold text-white">{v.sku}</td>
-                      <td className="p-3 text-neutral-300">{v.product?.name}</td>
-                      <td className="p-3">
+                    return (
+                      <tr key={v.id} className="hover:bg-[var(--admin-surface-2)]/60 transition-colors">
+                        <td className={`${adminTdClass} font-medium`}>{v.sku}</td>
+                        <td className={`${adminTdClass} text-[var(--admin-text-muted)]`}>{v.product?.name}</td>
+                        <td className={adminTdClass}>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="w-3 h-3 rounded-full border border-[var(--admin-border-strong)]"
+                              style={{ backgroundColor: v.colorHex }}
+                            />
+                            <span>{v.colorName}</span>
+                          </div>
+                        </td>
+                        <td className={`${adminTdClass} font-medium`}>{v.size}</td>
+                        <td className={`${adminTdClass} tabular-nums`}>{formatCurrency(v.price)}</td>
+                        <td className={`${adminTdClass} font-semibold tabular-nums`}>
+                          <span
+                            className={
+                              isOut
+                                ? "text-red-600 dark:text-red-400"
+                                : isLowStock
+                                ? "text-amber-600 dark:text-amber-400"
+                                : "text-[var(--admin-text)]"
+                            }
+                          >
+                            {v.stock}
+                          </span>
+                        </td>
+                        <td className={adminTdClass}>
+                          <AdminBadge tone={isOut ? "danger" : isLowStock ? "warning" : "success"}>
+                            {isOut ? "Out of stock" : isLowStock ? "Low stock" : "In stock"}
+                          </AdminBadge>
+                        </td>
+                        <td className={`${adminTdClass} text-right`}>
+                          <div className="inline-flex items-center rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] overflow-hidden">
+                            <button
+                              type="button"
+                              onClick={() => handleStockUpdate(v.id, v.stock - 5)}
+                              disabled={updatingId === v.id}
+                              className="px-2.5 py-1 text-xs font-medium text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-2)] hover:text-[var(--admin-text)]"
+                              title="-5 units"
+                            >
+                              -5
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleStockUpdate(v.id, v.stock + 10)}
+                              disabled={updatingId === v.id}
+                              className="px-2.5 py-1 text-xs font-medium text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-2)] hover:text-[var(--admin-text)] border-l border-[var(--admin-border)]"
+                              title="+10 units"
+                            >
+                              +10
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="bg-[var(--admin-surface-2)]">
+                <tr>
+                  <th className={adminThClass}>Garment</th>
+                  <th className={adminThClass}>GSM</th>
+                  <th className={adminThClass}>Color</th>
+                  <th className={adminThClass}>Size</th>
+                  <th className={adminThClass}>On hand</th>
+                  <th className={adminThClass}>Available</th>
+                  <th className={`${adminThClass} text-right`}>Quick adjust</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredBlanks.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="p-8 text-center text-sm text-[var(--admin-text-muted)]">
+                      No blank stock entries match your search.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredBlanks.map((b) => (
+                    <tr key={b.id} className="hover:bg-[var(--admin-surface-2)]/60 transition-colors">
+                      <td className={`${adminTdClass} font-medium`}>{b.garmentName}</td>
+                      <td className={`${adminTdClass} text-[var(--admin-text-muted)]`}>{b.gsm} GSM</td>
+                      <td className={adminTdClass}>
                         <div className="flex items-center gap-2">
                           <span
-                            className="w-2.5 h-2.5 rounded-full border border-neutral-700"
-                            style={{ backgroundColor: v.colorHex }}
+                            className="w-3 h-3 rounded-full border border-[var(--admin-border-strong)]"
+                            style={{ backgroundColor: b.colorHex }}
                           />
-                          <span>{v.colorName}</span>
+                          <span>{b.colorName}</span>
                         </div>
                       </td>
-                      <td className="p-3 font-bold text-white">{v.size}</td>
-                      <td className="p-3">{formatCurrency(v.price)}</td>
-                      <td className="p-3 font-bold text-base">
-                        <span className={isOut ? "text-red-400" : isLowStock ? "text-amber-400" : "text-white"}>
-                          {v.stock}
-                        </span>
-                      </td>
-                      <td className="p-3">
-                        <span
-                          className={`text-[9px] font-bold px-2 py-0.5 uppercase border ${
-                            isOut
-                              ? "bg-red-950 text-red-400 border-red-800"
-                              : isLowStock
-                              ? "bg-amber-950 text-amber-400 border-amber-800"
-                              : "bg-emerald-950 text-emerald-400 border-emerald-800"
-                          }`}
-                        >
-                          {isOut ? "OUT OF STOCK" : isLowStock ? "LOW STOCK" : "IN STOCK"}
-                        </span>
-                      </td>
-                      <td className="p-3 text-right">
-                        <div className="inline-flex items-center gap-1 border border-[#2a2a2a] bg-[#141414]">
+                      <td className={`${adminTdClass} font-medium`}>{b.size}</td>
+                      <td className={`${adminTdClass} tabular-nums`}>{b.onHand}</td>
+                      <td className={`${adminTdClass} font-semibold tabular-nums`}>{b.available}</td>
+                      <td className={`${adminTdClass} text-right`}>
+                        <div className="inline-flex items-center rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] overflow-hidden">
                           <button
-                            onClick={() => handleStockUpdate(v.id, v.stock - 5)}
-                            disabled={updatingId === v.id}
-                            className="p-1.5 hover:bg-[#222] text-neutral-400 hover:text-white"
-                            title="-5 units"
+                            type="button"
+                            onClick={() => handleBlankStockUpdate(b.id, b.onHand - 5)}
+                            disabled={updatingId === b.id}
+                            className="px-2.5 py-1 text-xs font-medium text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-2)] hover:text-[var(--admin-text)]"
                           >
                             -5
                           </button>
                           <button
-                            onClick={() => handleStockUpdate(v.id, v.stock + 10)}
-                            disabled={updatingId === v.id}
-                            className="p-1.5 hover:bg-[#222] text-neutral-400 hover:text-white border-l border-[#2a2a2a]"
-                            title="+10 units"
+                            type="button"
+                            onClick={() => handleBlankStockUpdate(b.id, b.onHand + 10)}
+                            disabled={updatingId === b.id}
+                            className="px-2.5 py-1 text-xs font-medium text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-2)] hover:text-[var(--admin-text)] border-l border-[var(--admin-border)]"
                           >
                             +10
                           </button>
                         </div>
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        ) : (
-          <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-[#141414] text-neutral-400 border-b border-[#222]">
-              <tr>
-                <th className="p-3">GARMENT</th>
-                <th className="p-3">GSM</th>
-                <th className="p-3">COLOR</th>
-                <th className="p-3">SIZE</th>
-                <th className="p-3">ON HAND</th>
-                <th className="p-3">AVAILABLE</th>
-                <th className="p-3 text-right">QUICK ADJUST</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#1c1c1c]">
-              {filteredBlanks.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="p-8 text-center text-neutral-500 font-mono">
-                    No blank stock entries match your search.
-                  </td>
-                </tr>
-              ) : (
-                filteredBlanks.map((b) => (
-                  <tr key={b.id} className="hover:bg-[#141414] transition-colors">
-                    <td className="p-3 font-bold text-white">{b.garmentName}</td>
-                    <td className="p-3 text-neutral-300">{b.gsm} GSM</td>
-                    <td className="p-3">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full border border-neutral-700"
-                          style={{ backgroundColor: b.colorHex }}
-                        />
-                        <span>{b.colorName}</span>
-                      </div>
-                    </td>
-                    <td className="p-3 font-bold text-white">{b.size}</td>
-                    <td className="p-3 text-neutral-300">{b.onHand}</td>
-                    <td className="p-3 font-bold text-white">{b.available}</td>
-                    <td className="p-3 text-right">
-                      <div className="inline-flex items-center gap-1 border border-[#2a2a2a] bg-[#141414]">
-                        <button
-                          type="button"
-                          onClick={() => handleBlankStockUpdate(b.id, b.onHand - 5)}
-                          disabled={updatingId === b.id}
-                          className="p-1.5 hover:bg-[#222] text-neutral-400 hover:text-white"
-                        >
-                          -5
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleBlankStockUpdate(b.id, b.onHand + 10)}
-                          disabled={updatingId === b.id}
-                          className="p-1.5 hover:bg-[#222] text-neutral-400 hover:text-white border-l border-[#2a2a2a]"
-                        >
-                          +10
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         )}
-      </div>
+      </AdminCard>
     </div>
   );
 }

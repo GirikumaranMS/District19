@@ -1,17 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { CheckCircle2, EyeOff, MessageSquare, RefreshCw, Star, Trash2 } from "lucide-react";
 import {
-  CheckCircle2,
-  EyeOff,
-  MessageSquare,
-  RefreshCw,
-  ShieldAlert,
-  Star,
-  Trash2,
-} from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { useAdminTheme } from "@/lib/store/admin-theme-context";
+  AdminPageHeader,
+  AdminCard,
+  AdminButton,
+  AdminBadge,
+} from "@/components/admin/AdminUI";
 import { decodeFeedbackForDisplay } from "@/lib/feedback/validation";
 
 interface AdminFeedbackRow {
@@ -27,7 +23,6 @@ interface AdminFeedbackRow {
 type FilterTab = "ALL" | "PENDING" | "APPROVED" | "HIDDEN";
 
 export default function AdminFeedbackPage() {
-  const { isLight } = useAdminTheme();
   const [feedbacks, setFeedbacks] = useState<AdminFeedbackRow[]>([]);
   const [counts, setCounts] = useState({ ALL: 0, PENDING: 0, APPROVED: 0, HIDDEN: 0 });
   const [approvedSummary, setApprovedSummary] = useState({ averageRating: 0, totalRatings: 0 });
@@ -61,7 +56,7 @@ export default function AdminFeedbackPage() {
     void fetchFeedbacks(activeTab);
   }, [activeTab, fetchFeedbacks]);
 
-  const handleStatusChange = async (id: string, status: "APPROVED" | "HIDDEN" | "PENDING") => {
+  const handleStatusChange = async (id: string, status: "APPROVED" | "HIDDEN") => {
     setBusyId(id);
     setErrorMsg("");
     setNoticeMsg("");
@@ -79,7 +74,7 @@ export default function AdminFeedbackPage() {
         setErrorMsg(data.message || "Could not update feedback status.");
         return;
       }
-      setNoticeMsg(`Feedback marked as ${status}.`);
+      setNoticeMsg(`Feedback updated to ${status.toLowerCase()}.`);
       await fetchFeedbacks(activeTab);
     } catch {
       setErrorMsg("Network error updating feedback.");
@@ -112,197 +107,164 @@ export default function AdminFeedbackPage() {
     }
   };
 
-  const surfaceCls = isLight
-    ? "bg-white border-slate-200 text-slate-900"
-    : "bg-[#0E0E0E] border-[#222] text-white";
-
   return (
-    <div className="space-y-6 w-full">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#222] pb-6">
-        <div>
-          <span className="text-xs font-mono font-bold tracking-widest uppercase text-neutral-400">
-            Moderation &amp; Quality Signals
-          </span>
-          <h1
-            className={`text-2xl sm:text-3xl font-black uppercase tracking-tight mt-1 ${
-              isLight ? "text-slate-900" : "text-white"
-            }`}
-          >
-            CUSTOMER FEEDBACK ({counts.ALL})
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className={`px-3.5 py-2 border text-xs font-mono ${surfaceCls}`}>
-            APPROVED AVG:{" "}
-            <strong className="text-amber-400">
+    <div className="space-y-6">
+      <AdminPageHeader
+        title={`Feedback (${counts.ALL})`}
+        subtitle="Moderate customer reviews for spam or abuse while preserving genuine ratings."
+        actions={
+          <>
+            <AdminBadge tone="info">
+              Approved avg:{" "}
               {approvedSummary.totalRatings > 0
-                ? `${approvedSummary.averageRating.toFixed(1)}★`
+                ? `${approvedSummary.averageRating.toFixed(1)}★ (${approvedSummary.totalRatings})`
                 : "No reviews yet"}
-            </strong>{" "}
-            ({approvedSummary.totalRatings})
-          </div>
-          <Button
-            variant="outline"
-            size="md"
-            onClick={() => void fetchFeedbacks(activeTab)}
-            isLoading={loading}
-            className="flex items-center gap-2"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>REFRESH</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Policy Guardrail Notice */}
-      <div className="p-4 border border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs font-mono flex items-start gap-3">
-        <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-        <span>
-          MODERATION POLICY: Use Approve / Hide / Delete only to remove spam, links, or abusive content — never hide honest low ratings from genuine customers.
-        </span>
-      </div>
+            </AdminBadge>
+            <AdminButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              isLoading={loading}
+              onClick={() => void fetchFeedbacks(activeTab)}
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Refresh
+            </AdminButton>
+          </>
+        }
+      />
 
       {errorMsg && (
-        <div className="p-3 bg-red-950/60 border border-red-800 text-red-300 text-xs font-mono">
+        <div className="p-3.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-sm">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="p-3 bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs font-mono">
+        <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-sm">
           {noticeMsg}
         </div>
       )}
 
-      {/* Filter Tabs */}
       <div className="flex flex-wrap gap-2">
         {(["ALL", "PENDING", "APPROVED", "HIDDEN"] as FilterTab[]).map((tab) => {
           const active = activeTab === tab;
+          const label = tab.charAt(0) + tab.slice(1).toLowerCase();
           return (
             <button
               key={tab}
               type="button"
               onClick={() => setActiveTab(tab)}
-              className={`px-3.5 py-2 text-xs font-mono font-bold uppercase border transition-colors ${
+              className={`px-3.5 py-2 rounded-lg text-xs font-medium border transition-colors ${
                 active
-                  ? "bg-amber-400 text-black border-amber-400"
-                  : isLight
-                    ? "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
-                    : "bg-[#111] border-[#262626] text-neutral-300 hover:text-white"
+                  ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-text)] border-[var(--admin-accent)]/30"
+                  : "bg-[var(--admin-surface)] text-[var(--admin-text-muted)] border-[var(--admin-border)] hover:text-[var(--admin-text)]"
               }`}
             >
-              {tab} ({counts[tab]})
+              {label} ({counts[tab]})
             </button>
           );
         })}
       </div>
 
-      {/* Feedback List */}
       {loading ? (
-        <div className={`p-10 border text-center text-xs font-mono text-neutral-400 ${surfaceCls}`}>
-          LOADING CUSTOMER FEEDBACK...
-        </div>
+        <AdminCard>
+          <div className="py-10 text-center text-sm text-[var(--admin-text-muted)]">
+            Loading customer feedback...
+          </div>
+        </AdminCard>
       ) : feedbacks.length === 0 ? (
-        <div className={`p-10 border text-center space-y-2 ${surfaceCls}`}>
-          <MessageSquare className="w-6 h-6 mx-auto text-neutral-500" />
-          <p className="text-sm font-bold uppercase">No feedback entries in this view</p>
-        </div>
+        <AdminCard>
+          <div className="py-10 text-center space-y-2">
+            <MessageSquare className="w-6 h-6 mx-auto text-[var(--admin-text-subtle)]" />
+            <p className="text-sm font-medium text-[var(--admin-text)]">
+              No feedback entries in this view
+            </p>
+          </div>
+        </AdminCard>
       ) : (
         <div className="space-y-3">
           {feedbacks.map((item) => {
             const busy = busyId === item.id;
-            const statusColor =
+            const tone =
               item.status === "APPROVED"
-                ? "bg-emerald-950 text-emerald-300 border-emerald-700"
+                ? "success"
                 : item.status === "HIDDEN"
-                  ? "bg-red-950 text-red-300 border-red-800"
-                  : "bg-amber-950 text-amber-300 border-amber-700";
+                  ? "danger"
+                  : "warning";
 
             return (
-              <div
-                key={item.id}
-                className={`p-5 border flex flex-col md:flex-row md:items-center justify-between gap-4 ${surfaceCls}`}
-              >
-                <div className="space-y-2 min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-bold text-sm">
-                      {decodeFeedbackForDisplay(item.name)}
-                    </span>
-                    <span className="flex items-center gap-0.5">
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <Star
-                          key={s}
-                          className={`w-3.5 h-3.5 ${
-                            s <= item.rating
-                              ? "fill-amber-400 text-amber-400"
-                              : "fill-neutral-700 text-neutral-700"
-                          }`}
-                        />
-                      ))}
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 text-[10px] font-mono font-bold uppercase border ${statusColor}`}
-                    >
-                      {item.status}
-                    </span>
-                    <span className="text-[11px] font-mono text-neutral-400">
-                      {new Date(item.createdAt).toLocaleString()}
-                    </span>
-                    {item.user?.email && (
-                      <span className="text-[11px] font-mono text-neutral-500">
-                        ({item.user.email})
+              <AdminCard key={item.id}>
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-2 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="font-semibold text-sm text-[var(--admin-text)]">
+                        {decodeFeedbackForDisplay(item.name)}
                       </span>
+                      <span className="flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            className={`w-3.5 h-3.5 ${
+                              s <= item.rating
+                                ? "fill-amber-400 text-amber-400"
+                                : "text-[var(--admin-border-strong)]"
+                            }`}
+                          />
+                        ))}
+                      </span>
+                      <AdminBadge tone={tone}>
+                        {item.status.charAt(0) + item.status.slice(1).toLowerCase()}
+                      </AdminBadge>
+                      <span className="text-xs text-[var(--admin-text-subtle)]">
+                        {new Date(item.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+
+                    {item.comment ? (
+                      <p className="text-sm text-[var(--admin-text-muted)] leading-relaxed break-words">
+                        &ldquo;{decodeFeedbackForDisplay(item.comment)}&rdquo;
+                      </p>
+                    ) : (
+                      <p className="text-xs text-[var(--admin-text-subtle)] italic">
+                        No comment provided.
+                      </p>
                     )}
                   </div>
 
-                  {item.comment ? (
-                    <p
-                      className={`text-sm leading-relaxed break-words ${
-                        isLight ? "text-slate-700" : "text-neutral-300"
-                      }`}
-                    >
-                      &ldquo;{decodeFeedbackForDisplay(item.comment)}&rdquo;
-                    </p>
-                  ) : (
-                    <p className="text-xs font-mono text-neutral-500 italic">No comment provided.</p>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {item.status !== "APPROVED" && (
-                    <button
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {item.status !== "APPROVED" && (
+                      <AdminButton
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => handleStatusChange(item.id, "APPROVED")}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Approve
+                      </AdminButton>
+                    )}
+                    {item.status !== "HIDDEN" && (
+                      <AdminButton
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => handleStatusChange(item.id, "HIDDEN")}
+                      >
+                        <EyeOff className="w-3.5 h-3.5" /> Hide
+                      </AdminButton>
+                    )}
+                    <AdminButton
                       type="button"
+                      variant="danger"
+                      size="sm"
                       disabled={busy}
-                      onClick={() => handleStatusChange(item.id, "APPROVED")}
-                      className="px-3 py-1.5 text-xs font-mono font-bold uppercase bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-700 flex items-center gap-1.5 disabled:opacity-50"
+                      onClick={() => handleDelete(item.id)}
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Approve</span>
-                    </button>
-                  )}
-                  {item.status !== "HIDDEN" && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleStatusChange(item.id, "HIDDEN")}
-                      className="px-3 py-1.5 text-xs font-mono font-bold uppercase bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-600 flex items-center gap-1.5 disabled:opacity-50"
-                    >
-                      <EyeOff className="w-3.5 h-3.5" />
-                      <span>Hide</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => handleDelete(item.id)}
-                    className="px-3 py-1.5 text-xs font-mono font-bold uppercase bg-red-950/60 hover:bg-red-900/60 text-red-300 border border-red-800 flex items-center gap-1.5 disabled:opacity-50"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete</span>
-                  </button>
+                      <Trash2 className="w-3.5 h-3.5" /> Delete
+                    </AdminButton>
+                  </div>
                 </div>
-              </div>
+              </AdminCard>
             );
           })}
         </div>

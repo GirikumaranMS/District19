@@ -9,16 +9,29 @@ import {
   feedbackSubmitSchema,
   getApprovedFeedbackSummary,
 } from "@/lib/feedback/validation";
+import { CACHE_KEYS, CACHE_TTLS, cacheGetOrSet } from "@/lib/cache/redis";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const summary = await getApprovedFeedbackSummary();
-    return NextResponse.json({
-      success: true,
-      ...summary,
-    });
+    const { value: summary, source } = await cacheGetOrSet(
+      CACHE_KEYS.feedbackApproved(),
+      CACHE_TTLS.FEEDBACK,
+      () => getApprovedFeedbackSummary()
+    );
+    return NextResponse.json(
+      {
+        success: true,
+        ...summary,
+      },
+      {
+        headers: {
+          "X-Cache": source === "redis" ? "HIT" : "MISS",
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        },
+      }
+    );
   } catch (error) {
     console.error("[api/feedback] Failed fetching feedback:", error);
     return NextResponse.json(

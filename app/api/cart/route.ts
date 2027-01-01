@@ -12,6 +12,11 @@ import { verifyAndPriceLineItem, loadPrintPricing } from "@/lib/db/pricing-serve
 
 export const dynamic = "force-dynamic";
 
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, private",
+  Pragma: "no-cache",
+};
+
 async function resolveCartUser(req: Request) {
   const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
   return supabaseUser ?? (await getActiveSessionUser(req));
@@ -20,44 +25,46 @@ async function resolveCartUser(req: Request) {
 export async function GET(req: Request) {
   const user = await resolveCartUser(req);
   if (!user) {
-    return NextResponse.json({ message: "Authentication required" }, { status: 401 });
+    return NextResponse.json(
+      { message: "Authentication required" },
+      { status: 401, headers: NO_STORE_HEADERS }
+    );
   }
 
-  const cart = await getOrCreateUserCart(user.id);
-  let printPricingCache: any = await loadPrintPricing();
-  const freshItems = [];
+  const [cart, printPricingCache] = await Promise.all([
+    getOrCreateUserCart(user.id),
+    loadPrintPricing(),
+  ]);
 
-  for (const row of cart.items) {
-    // Re-price existing cart rows against current DB pricing so stale prices never survive
-    let parsedCustom: any = undefined;
-    if (row.customDesignJson) {
-      try {
-        parsedCustom = JSON.parse(row.customDesignJson);
-      } catch {
-        parsedCustom = undefined;
+  const freshItems = await Promise.all(
+    cart.items.map(async (row) => {
+      let parsedCustom: any = undefined;
+      if (row.customDesignJson) {
+        try {
+          parsedCustom = JSON.parse(row.customDesignJson);
+        } catch {
+          parsedCustom = undefined;
+        }
       }
-    }
-    const verified = await verifyAndPriceLineItem(
-      {
-        productId: row.isCustom
-          ? `custom-${parsedCustom?.garmentSlug || "oversized-tee"}`
-          : row.productId,
-        variantId: row.variantId,
-        color: row.color,
-        size: row.size,
-        quantity: row.quantity,
-        imageUrl: row.imageUrl,
-        isCustom: row.isCustom,
-        customDesign: parsedCustom,
-      },
-      printPricingCache
-    );
-    printPricingCache = verified.printPricing;
+      const verified = await verifyAndPriceLineItem(
+        {
+          productId: row.isCustom
+            ? `custom-${parsedCustom?.garmentSlug || "oversized-tee"}`
+            : row.productId,
+          variantId: row.variantId,
+          color: row.color,
+          size: row.size,
+          quantity: row.quantity,
+          imageUrl: row.imageUrl,
+          isCustom: row.isCustom,
+          customDesign: parsedCustom,
+        },
+        printPricingCache
+      );
 
-    if (verified.item) {
       if (
-        verified.item.price !== row.price ||
-        verified.item.quantity !== row.quantity
+        verified.item &&
+        (verified.item.price !== row.price || verified.item.quantity !== row.quantity)
       ) {
         const updated = await prisma.cartItem.update({
           where: { id: row.id },
@@ -77,16 +84,14 @@ export async function GET(req: Request) {
             },
           },
         });
-        freshItems.push(serializeDbCartItem(updated));
-      } else {
-        freshItems.push(serializeDbCartItem(row));
+        return serializeDbCartItem(updated);
       }
-    } else {
-      freshItems.push(serializeDbCartItem(row));
-    }
-  }
 
-  return NextResponse.json({ items: freshItems });
+      return serializeDbCartItem(row);
+    })
+  );
+
+  return NextResponse.json({ items: freshItems }, { headers: NO_STORE_HEADERS });
 }
 
 export async function POST(req: Request) {

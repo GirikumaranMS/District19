@@ -45,6 +45,11 @@ model User {
   sessions            Session[]
   stockMovements      StockMovement[]
   customerFeedbacks   CustomerFeedback[]
+  marketingOptIn      Boolean                 @default(true) @map("marketing_opt_in")
+  manualSegment       String?                 @map("manual_segment")
+  crmNotes            CustomerNote[]
+  crmFollowUps        CustomerFollowUp[]
+  crmCommunications   CrmCommunicationLog[]
 
   @@index([clerkId])
   @@index([supabaseUserId])
@@ -91,6 +96,7 @@ model Address {
   phone        String
   addressLine1 String
   addressLine2 String?
+  district     String?
   city         String
   state        String
   postalCode   String
@@ -114,6 +120,8 @@ model Category {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   products    Product[]
+
+  @@index([sortOrder])
 }
 
 model Collection {
@@ -128,6 +136,8 @@ model Collection {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   products    Product[]
+
+  @@index([sortOrder])
 }
 
 model Product {
@@ -168,6 +178,11 @@ model Product {
   @@index([categoryId])
   @@index([collectionId])
   @@index([isPublished, createdAt])
+  @@index([isPublished, isFeatured, createdAt])
+  @@index([isPublished, isBestSeller, createdAt])
+  @@index([isPublished, price])
+  @@index([isPublished, categoryId, createdAt])
+  @@index([isPublished, collectionId, createdAt])
 }
 
 model PriceHistory {
@@ -203,6 +218,7 @@ model ProductVariant {
   orderItems     OrderItem[]
 
   @@index([productId, isActive])
+  @@index([productId, isActive, stock])
   @@index([stock])
 }
 
@@ -216,6 +232,8 @@ model ProductImage {
   sortOrder Int      @default(0)
   isPrimary Boolean  @default(false)
   createdAt DateTime @default(now())
+
+  @@index([productId, sortOrder])
 }
 
 model BlankStock {
@@ -371,6 +389,13 @@ model Order {
   couponCode           String?
   shippingAddress      String                 // JSON stringified address
   billingAddress       String?                // JSON stringified address
+  shippingState        String?                @map("shipping_state")
+  shippingDistrict     String?                @map("shipping_district")
+  shippingCity         String?                @map("shipping_city")
+  shippingPincode      String?                @map("shipping_pincode")
+  shippingRuleSource   String?                @map("shipping_rule_source")
+  shippingBaseCharge   Float?                 @map("shipping_base_charge")
+  shippingFreeMinOrder Float?                 @map("shipping_free_min_order")
   notes                String?
   trackingNumber       String?
   carrier              String?                @default("Bluedart Express")
@@ -775,4 +800,160 @@ model CustomerFeedback {
   updatedAt DateTime @updatedAt
 
   @@index([status, createdAt])
+}
+
+model IndiaState {
+  id                   String                 @id @default(cuid())
+  name                 String                 @unique
+  slug                 String                 @unique
+  lgdCode              String?                @unique @map("lgd_code")
+  type                 String                 @default("STATE") // STATE | UNION_TERRITORY
+  isActive             Boolean                @default(true) @map("is_active")
+  serviceable          Boolean?               // null = inherit global default
+  shippingCharge       Float?                 @map("shipping_charge")
+  freeShippingMinOrder Float?                 @map("free_shipping_min_order")
+  createdAt            DateTime               @default(now()) @map("created_at")
+  updatedAt            DateTime               @updatedAt @map("updated_at")
+  districts            IndiaDistrict[]
+  cities               IndiaCity[]
+  primaryPincodes      IndiaPincode[]         @relation("PincodePrimaryState")
+  pincodeLocalities    IndiaPincodeLocality[]
+
+  @@index([isActive, name])
+  @@map("india_states")
+}
+
+model IndiaDistrict {
+  id                   String                 @id @default(cuid())
+  stateId              String                 @map("state_id")
+  state                IndiaState             @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  name                 String
+  slug                 String
+  lgdCode              String?                @map("lgd_code")
+  isActive             Boolean                @default(true) @map("is_active")
+  serviceable          Boolean?               // null = inherit from state
+  shippingCharge       Float?                 @map("shipping_charge")
+  freeShippingMinOrder Float?                 @map("free_shipping_min_order")
+  createdAt            DateTime               @default(now()) @map("created_at")
+  updatedAt            DateTime               @updatedAt @map("updated_at")
+  cities               IndiaCity[]
+  primaryPincodes      IndiaPincode[]         @relation("PincodePrimaryDistrict")
+  pincodeLocalities    IndiaPincodeLocality[]
+
+  @@unique([stateId, slug])
+  @@index([stateId, isActive, name])
+  @@index([lgdCode])
+  @@map("india_districts")
+}
+
+model IndiaCity {
+  id                String                 @id @default(cuid())
+  stateId           String                 @map("state_id")
+  state             IndiaState             @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  districtId        String                 @map("district_id")
+  district          IndiaDistrict          @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  name              String
+  slug              String
+  isMajorCity       Boolean                @default(false) @map("is_major_city")
+  isActive          Boolean                @default(true) @map("is_active")
+  createdAt         DateTime               @default(now()) @map("created_at")
+  updatedAt         DateTime               @updatedAt @map("updated_at")
+  primaryPincodes   IndiaPincode[]         @relation("PincodePrimaryCity")
+  pincodeLocalities IndiaPincodeLocality[]
+
+  @@unique([districtId, slug])
+  @@index([stateId, districtId, isActive])
+  @@index([name])
+  @@map("india_cities")
+}
+
+model IndiaPincode {
+  id                   String                 @id @default(cuid())
+  code                 String                 @unique
+  primaryStateId       String                 @map("primary_state_id")
+  primaryState         IndiaState             @relation("PincodePrimaryState", fields: [primaryStateId], references: [id], onDelete: Cascade)
+  primaryDistrictId    String                 @map("primary_district_id")
+  primaryDistrict      IndiaDistrict          @relation("PincodePrimaryDistrict", fields: [primaryDistrictId], references: [id], onDelete: Cascade)
+  primaryCityId        String?                @map("primary_city_id")
+  primaryCity          IndiaCity?             @relation("PincodePrimaryCity", fields: [primaryCityId], references: [id], onDelete: SetNull)
+  isActive             Boolean                @default(true) @map("is_active")
+  serviceable          Boolean?               // null = inherit from district -> state -> default
+  shippingCharge       Float?                 @map("shipping_charge")
+  freeShippingMinOrder Float?                 @map("free_shipping_min_order")
+  createdAt            DateTime               @default(now()) @map("created_at")
+  updatedAt            DateTime               @updatedAt @map("updated_at")
+  localities           IndiaPincodeLocality[]
+
+  @@index([primaryStateId, primaryDistrictId])
+  @@index([isActive])
+  @@map("india_pincodes")
+}
+
+model IndiaPincodeLocality {
+  id         String        @id @default(cuid())
+  pincodeId  String        @map("pincode_id")
+  pincode    IndiaPincode  @relation(fields: [pincodeId], references: [id], onDelete: Cascade)
+  stateId    String        @map("state_id")
+  state      IndiaState    @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  districtId String        @map("district_id")
+  district   IndiaDistrict @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  cityId     String        @map("city_id")
+  city       IndiaCity     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+  @@unique([pincodeId, districtId, cityId])
+  @@index([cityId])
+  @@index([districtId])
+  @@index([stateId])
+  @@map("india_pincode_localities")
+}
+
+model CustomerNote {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authorName  String   @map("author_name")
+  authorEmail String?  @map("author_email")
+  body        String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("customer_notes")
+}
+
+model CustomerFollowUp {
+  id            String   @id @default(cuid())
+  userId        String?  @map("user_id")
+  user          User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customerName  String   @map("customer_name")
+  customerEmail String?  @map("customer_email")
+  customerPhone String?  @map("customer_phone")
+  title         String
+  dueDate       DateTime @map("due_date")
+  status        String   @default("OPEN") // OPEN | DONE | DISMISSED
+  assigneeName  String   @default("Admin") @map("assignee_name")
+  assigneeEmail String?  @map("assignee_email")
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([status, dueDate])
+  @@index([userId, status])
+  @@map("customer_follow_ups")
+}
+
+model CrmCommunicationLog {
+  id             String   @id @default(cuid())
+  userId         String?  @map("user_id")
+  user           User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel        String   // WHATSAPP | EMAIL | COUPON
+  isMarketing    Boolean  @default(false) @map("is_marketing")
+  recipient      String
+  subject        String?
+  messagePreview String   @map("message_preview")
+  couponCode     String?  @map("coupon_code")
+  sentBy         String   @map("sent_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("crm_communication_logs")
 }

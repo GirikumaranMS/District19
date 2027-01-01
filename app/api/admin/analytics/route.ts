@@ -43,6 +43,9 @@ export async function GET(req: Request) {
       recentMessages,
       abandonedAfterLoginPromptCount,
       wishlistGroups,
+      pendingFeedbackCount,
+      priceCheckProductsCount,
+      dueFollowUpsCount,
     ] = await Promise.all([
       prisma.order.findMany({
         include: {
@@ -83,6 +86,15 @@ export async function GET(req: Request) {
         orderBy: { _count: { productId: "desc" } },
         take: 5,
       }),
+      prisma.customerFeedback.count({ where: { status: "PENDING" } }),
+      prisma.product.count({ where: { isPublished: true, price: { lte: 10 } } }),
+      (() => {
+        const endOfToday = new Date();
+        endOfToday.setHours(23, 59, 59, 999);
+        return prisma.customerFollowUp.count({
+          where: { status: "OPEN", dueDate: { lte: endOfToday } },
+        });
+      })(),
     ]);
 
     const allNonCancelled = allOrders.filter(
@@ -386,6 +398,9 @@ export async function GET(req: Request) {
         lowStockCount: lowStockVariants.length,
         pendingDispatchCount,
         abandonedAfterLoginPromptCount,
+        pendingFeedbackCount,
+        priceCheckProductsCount,
+        dueFollowUpsCount,
       },
       lowStockVariants,
       recentOrders,

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import prisma from "@/lib/db/prisma";
 import { slugify } from "@/lib/utils";
@@ -6,6 +7,7 @@ import { requireStaff, requireManager } from "@/lib/auth/guards";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
 import { PRODUCT_SIZES, compareProductSizes } from "@/config/sizes";
+import { invalidateProductCache } from "@/lib/cache/redis";
 
 const createProductSchema = z.object({
   name: z.string().trim().min(2, "Product name is required").max(160),
@@ -189,6 +191,13 @@ export async function POST(req: Request) {
       afterState: { name: product.name, price: product.price, sku: product.sku },
       userAgent: req.headers.get("user-agent") || undefined,
     });
+
+    await invalidateProductCache({ productId: product.id, slug: product.slug });
+    try {
+      revalidatePath("/");
+      revalidatePath("/shop");
+      revalidatePath(`/product/${product.slug}`);
+    } catch {}
 
     return NextResponse.json({ success: true, product });
   } catch (error: any) {

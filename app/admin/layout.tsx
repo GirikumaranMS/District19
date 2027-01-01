@@ -14,6 +14,8 @@ export const metadata: Metadata = {
 
 const MANAGER_ONLY_PREFIXES = [
   "/admin/customers",
+  "/admin/crm",
+  "/admin/shipping",
   "/admin/coupons",
   "/admin/cms",
   "/admin/analytics",

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   Plus,
   Search,
@@ -25,6 +26,15 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
 import { PRODUCT_SIZES, compareProductSizes } from "@/config/sizes";
+import {
+  AdminPageHeader,
+  AdminCard,
+  AdminButton,
+  adminInputClass,
+  adminSelectClass,
+  adminThClass,
+  adminTdClass,
+} from "@/components/admin/AdminUI";
 
 interface ProductImageForm {
   id?: string;
@@ -334,6 +344,15 @@ export default function AdminProductsPage() {
     }
   };
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const q = new URLSearchParams(window.location.search).get("search");
+      if (q) setSearch(q);
+    }
+    fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Filter products
   const filteredProducts = products.filter((p) => {
     const matchesSearch =
@@ -346,238 +365,147 @@ export default function AdminProductsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#222] pb-6">
-        <div>
-          <span className="text-xs font-mono font-bold tracking-widest uppercase text-neutral-400">
-            Catalog Management & Editor
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white mt-1">
-            PRODUCTS ({products.length})
-          </h1>
-        </div>
+      <AdminPageHeader
+        title="Products"
+        actions={
+          <Link href="/admin/products/new">
+            <AdminButton type="button" variant="primary">
+              <Plus className="w-4 h-4" /> Add product
+            </AdminButton>
+          </Link>
+        }
+      />
 
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="md"
-            onClick={fetchData}
-            isLoading={loading}
-            className="flex items-center gap-2"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>SYNC</span>
-          </Button>
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => setIsAddModalOpen(true)}
-            className="flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            <span>ADD PRODUCT</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Filters & Search */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-[#0E0E0E] p-3 border border-[#222]">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      {/* Filter & Search Bar matching design */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px] max-w-xs">
+          <Search className="w-4 h-4 text-[var(--admin-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="SEARCH BY NAME, SKU OR SILHOUETTE..."
+            placeholder="Search name or SKU"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[#161616] border border-[#282828] pl-10 pr-4 py-2 text-xs font-mono uppercase text-white placeholder-neutral-500 focus:outline-none focus:border-white"
+            className={`${adminInputClass} pl-9 bg-[var(--admin-surface)]`}
           />
         </div>
 
-        <div className="flex items-center gap-2">
-          <label className="text-[10px] font-mono uppercase text-neutral-400 font-bold whitespace-nowrap">
-            Category:
-          </label>
-          <select
-            value={selectedCategoryFilter}
-            onChange={(e) => setSelectedCategoryFilter(e.target.value)}
-            className="bg-[#161616] border border-[#282828] px-3 py-2 text-xs uppercase font-mono text-white focus:outline-none focus:border-white"
-          >
-            <option value="all">ALL CATEGORIES</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          value={selectedCategoryFilter}
+          onChange={(e) => setSelectedCategoryFilter(e.target.value)}
+          className={`${adminSelectClass} w-auto min-w-[160px] bg-[var(--admin-surface)]`}
+        >
+          <option value="all">All categories</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+
+        <AdminButton type="button" variant="secondary" isLoading={loading} onClick={fetchData}>
+          Sync
+        </AdminButton>
       </div>
 
       {/* Products Table */}
-      <div className="border border-[#222] bg-[#0E0E0E] overflow-x-auto shadow-xl">
-        <table className="w-full text-left text-xs font-mono">
-          <thead className="bg-[#141414] text-neutral-400 border-b border-[#222]">
-            <tr>
-              <th className="p-3">PRODUCT</th>
-              <th className="p-3">SKU</th>
-              <th className="p-3">CATEGORY</th>
-              <th className="p-3">RETAIL PRICE</th>
-              <th className="p-3">IMAGES</th>
-              <th className="p-3">VARIANTS / STOCK</th>
-              <th className="p-3">FLAGS</th>
-              <th className="p-3 text-right">ACTIONS</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#1c1c1c]">
-            {filteredProducts.length === 0 ? (
+      <AdminCard title={`${filteredProducts.length} products`} noPadding>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
               <tr>
-                <td colSpan={8} className="p-8 text-center text-neutral-500 font-mono">
-                  No products match your search or filter criteria.
-                </td>
+                <th className={adminThClass}>Product</th>
+                <th className={adminThClass}>SKU</th>
+                <th className={adminThClass}>Category</th>
+                <th className={adminThClass}>Price</th>
+                <th className={adminThClass}>Stock</th>
+                <th className={`${adminThClass} text-right`}>Actions</th>
               </tr>
-            ) : (
-              filteredProducts.map((p) => {
-                const totalStock = (p.variants || []).reduce((acc: number, v: any) => acc + (v.stock || 0), 0);
-                const primaryImage = p.images?.find((img: any) => img.isPrimary)?.url || p.images?.[0]?.url;
+            </thead>
+            <tbody>
+              {filteredProducts.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-[var(--admin-text-muted)]">
+                    No products match your search or filter criteria.
+                  </td>
+                </tr>
+              ) : (
+                filteredProducts.map((p) => {
+                  const totalStock = (p.variants || []).reduce((acc: number, v: any) => acc + (v.stock || 0), 0);
+                  const primaryImage = p.images?.find((img: any) => img.isPrimary)?.url || p.images?.[0]?.url;
 
-                return (
-                  <tr key={p.id} className="hover:bg-[#141414] transition-colors group">
-                    {/* Item */}
-                    <td className="p-3">
-                      <div className="flex items-center gap-3">
-                        <div className="relative w-12 aspect-[4/5] bg-[#1a1a1a] overflow-hidden flex-shrink-0 border border-[#2a2a2a]">
-                          {primaryImage ? (
-                            <Image
-                              src={primaryImage}
-                              alt={p.name}
-                              fill
-                              className="object-cover"
-                              sizes="48px"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-neutral-600">
-                              <ImageIcon className="w-5 h-5" />
-                            </div>
-                          )}
-                        </div>
-                        <div>
-                          <span className="font-bold text-white uppercase block line-clamp-1 group-hover:text-neutral-200">
+                  return (
+                    <tr key={p.id} className="hover:bg-[var(--admin-surface-2)] transition-colors">
+                      <td className={adminTdClass}>
+                        <div className="flex items-center gap-3">
+                          <div className="relative w-10 h-10 rounded-lg bg-[var(--admin-surface-2)] overflow-hidden shrink-0 border border-[var(--admin-border)]">
+                            {primaryImage ? (
+                              <Image
+                                src={primaryImage}
+                                alt={p.name}
+                                fill
+                                className="object-cover"
+                                sizes="40px"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-[var(--admin-text-subtle)]">
+                                <ImageIcon className="w-4 h-4" />
+                              </div>
+                            )}
+                          </div>
+                          <span className="font-medium text-[var(--admin-text)] line-clamp-1">
                             {p.name}
                           </span>
-                          <span className="text-[10px] text-neutral-500 block">
-                            /{p.slug}
-                          </span>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* SKU */}
-                    <td className="p-3 text-neutral-300 font-bold">{p.sku}</td>
+                      <td className={`${adminTdClass} text-[var(--admin-text-muted)]`}>{p.sku}</td>
 
-                    {/* Category */}
-                    <td className="p-3 text-neutral-400">
-                      <span className="px-2 py-0.5 bg-[#1a1a1a] border border-[#282828] text-[10px] uppercase">
+                      <td className={`${adminTdClass} text-[var(--admin-text-muted)]`}>
                         {p.category?.name || "General"}
-                      </span>
-                    </td>
+                      </td>
 
-                    {/* Price */}
-                    <td className="p-3">
-                      <div className="font-bold text-white text-sm">
-                        {formatCurrency(p.price)}
-                      </div>
-                      {p.compareAtPrice && (
-                        <div className="text-[10px] text-neutral-500 line-through">
-                          {formatCurrency(p.compareAtPrice)}
-                        </div>
-                      )}
-                    </td>
-
-                    {/* Images Count */}
-                    <td className="p-3">
-                      <div className="flex items-center gap-1 text-neutral-300">
-                        <ImageIcon className="w-3.5 h-3.5 text-neutral-400" />
-                        <span>{p.images?.length || 0} pics</span>
-                      </div>
-                    </td>
-
-                    {/* Variants / Stock */}
-                    <td className="p-3">
-                      <div>
-                        <span className="text-white font-bold">{totalStock} in stock</span>
-                        <span className="text-[10px] text-neutral-500 block">
-                          {p.variants?.length || 0} variants ({Array.from(new Set(p.variants?.map((v: any) => v.size))).join(", ") || "None"})
+                      <td className={`${adminTdClass} tabular-nums`}>
+                        <span className="font-medium text-[var(--admin-text)]">
+                          {formatCurrency(p.price)}
                         </span>
-                      </div>
-                    </td>
-
-                    {/* Flags */}
-                    <td className="p-3">
-                      <div className="flex flex-wrap gap-1">
-                        <button
-                          onClick={() => handleToggleStatus(p.id, "isFeatured", p.isFeatured)}
-                          title="Toggle Featured"
-                          className={`text-[9px] px-1.5 py-0.5 uppercase border transition-colors ${
-                            p.isFeatured
-                              ? "bg-amber-950 text-amber-300 border-amber-800"
-                              : "bg-[#181818] text-neutral-500 border-[#262626]"
-                          }`}
-                        >
-                          Featured
-                        </button>
-                        <button
-                          onClick={() => handleToggleStatus(p.id, "isBestSeller", p.isBestSeller)}
-                          title="Toggle Best Seller"
-                          className={`text-[9px] px-1.5 py-0.5 uppercase border transition-colors ${
-                            p.isBestSeller
-                              ? "bg-purple-950 text-purple-300 border-purple-800"
-                              : "bg-[#181818] text-neutral-500 border-[#262626]"
-                          }`}
-                        >
-                          Best Seller
-                        </button>
-                        {p.isLimitedDrop && (
-                          <span className="text-[9px] px-1.5 py-0.5 uppercase bg-red-950 text-red-400 border border-red-800 font-bold">
-                            Drop
+                        {p.price <= 10 && (
+                          <span className="ml-1.5 text-xs text-amber-600 dark:text-amber-400">
+                            (check)
                           </span>
                         )}
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* Actions */}
-                    <td className="p-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <a
-                          href={`/product/${p.slug}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="p-1.5 text-neutral-400 hover:text-white transition-colors"
-                          title="View Live Page"
-                        >
-                          <ExternalLink className="w-4 h-4" />
-                        </a>
-                        <button
+                      <td className={`${adminTdClass} text-[var(--admin-text-muted)] tabular-nums`}>
+                        {totalStock} units
+                      </td>
+
+                      <td className={`${adminTdClass} text-right whitespace-nowrap space-x-1.5`}>
+                        <AdminButton
+                          type="button"
+                          variant="secondary"
+                          size="sm"
                           onClick={() => handleOpenEdit(p)}
-                          className="p-1.5 bg-[#1c1c1c] hover:bg-white hover:text-black text-neutral-300 transition-colors border border-[#2a2a2a]"
-                          title="Edit Product, Images & Variants"
                         >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
+                          Edit
+                        </AdminButton>
+                        <AdminButton
+                          type="button"
+                          variant="ghost"
+                          size="sm"
                           onClick={() => handleDeleteProduct(p.id, p.name)}
-                          className="p-1.5 bg-[#1c1c1c] hover:bg-red-600 hover:text-white text-neutral-400 transition-colors border border-[#2a2a2a]"
-                          title="Delete Product"
+                          title="Delete product"
                         >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                          <Trash2 className="w-3.5 h-3.5 text-red-500" />
+                        </AdminButton>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </AdminCard>
 
       {/* ========================================================================= */}
       {/* FULL EDIT PRODUCT MODAL */}

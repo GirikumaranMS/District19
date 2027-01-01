@@ -2,7 +2,9 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-import prisma from "@/lib/db/prisma";
+import { getCachedCollectionsList } from "@/lib/cache/catalog-cache";
+
+export const revalidate = 60;
 
 export const metadata = {
   title: "Collections",
@@ -19,12 +21,8 @@ export default async function CollectionsPage() {
   }> = [];
 
   try {
-    collections = await prisma.collection.findMany({
-      orderBy: { sortOrder: "asc" },
-      include: {
-        _count: { select: { products: { where: { isPublished: true } } } },
-      },
-    });
+    const { value } = await getCachedCollectionsList();
+    collections = value;
   } catch (error) {
     console.error("Error fetching collections:", error);
   }

@@ -4,6 +4,7 @@ import prisma from "@/lib/db/prisma";
 import { requireAuth } from "@/lib/auth/guards";
 import { validateCsrf } from "@/lib/security/csrf";
 import { checkEndpointRateLimit, getClientIp } from "@/lib/auth/rate-limiter";
+import { invalidateCatalogCaches } from "@/lib/cache/redis";
 
 const createReviewSchema = z.object({
   productId: z.string().min(1, "Product is required"),
@@ -95,6 +96,10 @@ export async function POST(req: Request) {
         isApproved: isVerifiedPurchase,
       },
     });
+
+    if (isVerifiedPurchase) {
+      await invalidateCatalogCaches();
+    }
 
     return NextResponse.json({
       success: true,

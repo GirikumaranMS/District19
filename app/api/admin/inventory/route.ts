@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import prisma from "@/lib/db/prisma";
 import { requireStaff, requireManager } from "@/lib/auth/guards";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
 import { compareProductSizes } from "@/config/sizes";
+import { invalidateProductCache } from "@/lib/cache/redis";
 
 const updateStockSchema = z.object({
   variantId: z.string().min(1, "Variant ID is required"),
@@ -56,7 +58,7 @@ export async function PUT(req: Request) {
     const { variantId, stock: newStock, reason } = parsed.data;
     const previousVariant = await prisma.productVariant.findUnique({
       where: { id: variantId },
-      include: { product: { select: { name: true } } },
+      include: { product: { select: { id: true, name: true, slug: true } } },
     });
 
     if (!previousVariant) {
@@ -100,6 +102,18 @@ export async function PUT(req: Request) {
       afterState: { stock: newStock },
       userAgent: req.headers.get("user-agent") || undefined,
     });
+
+    await invalidateProductCache({
+      productId: previousVariant.product?.id || null,
+      slug: previousVariant.product?.slug || null,
+    });
+    try {
+      revalidatePath("/");
+      revalidatePath("/shop");
+      if (previousVariant.product?.slug) {
+        revalidatePath(`/product/${previousVariant.product.slug}`);
+      }
+    } catch {}
 
     return NextResponse.json({ success: true, variant: updated });
   } catch (error: any) {

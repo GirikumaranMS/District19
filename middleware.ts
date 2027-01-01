@@ -160,16 +160,21 @@ async function runCoreMiddleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", pathname);
 
-  // Refresh Supabase Auth SSR session cookies if configured (non-API storefront/account routes)
+  // Refresh Supabase Auth SSR session cookies ONLY when a Supabase cookie actually exists
+  // (avoids an unnecessary Supabase Auth network roundtrip on anonymous catalog requests)
   let supabaseUserPresent = false;
   let supabaseResponse = NextResponse.next({ request: { headers: requestHeaders } });
+
+  const hasSupabaseCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-"));
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   const supabaseAnonKey =
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
     process.env.SUPABASE_ANON_KEY;
-  if (supabaseUrl && supabaseAnonKey) {
+  if (hasSupabaseCookie && supabaseUrl && supabaseAnonKey) {
     try {
       const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
         cookies: {
@@ -257,6 +262,29 @@ async function runCoreMiddleware(request: NextRequest) {
     if (auth.status === "authenticated" && !ADMIN_ROLES.has(auth.role)) {
       return forbiddenHtmlResponse();
     }
+  }
+
+  const isPrivatePersonalRoute =
+    isAdminRoute ||
+    isAccountRoute ||
+    pathname === "/cart" ||
+    pathname.startsWith("/cart/") ||
+    pathname === "/checkout" ||
+    pathname.startsWith("/checkout/") ||
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname === "/forgot-password" ||
+    pathname.startsWith("/order-confirmation/") ||
+    pathname === "/payment-status";
+
+  if (isPrivatePersonalRoute) {
+    supabaseResponse.headers.set(
+      "Cache-Control",
+      "no-store, no-cache, must-revalidate, private"
+    );
+    supabaseResponse.headers.set("Pragma", "no-cache");
+  } else {
+    supabaseResponse.headers.set("Cache-Control", "no-cache");
   }
 
   return supabaseResponse;

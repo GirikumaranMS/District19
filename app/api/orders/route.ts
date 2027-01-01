@@ -7,6 +7,7 @@ import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
 import { getClientIp, getClientSessionId, checkEndpointRateLimit } from "@/lib/auth/rate-limiter";
 import { siteConfig } from "@/config/site";
+import { resolveLocationShippingQuote } from "@/lib/shipping/location-rates";
 import { getCustomerAccessPolicy } from "@/lib/db/policy-service";
 import { verifyAndPriceLineItem, type VerifiedLineItem } from "@/lib/db/pricing-server";
 import { verifyGuestOtpCookie } from "@/lib/auth/guest-otp";
@@ -20,6 +21,7 @@ const shippingAddressSchema = z.object({
   phone: z.string().trim().min(7, "Phone number is required").max(20),
   addressLine1: z.string().trim().min(3, "Address line 1 is required").max(200),
   addressLine2: z.string().trim().max(200).optional().nullable(),
+  district: z.string().trim().max(100).optional().nullable(),
   city: z.string().trim().max(100).optional().default(""),
   state: z.string().trim().max(100).optional().default(""),
   postalCode: z.string().trim().max(20).optional().default(""),
@@ -227,13 +229,29 @@ export async function POST(req: Request) {
       }
     }
 
-    const freeShippingThreshold = policy.FREE_SHIPPING_THRESHOLD ?? siteConfig.shipping.freeShippingThreshold;
-    const flatFee = siteConfig.shipping.flatShippingFee || 200;
-    const expressAddOn = cleanAddress.shippingMethod === "express" ? 149 : 0;
-    const shippingFee =
-      (couponFreeShipping || subtotal >= freeShippingThreshold) && expressAddOn === 0
-        ? 0
-        : expressAddOn || flatFee;
+    const shippingQuote = await resolveLocationShippingQuote({
+      state: cleanAddress.state,
+      district: cleanAddress.district,
+      city: cleanAddress.city,
+      pincode: cleanAddress.postalCode,
+      subtotal,
+      shippingMethod: cleanAddress.shippingMethod === "express" ? "express" : "standard",
+      couponFreeShipping,
+    });
+
+    if (!shippingQuote.ok || !shippingQuote.serviceable) {
+      return NextResponse.json(
+        {
+          code: shippingQuote.code || "LOCATION_UNSERVICEABLE",
+          message:
+            shippingQuote.message ||
+            "Delivery is unavailable for the selected PIN code / location.",
+        },
+        { status: shippingQuote.code === "LOCATION_UNSERVICEABLE" ? 422 : 400 }
+      );
+    }
+
+    const shippingFee = shippingQuote.shippingFee;
     const total = Math.max(0, subtotal - discount + shippingFee);
 
     const submittedTotal = body.clientTotal ?? body.expectedTotal ?? body.total;
@@ -249,6 +267,13 @@ export async function POST(req: Request) {
 
     const orderNumber = generateOrderNumber();
     const initialOrderStatus = "PENDING";
+    const persistedShippingAddress = {
+      ...cleanAddress,
+      state: shippingQuote.resolved.state,
+      district: shippingQuote.resolved.district,
+      city: shippingQuote.resolved.city,
+      postalCode: shippingQuote.resolved.pincode,
+    };
 
     const order = await prisma.$transaction(async (tx) => {
       if (validCoupon && validCoupon.usageLimit) {
@@ -284,10 +309,17 @@ export async function POST(req: Request) {
           tax: 0,
           total,
           couponCode: validCoupon?.code || null,
-          shippingAddress: JSON.stringify(cleanAddress),
+          shippingAddress: JSON.stringify(persistedShippingAddress),
           billingAddress: billingAddress
             ? JSON.stringify(billingAddress)
-            : JSON.stringify(cleanAddress),
+            : JSON.stringify(persistedShippingAddress),
+          shippingState: shippingQuote.resolved.state,
+          shippingDistrict: shippingQuote.resolved.district,
+          shippingCity: shippingQuote.resolved.city,
+          shippingPincode: shippingQuote.resolved.pincode,
+          shippingRuleSource: shippingQuote.ruleSource,
+          shippingBaseCharge: shippingQuote.baseShippingCharge,
+          shippingFreeMinOrder: shippingQuote.freeShippingMinOrder,
           notes: notes || null,
           carrier: "Bluedart Express",
           estimatedDelivery: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),

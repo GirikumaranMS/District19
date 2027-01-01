@@ -1,33 +1,32 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   Search,
-  Filter,
   Eye,
-  Printer,
-  Truck,
-  CheckCircle2,
-  X,
-  Clock,
-  ShoppingCart,
-  Sparkles,
   Activity,
   RefreshCw,
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { getWeightTierLabel } from "@/config/garments";
 import { formatPlacementDisplayLabel } from "@/lib/customizer/config";
-import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { useAdminTheme } from "@/lib/store/admin-theme-context";
 import siteConfig, { getWhatsAppLink } from "@/config/site";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import {
+  AdminPageHeader,
+  AdminCard,
+  AdminButton,
+  AdminBadge,
+  AdminField,
+  adminInputClass,
+  adminSelectClass,
+  adminThClass,
+  adminTdClass,
+} from "@/components/admin/AdminUI";
 
 export default function AdminOrdersPage() {
-  const { isLight } = useAdminTheme();
   const [activeTab, setActiveTab] = useState<"ORDERS" | "ABANDONED">("ORDERS");
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -145,367 +144,280 @@ export default function AdminOrdersPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-6 transition-colors ${
-        isLight ? "border-slate-200" : "border-[#222]"
-      }`}>
-        <div>
-          <span className="text-xs font-mono font-bold tracking-widest uppercase text-amber-500">
-            Fulfillment Center
-          </span>
-          <h1 className={`text-2xl sm:text-3xl font-black uppercase tracking-tight mt-1 ${
-            isLight ? "text-slate-900" : "text-white"
-          }`}>
-            ORDERS & FULFILLMENT ({orders.length})
-          </h1>
-        </div>
+      <AdminPageHeader
+        title={`Orders (${orders.length})`}
+        subtitle="Manage customer orders, fulfillment statuses, production specs, and abandoned checkouts."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setLivePolling((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border text-xs font-medium transition-colors ${
+                livePolling
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                  : "bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text-muted)]"
+              }`}
+            >
+              <Activity className={`w-3.5 h-3.5 ${livePolling ? "animate-pulse" : ""}`} />
+              <span>{livePolling ? "Live 15s" : "Paused"}</span>
+            </button>
 
-        {/* View Mode Switcher + Live 15s Polling */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setLivePolling((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 border text-[11px] font-mono font-bold uppercase transition-colors ${
-              livePolling
-                ? isLight
-                  ? "bg-emerald-50 border-emerald-300 text-emerald-700"
-                  : "bg-emerald-950/60 border-emerald-700 text-emerald-400"
-                : isLight
-                ? "bg-white border-slate-300 text-slate-500"
-                : "bg-[#141414] border-[#262626] text-neutral-400"
-            }`}
-          >
-            <Activity className={`w-3.5 h-3.5 ${livePolling ? "animate-pulse" : ""}`} />
-            <span>{livePolling ? "Live 15s" : "Paused"}</span>
-          </button>
+            <AdminButton type="button" variant="secondary" size="sm" onClick={() => fetchOrders()}>
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+              <span>Refresh</span>
+            </AdminButton>
 
-          <button
-            type="button"
-            onClick={() => fetchOrders()}
-            className={`p-2 border transition-colors ${
-              isLight
-                ? "bg-white hover:bg-slate-100 border-slate-300 text-slate-700"
-                : "bg-[#121212] hover:bg-[#1f1f1f] border-[#262626] text-neutral-300"
-            }`}
-            title="Refresh Orders"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-amber-500" : ""}`} />
-          </button>
-
-          <div className={`flex items-center border p-0.5 ${
-            isLight ? "bg-white border-slate-300" : "bg-[#121212] border-[#262626]"
-          }`}>
-          <button
-            onClick={() => setActiveTab("ORDERS")}
-            className={`px-3.5 py-1.5 text-xs font-mono font-bold uppercase transition-all ${
-              activeTab === "ORDERS"
-                ? isLight
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "bg-white text-black"
-                : isLight
-                ? "text-slate-600 hover:text-slate-900"
-                : "text-neutral-400 hover:text-white"
-            }`}
-          >
-            Confirmed Orders ({orders.length})
-          </button>
-          <button
-            onClick={() => setActiveTab("ABANDONED")}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-mono font-bold uppercase transition-all ${
-              activeTab === "ABANDONED"
-                ? isLight
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "bg-white text-black"
-                : isLight
-                ? "text-slate-600 hover:text-slate-900"
-                : "text-neutral-400 hover:text-white"
-            }`}
-          >
-            <span>Abandoned Carts (REQ-116)</span>
-            <span className="px-1.5 py-0.2 bg-amber-500 text-black text-[9px] font-mono font-black rounded-full">
-              {abandonedCarts.length}
-            </span>
-          </button>
+            <div className="inline-flex items-center rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-0.5">
+              <button
+                type="button"
+                onClick={() => setActiveTab("ORDERS")}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                  activeTab === "ORDERS"
+                    ? "bg-[var(--admin-accent)] text-[var(--admin-accent-fg)] font-semibold"
+                    : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+                }`}
+              >
+                Confirmed orders ({orders.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("ABANDONED")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                  activeTab === "ABANDONED"
+                    ? "bg-[var(--admin-accent)] text-[var(--admin-accent-fg)] font-semibold"
+                    : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+                }`}
+              >
+                <span>Abandoned carts</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">
+                  {abandonedCarts.length}
+                </span>
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {activeTab === "ORDERS" ? (
         <>
           {/* Filter and Search Bar */}
-          <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
+          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="relative flex-1 max-w-md">
-              <Search className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 ${isLight ? "text-slate-400" : "text-neutral-400"}`} />
+              <Search className="w-4 h-4 text-[var(--admin-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="SEARCH BY ORDER ID, CUSTOMER, OR EMAIL..."
+                placeholder="Search by order ID, customer, or email"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && fetchOrders()}
-                className={`w-full border pl-10 pr-4 py-2.5 text-xs font-mono uppercase focus:outline-none transition-colors ${
-                  isLight
-                    ? "bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-slate-900"
-                    : "bg-[#111111] border-[#222] text-white placeholder-neutral-500 focus:border-white"
-                }`}
+                className={`${adminInputClass} pl-9`}
               />
             </div>
 
             {/* Status Filter Tabs */}
-            <div className={`flex flex-wrap gap-1 p-1 border ${
-              isLight ? "bg-white border-slate-300" : "bg-[#111111] border-[#222]"
-            }`}>
+            <div className="flex flex-wrap gap-1 p-1 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)]">
               {statuses.map((s) => (
                 <button
                   key={s}
+                  type="button"
                   onClick={() => setStatusFilter(s)}
-                  className={`px-3 py-1.5 text-[11px] font-mono font-bold uppercase transition-colors ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                     statusFilter === s
-                      ? isLight
-                        ? "bg-slate-900 text-white font-black"
-                        : "bg-white text-black font-black"
-                      : isLight
-                      ? "text-slate-600 hover:text-slate-900"
-                      : "text-neutral-400 hover:text-white"
+                      ? "bg-[var(--admin-accent)] text-[var(--admin-accent-fg)] font-semibold"
+                      : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
                   }`}
                 >
-                  {s}
+                  {s === "ALL" ? "All" : s.replaceAll("_", " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}
                 </button>
               ))}
             </div>
           </div>
 
           {/* Orders Table */}
-          <div className={`border overflow-x-auto ${
-            isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
-          }`}>
-            <table className="w-full text-left text-xs font-mono">
-              <thead className={`border-b ${
-                isLight ? "bg-slate-50 text-slate-600 border-slate-200" : "bg-[#141414] text-neutral-400 border-[#222]"
-              }`}>
-                <tr>
-                  <th className="p-3">ORDER ID</th>
-                  <th className="p-3">CUSTOMER</th>
-                  <th className="p-3">TYPE / AUTH</th>
-                  <th className="p-3">ITEMS</th>
-                  <th className="p-3">AMOUNT</th>
-                  <th className="p-3">PAYMENT</th>
-                  <th className="p-3">STATUS</th>
-                  <th className="p-3 text-right">ACTION</th>
-                </tr>
-              </thead>
-              <tbody className={`divide-y ${isLight ? "divide-slate-200" : "divide-[#1c1c1c]"}`}>
-                {orders.length === 0 ? (
+          <AdminCard noPadding>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead className="bg-[var(--admin-surface-2)]">
                   <tr>
-                    <td colSpan={8} className="p-10 text-center text-neutral-500 font-mono">
-                      No customer orders found matching current filter criteria.
-                    </td>
+                    <th className={adminThClass}>Order ID</th>
+                    <th className={adminThClass}>Customer</th>
+                    <th className={adminThClass}>Type</th>
+                    <th className={adminThClass}>Items</th>
+                    <th className={adminThClass}>Amount</th>
+                    <th className={adminThClass}>Payment</th>
+                    <th className={adminThClass}>Status</th>
+                    <th className={`${adminThClass} text-right`}>Actions</th>
                   </tr>
-                ) : (
-                  orders.map((order) => {
-                    const customerPhone =
-                      order.guestPhone?.replace(/[^0-9]/g, "") || siteConfig.contact.whatsappClean;
-                    const isRegistered = Boolean(order.userId || order.user?.id);
-                    const authMethod =
-                      order.loginMethod ||
-                      (isRegistered ? order.user?.lastLoginMethod || "password" : "guest");
-                    return (
-                      <tr key={order.id} className={`transition-colors ${isLight ? "hover:bg-slate-50" : "hover:bg-[#141414]"}`}>
-                        <td className={`p-3 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>#{order.orderNumber}</td>
-                        <td className="p-3">
-                          <span className={`block font-bold ${isLight ? "text-slate-900" : "text-white"}`}>{order.guestName || "Customer"}</span>
-                          <span className={`block text-[10px] ${isLight ? "text-slate-500" : "text-neutral-500"}`}>{order.guestEmail}</span>
-                          {order.guestPhone && (
-                            <span className={`block text-[10px] ${isLight ? "text-slate-600" : "text-neutral-400"}`}>{order.guestPhone}</span>
-                          )}
-                        </td>
-                        <td className="p-3">
-                          <span
-                            className={`inline-block text-[9px] font-bold px-1.5 py-0.5 uppercase border rounded-sm ${
-                              isRegistered
-                                ? isLight
-                                  ? "bg-emerald-50 text-emerald-700 border-emerald-300"
-                                  : "bg-emerald-950 text-emerald-400 border-emerald-800"
-                                : isLight
-                                ? "bg-amber-50 text-amber-700 border-amber-300"
-                                : "bg-amber-950 text-amber-400 border-amber-800"
-                            }`}
-                          >
-                            {isRegistered ? "REGISTERED" : "GUEST"}
-                          </span>
-                          <span className={`block text-[10px] uppercase mt-1 ${isLight ? "text-slate-500" : "text-neutral-400"}`}>
-                            {authMethod}
-                          </span>
-                        </td>
-                        <td className={`p-3 ${isLight ? "text-slate-700" : "text-neutral-300"}`}>
-                          <div>{order.items?.length || 1} pieces</div>
-                          <div className="mt-1 flex flex-wrap gap-1">
-                            {(order.items || []).map((item: any) => {
-                              let snap: any = null;
-                              try {
-                                if (item.priceSnapshotJson) snap = JSON.parse(item.priceSnapshotJson);
-                              } catch {}
-                              const gsm = item.gsm || snap?.gsm;
-                              if (!gsm) return null;
-                              const label =
-                                item.weightLabel ||
-                                snap?.weightLabel ||
-                                getWeightTierLabel(gsm, item.garmentSlug || snap?.garmentSlug || item.productName);
-                              return (
-                                <span
-                                  key={item.id}
-                                  className={`inline-block text-[9px] font-bold px-1.5 py-0.5 border rounded-sm ${
-                                    isLight
-                                      ? "bg-slate-100 text-slate-800 border-slate-300"
-                                      : "bg-[#1a1a1a] text-amber-400 border-[#2e2e2e]"
-                                  }`}
-                                >
-                                  {gsm} GSM · {label}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        </td>
-                        <td className={`p-3 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>{formatCurrency(order.total)}</td>
-                        <td className="p-3">
-                          <span className={isLight ? "text-slate-600" : "text-neutral-400"}>{order.payment?.paymentMethod || "UPI"}</span>
-                        </td>
-                        <td className="p-3">
-                          <span
-                            className={`text-[9px] font-bold px-2 py-0.5 uppercase border rounded-sm ${
-                              order.status === "DELIVERED"
-                                ? isLight
-                                  ? "bg-emerald-50 text-emerald-700 border-emerald-300"
-                                  : "bg-emerald-950 text-emerald-400 border-emerald-800"
-                                : order.status === "SHIPPED"
-                                ? isLight
-                                  ? "bg-blue-50 text-blue-700 border-blue-300"
-                                  : "bg-blue-950 text-blue-400 border-blue-800"
-                                : isLight
-                                ? "bg-amber-50 text-amber-700 border-amber-300"
-                                : "bg-amber-950 text-amber-400 border-amber-800"
-                            }`}
-                          >
-                            {order.status}
-                          </span>
-                        </td>
-                        <td className="p-3 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setInspectOrder(order)}
-                              className={`px-2.5 py-1 text-[10px] font-bold uppercase transition-colors border rounded-sm inline-flex items-center gap-1 ${
-                                isLight
-                                  ? "bg-white hover:bg-slate-900 hover:text-white border-slate-300 text-slate-800"
-                                  : "bg-[#141414] hover:bg-white hover:text-black border-[#2a2a2a] text-neutral-200"
-                              }`}
-                              title="View colour hex, GSM & placement details"
-                            >
-                              <Eye className="w-3 h-3" />
-                              <span>Specs</span>
-                            </button>
-                            <Link
-                              href={getWhatsAppLink(
-                                `Hi ${order.guestName || "Customer"}, regarding your District19 Order #${order.orderNumber}`,
-                                customerPhone
-                              )}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label="WhatsApp customer, opens in a new tab"
-                              className={`p-1.5 border rounded-sm transition-colors inline-flex items-center justify-center ${
-                                isLight
-                                  ? "bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-700"
-                                  : "bg-emerald-950/40 hover:bg-emerald-900 border-emerald-800 text-emerald-400"
-                              }`}
-                              title="WhatsApp customer"
-                            >
-                              <WhatsAppIcon variant="outline" size={14} />
-                            </Link>
-                            <button
-                              onClick={() => {
-                                setSelectedOrder(order);
-                                setNewStatus(order.status);
-                                setTrackingNumber(order.trackingNumber || "");
-                                setIsStatusModalOpen(true);
-                              }}
-                              className={`px-3 py-1 text-[10px] font-bold uppercase transition-colors border rounded-sm ${
-                                isLight
-                                  ? "bg-slate-100 hover:bg-slate-900 hover:text-white border-slate-300 text-slate-800"
-                                  : "bg-[#181818] hover:bg-white hover:text-black border-[#2a2a2a] text-white"
-                              }`}
-                            >
-                              Update Status
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {orders.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="p-10 text-center text-sm text-[var(--admin-text-muted)]">
+                        No orders found matching the selected filter.
+                      </td>
+                    </tr>
+                  ) : (
+                    orders.map((order) => {
+                      const customerPhone =
+                        order.guestPhone?.replace(/[^0-9]/g, "") || siteConfig.contact.whatsappClean;
+                      const isRegistered = Boolean(order.userId || order.user?.id);
+                      const authMethod =
+                        order.loginMethod ||
+                        (isRegistered ? order.user?.lastLoginMethod || "password" : "guest");
+                      const statusTone =
+                        order.status === "DELIVERED"
+                          ? "success"
+                          : order.status === "SHIPPED" || order.status === "OUT_FOR_DELIVERY"
+                          ? "info"
+                          : order.status === "CANCELLED"
+                          ? "danger"
+                          : "warning";
+
+                      return (
+                        <tr key={order.id} className="hover:bg-[var(--admin-surface-2)]/60 transition-colors">
+                          <td className={`${adminTdClass} font-semibold whitespace-nowrap`}>
+                            #{order.orderNumber}
+                          </td>
+                          <td className={adminTdClass}>
+                            <div className="font-medium text-[var(--admin-text)]">
+                              {order.guestName || "Customer"}
+                            </div>
+                            <div className="text-xs text-[var(--admin-text-muted)]">{order.guestEmail}</div>
+                            {order.guestPhone && (
+                              <div className="text-xs text-[var(--admin-text-subtle)]">{order.guestPhone}</div>
+                            )}
+                          </td>
+                          <td className={adminTdClass}>
+                            <AdminBadge tone={isRegistered ? "success" : "warning"}>
+                              {isRegistered ? "Registered" : "Guest"}
+                            </AdminBadge>
+                            <div className="text-xs text-[var(--admin-text-subtle)] mt-1 capitalize">
+                              {authMethod}
+                            </div>
+                          </td>
+                          <td className={adminTdClass}>
+                            <div>{order.items?.length || 1} items</div>
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {(order.items || []).map((item: any) => {
+                                let snap: any = null;
+                                try {
+                                  if (item.priceSnapshotJson) snap = JSON.parse(item.priceSnapshotJson);
+                                } catch {}
+                                const gsm = item.gsm || snap?.gsm;
+                                if (!gsm) return null;
+                                const label =
+                                  item.weightLabel ||
+                                  snap?.weightLabel ||
+                                  getWeightTierLabel(gsm, item.garmentSlug || snap?.garmentSlug || item.productName);
+                                return (
+                                  <span
+                                    key={item.id}
+                                    className="inline-block text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--admin-surface-2)] border border-[var(--admin-border)] text-[var(--admin-text-muted)]"
+                                  >
+                                    {gsm} GSM · {label}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </td>
+                          <td className={`${adminTdClass} font-semibold tabular-nums whitespace-nowrap`}>
+                            {formatCurrency(order.total)}
+                          </td>
+                          <td className={`${adminTdClass} text-[var(--admin-text-muted)]`}>
+                            {order.payment?.paymentMethod || "Online"}
+                          </td>
+                          <td className={adminTdClass}>
+                            <AdminBadge tone={statusTone}>{order.status}</AdminBadge>
+                          </td>
+                          <td className={`${adminTdClass} text-right`}>
+                            <div className="flex items-center justify-end gap-2">
+                              <AdminButton
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setInspectOrder(order)}
+                                title="View colour hex, GSM and placement details"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>Specs</span>
+                              </AdminButton>
+                              <Link
+                                href={getWhatsAppLink(
+                                  `Hi ${order.guestName || "Customer"}, regarding your District19 Order #${order.orderNumber}`,
+                                  customerPhone
+                                )}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="WhatsApp customer, opens in a new tab"
+                                className="h-8 w-8 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 inline-flex items-center justify-center transition-colors"
+                                title="WhatsApp customer"
+                              >
+                                <WhatsAppIcon variant="outline" size={14} />
+                              </Link>
+                              <AdminButton
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => {
+                                  setSelectedOrder(order);
+                                  setNewStatus(order.status);
+                                  setTrackingNumber(order.trackingNumber || "");
+                                  setIsStatusModalOpen(true);
+                                }}
+                              >
+                                Update status
+                              </AdminButton>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </AdminCard>
         </>
       ) : (
-        /* Abandoned Carts Recovery Section (REQ-116) */
-        <div className={`p-6 border space-y-4 transition-colors ${
-          isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
-        }`}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4" style={{ borderColor: isLight ? "#E2E8F0" : "#222" }}>
-            <div>
-              <span className="text-[10px] font-mono uppercase text-amber-500 font-bold">
-                CONVERSION ACCELERATOR
-              </span>
-              <h3 className={`text-base font-mono font-bold uppercase tracking-widest mt-0.5 ${
-                isLight ? "text-slate-900" : "text-white"
-              }`}>
-                Abandoned Checkout Recovery (REQ-116)
-              </h3>
-              <p className={`text-xs font-mono mt-0.5 ${isLight ? "text-slate-500" : "text-neutral-400"}`}>
-                Recover lost sales by triggering instant 1-click WhatsApp recovery messages with exclusive drop discount codes.
-              </p>
-            </div>
-            <span className="text-xs font-mono font-bold text-emerald-500">
-              Potential Recoverable: {formatCurrency(abandonedCarts.reduce((acc, curr) => acc + (curr.total || 0), 0))}
+        <AdminCard
+          title="Abandoned checkout recovery"
+          subtitle="Trigger 1-click WhatsApp recovery messages with drop discount codes."
+          actions={
+            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+              Recoverable: {formatCurrency(abandonedCarts.reduce((acc, curr) => acc + (curr.total || 0), 0))}
             </span>
-          </div>
-
+          }
+          noPadding
+        >
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
-              <thead className={`border-b ${
-                isLight ? "bg-slate-50 text-slate-600 border-slate-200" : "bg-[#141414] text-neutral-400 border-[#222]"
-              }`}>
+            <table className="w-full text-left">
+              <thead className="bg-[var(--admin-surface-2)]">
                 <tr>
-                  <th className="p-3">SHOPPER</th>
-                  <th className="p-3">PHONE / CONTACT</th>
-                  <th className="p-3">ABANDONED ITEMS</th>
-                  <th className="p-3">CART VALUE</th>
-                  <th className="p-3">TIME SINCE DROPPED</th>
-                  <th className="p-3 text-right">WHATSAPP RECOVERY</th>
+                  <th className={adminThClass}>Customer</th>
+                  <th className={adminThClass}>Phone</th>
+                  <th className={adminThClass}>Items</th>
+                  <th className={adminThClass}>Cart value</th>
+                  <th className={adminThClass}>Dropped</th>
+                  <th className={`${adminThClass} text-right`}>Recovery</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y ${isLight ? "divide-slate-200" : "divide-[#1c1c1c]"}`}>
+              <tbody>
                 {abandonedCarts.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-10 text-center text-neutral-500 font-mono">
-                      No abandoned customer checkouts detected in database.
+                    <td colSpan={6} className="p-10 text-center text-sm text-[var(--admin-text-muted)]">
+                      No abandoned checkouts detected.
                     </td>
                   </tr>
                 ) : (
                   abandonedCarts.map((ac) => (
-                    <tr key={ac.id} className={`transition-colors ${isLight ? "hover:bg-slate-50" : "hover:bg-[#141414]"}`}>
-                      <td className={`p-3 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
-                        {ac.customerName}
-                      </td>
-                      <td className={`p-3 ${isLight ? "text-slate-700" : "text-neutral-300"}`}>
-                        {ac.phone}
-                      </td>
-                      <td className={`p-3 ${isLight ? "text-slate-600" : "text-neutral-400"}`}>
-                        {ac.itemsSummary}
-                      </td>
-                      <td className={`p-3 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
+                    <tr key={ac.id} className="hover:bg-[var(--admin-surface-2)]/60 transition-colors">
+                      <td className={`${adminTdClass} font-medium`}>{ac.customerName}</td>
+                      <td className={`${adminTdClass} text-[var(--admin-text-muted)]`}>{ac.phone}</td>
+                      <td className={`${adminTdClass} text-[var(--admin-text-muted)]`}>{ac.itemsSummary}</td>
+                      <td className={`${adminTdClass} font-semibold tabular-nums`}>
                         {formatCurrency(ac.total)}
                       </td>
-                      <td className="p-3 text-amber-500 font-bold">
+                      <td className={`${adminTdClass} text-amber-600 dark:text-amber-400 font-medium`}>
                         {(() => {
                           const mins = Math.max(
                             1,
@@ -520,7 +432,7 @@ export default function AdminOrdersPage() {
                           return `${ago} · ${formatDate(ac.abandonedAt)}`;
                         })()}
                       </td>
-                      <td className="p-3 text-right">
+                      <td className={`${adminTdClass} text-right`}>
                         <a
                           href={getWhatsAppLink(
                             `Hey ${ac.customerName}! We noticed you left the ${ac.itemsSummary} in your District19 cart. Complete your drop order now and use code ${ac.recoveryCode} for an instant discount: https://district19.in/cart`,
@@ -529,7 +441,7 @@ export default function AdminOrdersPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label="Recover on WhatsApp, opens in a new tab"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-mono font-bold uppercase tracking-wider rounded-sm transition-colors"
+                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-colors"
                         >
                           <WhatsAppIcon variant="solid" size={12} />
                           <span>Recover on WhatsApp</span>
@@ -541,83 +453,68 @@ export default function AdminOrdersPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        </AdminCard>
       )}
 
       {/* Order Status & Tracking Modal */}
       <Modal
         isOpen={isStatusModalOpen}
         onClose={() => setIsStatusModalOpen(false)}
-        title={`UPDATE ORDER #${selectedOrder?.orderNumber}`}
+        title={`Update order #${selectedOrder?.orderNumber || ""}`}
       >
         <form onSubmit={handleUpdateStatus} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300">
-              Fulfillment Status
-            </label>
+          <AdminField label="Fulfillment status">
             <select
               value={newStatus}
               onChange={(e) => setNewStatus(e.target.value)}
-              className="w-full bg-[#141414] border border-[#2a2a2a] px-3 py-3 text-xs font-mono uppercase text-white focus:outline-none focus:border-white"
+              className={adminSelectClass}
             >
-              <option value="PENDING">PENDING</option>
-              <option value="PROCESSING">PROCESSING</option>
-              <option value="CONFIRMED">CONFIRMED</option>
-              <option value="DESIGN_REVIEW">DESIGN_REVIEW</option>
-              <option value="PRINTING">PRINTING</option>
-              <option value="QUALITY_CHECK">QUALITY_CHECK</option>
-              <option value="PACKED">PACKED</option>
-              <option value="SHIPPED">SHIPPED</option>
-              <option value="OUT_FOR_DELIVERY">OUT_FOR_DELIVERY</option>
-              <option value="DELIVERED">DELIVERED</option>
-              <option value="ON_HOLD">ON_HOLD</option>
-              <option value="CANCELLED">CANCELLED</option>
+              <option value="PENDING">Pending</option>
+              <option value="PROCESSING">Processing</option>
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="DESIGN_REVIEW">Design review</option>
+              <option value="PRINTING">Printing</option>
+              <option value="QUALITY_CHECK">Quality check</option>
+              <option value="PACKED">Packed</option>
+              <option value="SHIPPED">Shipped</option>
+              <option value="OUT_FOR_DELIVERY">Out for delivery</option>
+              <option value="DELIVERED">Delivered</option>
+              <option value="ON_HOLD">On hold</option>
+              <option value="CANCELLED">Cancelled</option>
             </select>
-          </div>
+          </AdminField>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300">
-              Logistics Carrier
-            </label>
+          <AdminField label="Logistics carrier">
             <input
               value={carrier}
               onChange={(e) => setCarrier(e.target.value)}
-              className="w-full bg-[#141414] border border-[#2a2a2a] px-3 py-3 text-xs font-mono text-white focus:outline-none focus:border-white"
+              className={adminInputClass}
             />
-          </div>
+          </AdminField>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300">
-              Courier Tracking Code (AWB)
-            </label>
+          <AdminField label="Courier tracking code (AWB)">
             <input
               placeholder="e.g. BD984729182IN"
               value={trackingNumber}
               onChange={(e) => setTrackingNumber(e.target.value)}
-              className="w-full bg-[#141414] border border-[#2a2a2a] px-3 py-3 text-xs font-mono text-white focus:outline-none focus:border-white"
+              className={adminInputClass}
             />
-          </div>
+          </AdminField>
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="md"
-            isLoading={isUpdating}
-            className="w-full mt-4 text-xs tracking-widest"
-          >
-            CONFIRM STATUS UPDATE
-          </Button>
+          <AdminButton type="submit" isLoading={isUpdating} className="w-full">
+            Save order status
+          </AdminButton>
         </form>
       </Modal>
 
-      {/* Order Production Specs Modal (Colour Hex, GSM, Placements & Price Snapshot) */}
+      {/* Order Production Specs Modal */}
       <Modal
         isOpen={Boolean(inspectOrder)}
         onClose={() => setInspectOrder(null)}
-        title={`PRODUCTION SPECS #${inspectOrder?.orderNumber || ""}`}
+        title={`Production specs #${inspectOrder?.orderNumber || ""}`}
         maxWidth="lg"
       >
-        <div className="space-y-4 text-xs font-mono">
+        <div className="space-y-4 text-xs">
           {(inspectOrder?.items || []).map((item: any) => {
             let snap: any = null;
             let placementsMeta: any = null;
@@ -677,55 +574,55 @@ export default function AdminOrdersPage() {
                   : `+₹${weightDelta}`;
 
             return (
-              <div key={item.id} className="p-3.5 bg-[#141414] border border-[#262626] rounded space-y-2.5">
+              <div
+                key={item.id}
+                className="p-4 rounded-lg bg-[var(--admin-surface-2)] border border-[var(--admin-border)] space-y-2.5"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="font-bold text-white uppercase">{item.productName}</div>
-                    <div className="text-[11px] text-neutral-400 mt-0.5 flex flex-wrap items-center gap-2">
+                    <div className="text-sm font-semibold text-[var(--admin-text)]">{item.productName}</div>
+                    <div className="text-xs text-[var(--admin-text-muted)] mt-0.5 flex flex-wrap items-center gap-2">
                       <span>SKU: {item.sku}</span>
-                      <span>•</span>
-                      <span>Size: <strong className="text-white">{item.size}</strong></span>
-                      <span>•</span>
+                      <span>·</span>
+                      <span>Size: <strong className="text-[var(--admin-text)]">{item.size}</strong></span>
+                      <span>·</span>
                       <span>
-                        Weight:{" "}
-                        <strong className="text-amber-400">
-                          {gsm} GSM · {weightLabel}
-                        </strong>
+                        Weight: <strong className="text-[var(--admin-text)]">{gsm} GSM · {weightLabel}</strong>
                       </span>
-                      <span>•</span>
+                      <span>·</span>
                       <span className="inline-flex items-center gap-1.5">
                         {colorHex && (
                           <span
-                            className="w-3 h-3 rounded-full border border-white/30 inline-block"
+                            className="w-3 h-3 rounded-full border border-[var(--admin-border-strong)] inline-block"
                             style={{ backgroundColor: colorHex }}
                           />
                         )}
-                        <strong className="text-white">{item.color}</strong>
-                        {colorHex && <span className="text-neutral-400">({colorHex})</span>}
+                        <strong className="text-[var(--admin-text)]">{item.color}</strong>
+                        {colorHex && <span>({colorHex})</span>}
                       </span>
-                      <span>•</span>
+                      <span>·</span>
                       <span>Qty: {item.quantity}</span>
                     </div>
                   </div>
-                  <span className="font-bold text-white">{formatCurrency(item.total)}</span>
+                  <span className="text-sm font-semibold text-[var(--admin-text)]">
+                    {formatCurrency(item.total)}
+                  </span>
                 </div>
 
                 {(snap || normalizedPlacements.length > 0) && (
-                  <div className="pt-2 border-t border-[#222] text-[11px] text-neutral-300 space-y-2">
-                    <div className="text-[10px] text-neutral-400 uppercase font-bold">
-                      Price & Placement Snapshot
-                    </div>
+                  <div className="pt-2 border-t border-[var(--admin-border)] text-xs text-[var(--admin-text-muted)] space-y-2">
+                    <div className="font-medium text-[var(--admin-text)]">Price and placement snapshot</div>
                     {snap && (
                       <div className="flex flex-wrap gap-2">
-                        <span className="px-2 py-0.5 bg-[#1c1c1c] border border-[#2a2a2a]">
+                        <span className="px-2 py-0.5 rounded bg-[var(--admin-surface)] border border-[var(--admin-border)]">
                           Base: ₹{snap.basePrice}
                         </span>
-                        <span className="px-2 py-0.5 bg-[#1c1c1c] border border-[#2a2a2a]">
+                        <span className="px-2 py-0.5 rounded bg-[var(--admin-surface)] border border-[var(--admin-border)]">
                           Weight ({gsm} GSM · {weightLabel}): {weightDeltaDisplay}
                         </span>
                         {snap.isCustomColor && (
-                          <span className="px-2 py-0.5 bg-[#1c1c1c] border border-[#2a2a2a]">
-                            Custom Colour ({snap.colorHex}):{" "}
+                          <span className="px-2 py-0.5 rounded bg-[var(--admin-surface)] border border-[var(--admin-border)]">
+                            Custom colour ({snap.colorHex}):{" "}
                             {snap.customColorSurcharge > 0 ? `+₹${snap.customColorSurcharge}` : "Included"}
                           </span>
                         )}
@@ -733,30 +630,30 @@ export default function AdminOrdersPage() {
                     )}
                     {normalizedPlacements.length > 0 && (
                       <div className="space-y-1.5">
-                        <div className="text-[10px] text-neutral-500 uppercase">
-                          Placements & Artwork ({normalizedPlacements.length})
+                        <div className="text-xs text-[var(--admin-text-subtle)]">
+                          Placements & artwork ({normalizedPlacements.length})
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {normalizedPlacements.map((pl, idx) => (
                             <div
                               key={idx}
-                              className="flex items-center gap-2.5 p-2 bg-[#1c1c1c] border border-[#2a2a2a] rounded"
+                              className="flex items-center gap-2.5 p-2 rounded-lg bg-[var(--admin-surface)] border border-[var(--admin-border)]"
                             >
                               {pl.artworkUrl ? (
                                 /* eslint-disable-next-line @next/next/no-img-element */
                                 <img
                                   src={pl.artworkUrl}
                                   alt={`${pl.label} artwork`}
-                                  className="w-10 h-10 object-contain rounded bg-neutral-900 border border-[#333] shrink-0"
+                                  className="w-10 h-10 object-contain rounded bg-[var(--admin-surface-2)] border border-[var(--admin-border)] shrink-0"
                                 />
                               ) : (
-                                <div className="w-10 h-10 rounded bg-neutral-900 border border-[#333] flex items-center justify-center text-[9px] text-neutral-500 shrink-0">
+                                <div className="w-10 h-10 rounded bg-[var(--admin-surface-2)] border border-[var(--admin-border)] flex items-center justify-center text-[10px] text-[var(--admin-text-subtle)] shrink-0">
                                   {pl.text ? "TXT" : "—"}
                                 </div>
                               )}
                               <div className="min-w-0 flex-1">
-                                <div className="font-bold text-white truncate">{pl.label}</div>
-                                <div className="text-[10px] text-neutral-400 truncate">
+                                <div className="font-medium text-[var(--admin-text)] truncate">{pl.label}</div>
+                                <div className="text-xs text-[var(--admin-text-muted)] truncate">
                                   {pl.price > 0 ? `+₹${pl.price}` : "Included"}
                                   {pl.dimensions ? ` · ${pl.dimensions}` : ""}
                                   {pl.text ? ` · "${pl.text}"` : ""}
@@ -771,7 +668,7 @@ export default function AdminOrdersPage() {
                 )}
 
                 {item.customNotes && (
-                  <pre className="text-[10px] text-neutral-400 bg-[#0d0d0d] border border-[#222] p-2 rounded whitespace-pre-wrap">
+                  <pre className="text-xs text-[var(--admin-text-muted)] bg-[var(--admin-surface)] border border-[var(--admin-border)] p-2.5 rounded-lg whitespace-pre-wrap">
                     {item.customNotes}
                   </pre>
                 )}

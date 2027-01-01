@@ -2,6 +2,12 @@ import prisma from "@/lib/db/prisma";
 import { getPrimaryWeightBadgeText } from "@/config/garments";
 import siteConfig from "@/config/site";
 import { encryptSecret, decryptSecret } from "@/lib/security/encryption";
+import {
+  CACHE_KEYS,
+  CACHE_TTLS,
+  cacheGetOrSet,
+  invalidateSettingsCaches,
+} from "@/lib/cache/redis";
 
 export interface StoreSettingsData {
   // General Store Info
@@ -284,6 +290,8 @@ export async function saveStoreSettings(
       },
     });
 
+    await invalidateSettingsCaches();
+
     return merged;
   } catch (error) {
     console.error("Database saveStoreSettings error:", error);
@@ -295,48 +303,55 @@ export async function saveStoreSettings(
  * Retrieves only safe public frontend settings (secrets omitted)
  */
 export async function getPublicStoreSettings() {
-  const full = await getStoreSettings();
-  return {
-    storeName: full.storeName,
-    storeTagline: full.storeTagline,
-    supportEmail: full.supportEmail,
-    supportPhone: full.supportPhone,
-    currencySymbol: full.currencySymbol,
-    currencyCode: full.currencyCode,
-    freeShippingThreshold: full.freeShippingThreshold,
-    standardShippingFee: full.standardShippingFee,
-    codAvailable: false,
-    codFee: 0,
+  const { value } = await cacheGetOrSet(
+    CACHE_KEYS.settingsPublic(),
+    CACHE_TTLS.SETTINGS,
+    async () => {
+      const full = await getStoreSettings();
+      return {
+        storeName: full.storeName,
+        storeTagline: full.storeTagline,
+        supportEmail: full.supportEmail,
+        supportPhone: full.supportPhone,
+        currencySymbol: full.currencySymbol,
+        currencyCode: full.currencyCode,
+        freeShippingThreshold: full.freeShippingThreshold,
+        standardShippingFee: full.standardShippingFee,
+        codAvailable: false,
+        codFee: 0,
 
-    // WhatsApp public widget
-    whatsappNumber: full.whatsappNumber,
-    enableWhatsAppWidget: full.enableWhatsAppWidget,
-    whatsappGreeting: full.whatsappGreeting,
+        // WhatsApp public widget
+        whatsappNumber: full.whatsappNumber,
+        enableWhatsAppWidget: full.enableWhatsAppWidget,
+        whatsappGreeting: full.whatsappGreeting,
 
-    // Notifications & Marquee
-    enableAnnouncementMarquee: full.enableAnnouncementMarquee,
-    marqueeText: full.marqueeText,
-    marqueeSpeed: full.marqueeSpeed,
-    enableExitIntentPopup: full.enableExitIntentPopup,
-    exitIntentDiscountCode: full.exitIntentDiscountCode,
-    enableLiveSalesToast: full.enableLiveSalesToast,
-    enableLowStockBanners: full.enableLowStockBanners,
+        // Notifications & Marquee
+        enableAnnouncementMarquee: full.enableAnnouncementMarquee,
+        marqueeText: full.marqueeText,
+        marqueeSpeed: full.marqueeSpeed,
+        enableExitIntentPopup: full.enableExitIntentPopup,
+        exitIntentDiscountCode: full.exitIntentDiscountCode,
+        enableLiveSalesToast: full.enableLiveSalesToast,
+        enableLowStockBanners: full.enableLowStockBanners,
 
-    // Social Media Links
-    instagramHandle: siteConfig.social.instagramHandle,
-    instagramUrl: siteConfig.social.instagram,
-    enableInstagramFeed: full.enableInstagramFeed,
-    facebookUrl: full.facebookUrl,
-    youtubeUrl: full.youtubeUrl,
-    tiktokUrl: full.tiktokUrl,
-    discordUrl: full.discordUrl,
-    twitterUrl: full.twitterUrl,
+        // Social Media Links
+        instagramHandle: siteConfig.social.instagramHandle,
+        instagramUrl: siteConfig.social.instagram,
+        enableInstagramFeed: full.enableInstagramFeed,
+        facebookUrl: full.facebookUrl,
+        youtubeUrl: full.youtubeUrl,
+        tiktokUrl: full.tiktokUrl,
+        discordUrl: full.discordUrl,
+        twitterUrl: full.twitterUrl,
 
-    // Ad & Analytics Pixels
-    metaPixelId: full.metaPixelId,
-    googleAnalyticsId: full.googleAnalyticsId,
-    googleTagManagerId: full.googleTagManagerId,
-    tiktokPixelId: full.tiktokPixelId,
-  };
+        // Ad & Analytics Pixels
+        metaPixelId: full.metaPixelId,
+        googleAnalyticsId: full.googleAnalyticsId,
+        googleTagManagerId: full.googleTagManagerId,
+        tiktokPixelId: full.tiktokPixelId,
+      };
+    }
+  );
+  return value;
 }
 

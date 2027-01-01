@@ -2,6 +2,7 @@ import prisma from "@/lib/db/prisma";
 import { createAuditLog } from "@/lib/audit/logger";
 import { sendTransactionalEmail } from "@/lib/email/mailer";
 import { getOrderConfirmationEmailHtml } from "@/lib/email/templates";
+import { invalidateProductCache } from "@/lib/cache/redis";
 
 export interface FulfillCashfreeOrderInput {
   orderId?: string;
@@ -348,6 +349,8 @@ export async function finalizeCashfreeOrderPayment(
       message: "Could not finalize payment right now. Please contact support if amount was debited.",
     };
   }
+
+  await invalidateProductCache().catch(() => {});
 
   await createAuditLog({
     actorId: existingOrder.userId || undefined,

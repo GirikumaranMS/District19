@@ -34,6 +34,7 @@ import { useAuth } from "@/lib/store/auth-context";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { getWeightTierLabel, type FabricWeightOption } from "@/config/garments";
 import siteConfig from "@/config/site";
+import { AdminPageHeader, AdminButton } from "@/components/admin/AdminUI";
 
 type SettingsTab =
   | "whatsapp"
@@ -405,101 +406,64 @@ export default function AdminSettingsPage() {
 
   if (loading) {
     return (
-      <div
-        className={`py-32 flex flex-col items-center justify-center gap-3 text-xs font-mono tracking-widest ${isLight ? "text-slate-500" : "text-neutral-400"
-          }`}
-      >
+      <div className="py-32 flex flex-col items-center justify-center gap-3 text-sm text-[var(--admin-text-muted)]">
         <RefreshCw className="w-6 h-6 animate-spin text-amber-500" />
-        <span>LOADING INTEGRATION MATRIX...</span>
+        <span>Loading settings...</span>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 w-full animate-fade-in pb-16">
-      {/* Header */}
-      <div
-        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-6 transition-colors ${isLight ? "border-slate-200" : "border-[#222]"
-          }`}
-      >
-        <div>
-          <span className="text-xs font-mono font-bold tracking-widest uppercase text-amber-500 flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            Integrations & Communications Hub
-          </span>
-          <h1
-            className={`text-2xl sm:text-3xl font-black uppercase tracking-tight mt-1 ${isLight ? "text-slate-900" : "text-white"
-              }`}
-          >
-            GLOBAL STORE SETTINGS
-          </h1>
-          <p
-            className={`text-xs font-mono mt-0.5 ${isLight ? "text-slate-500" : "text-neutral-400"
-              }`}
-          >
-            Control WhatsApp bots, SMTP mail servers, SMS DLT gateways, website banners, Instagram feeds, and tracking pixels.
-          </p>
-        </div>
-
-        {/* Global Save Button */}
-        <div className="flex flex-wrap items-center gap-3">
-          {saveError && (
-            <span className="text-xs text-red-400 font-mono font-bold">
-              {saveError}
-            </span>
-          )}
-          {isSaved && (
-            <span className="text-xs text-emerald-500 font-mono font-bold flex items-center gap-1 animate-pulse">
-              <Check className="w-4 h-4" /> Persisted!
-            </span>
-          )}
-          <Button
-            onClick={handleSave}
-            variant="primary"
-            size="md"
-            isLoading={isSaving}
-            className="text-xs font-mono font-bold tracking-wider uppercase px-6"
-          >
-            Save All Changes
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-6 w-full animate-fade-in pb-16">
+      <AdminPageHeader
+        title="Settings"
+        subtitle="Manage WhatsApp, email, SMS, storefront notifications, social links, delivery defaults, and admin accounts."
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            {saveError && (
+              <span className="text-xs text-red-600 dark:text-red-400 font-medium">
+                {saveError}
+              </span>
+            )}
+            {isSaved && (
+              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                <Check className="w-4 h-4" /> Saved
+              </span>
+            )}
+            <AdminButton onClick={handleSave} isLoading={isSaving}>
+              Save all changes
+            </AdminButton>
+          </div>
+        }
+      />
 
       {/* Test Result Toast Banner */}
       {testResult && (
         <div
-          className={`p-3 text-xs font-mono font-bold border rounded flex items-center justify-between animate-fade-in ${isLight
-            ? "bg-emerald-50 border-emerald-300 text-emerald-800"
-            : "bg-emerald-950/60 border-emerald-800 text-emerald-300"
-            }`}
+          className="p-3 text-xs font-medium rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 flex items-center justify-between"
         >
           <span>{testResult}</span>
-          <span className="text-[10px] uppercase font-bold text-emerald-500">Live Test Mode</span>
+          <span className="text-[11px] font-semibold">Live test</span>
         </div>
       )}
 
       {/* Tabs Navigation Bar */}
-      <div
-        className={`flex flex-wrap gap-2 border-b pb-2 ${isLight ? "border-slate-200" : "border-[#222]"
-          }`}
-      >
+      <div className="flex flex-wrap gap-2 border-b border-[var(--admin-border)] pb-3">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-mono font-bold uppercase transition-all rounded-sm border ${isActive
-                ? isLight
-                  ? "bg-slate-900 text-white border-slate-900 shadow-sm"
-                  : "bg-white text-black border-white shadow-sm"
-                : isLight
-                  ? "bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border-slate-200"
-                  : "bg-[#111111] text-neutral-400 hover:text-white hover:bg-[#181818] border-[#222]"
-                }`}
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-medium transition-colors rounded-lg border ${
+                isActive
+                  ? "bg-[var(--admin-accent)] text-[var(--admin-accent-fg)] border-transparent font-semibold"
+                  : "bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-2)] border-[var(--admin-border)]"
+              }`}
             >
-              <Icon className="w-3.5 h-3.5 text-amber-500" />
+              <Icon className="w-3.5 h-3.5" />
               <span>{tab.name}</span>
             </button>
           );

@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth/guards";
 import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
 import { adminFeedbackUpdateSchema } from "@/lib/feedback/validation";
+import { invalidateFeedbackCache } from "@/lib/cache/redis";
 
 export const dynamic = "force-dynamic";
 
@@ -119,6 +120,8 @@ export async function PATCH(req: Request) {
       userAgent: req.headers.get("user-agent") || undefined,
     }).catch(() => {});
 
+    await invalidateFeedbackCache();
+
     return NextResponse.json({ success: true, feedback: updated });
   } catch (error) {
     console.error("[api/admin/feedback] PATCH error:", error);
@@ -168,6 +171,8 @@ export async function DELETE(req: Request) {
       beforeState: { name: existing.name, rating: existing.rating, status: existing.status },
       userAgent: req.headers.get("user-agent") || undefined,
     }).catch(() => {});
+
+    await invalidateFeedbackCache();
 
     return NextResponse.json({ success: true });
   } catch (error) {

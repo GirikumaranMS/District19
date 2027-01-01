@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import prisma from "@/lib/db/prisma";
 import { requireStaff, requireManager, requireSuperAdmin } from "@/lib/auth/guards";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
 import { isProductSize, compareProductSizes } from "@/config/sizes";
+import { invalidateProductCache } from "@/lib/cache/redis";
 
 export async function GET(
   req: Request,
@@ -200,6 +202,16 @@ export async function PUT(
         }
       : null;
 
+    await invalidateProductCache({
+      productId: id,
+      slug: refreshed?.slug || existingProduct.slug,
+    });
+    try {
+      revalidatePath("/");
+      revalidatePath("/shop");
+      revalidatePath(`/product/${refreshed?.slug || existingProduct.slug}`);
+    } catch {}
+
     return NextResponse.json({ success: true, product: refreshed });
   } catch (error: any) {
     console.error("Update product failed:", error);
@@ -237,6 +249,13 @@ export async function DELETE(
       beforeState: existing ? { name: existing.name, sku: existing.sku } : null,
       userAgent: req.headers.get("user-agent") || undefined,
     });
+
+    await invalidateProductCache({ productId: id, slug: existing.slug });
+    try {
+      revalidatePath("/");
+      revalidatePath("/shop");
+      revalidatePath(`/product/${existing.slug}`);
+    } catch {}
 
     return NextResponse.json({ success: true, message: "Product deleted" });
   } catch (error: any) {

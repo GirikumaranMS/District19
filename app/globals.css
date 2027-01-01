@@ -262,18 +262,149 @@ select:-webkit-autofill {
   }
 }
 
-/* Admin Light Mode Overrides */
+/* Admin Design System Tokens (Light + Dark) */
+.admin-dark-mode {
+  --admin-bg: #0f1117;
+  --admin-sidebar: #131620;
+  --admin-surface: #161a23;
+  --admin-surface-2: #1d222e;
+  --admin-border: #262c3a;
+  --admin-border-strong: #363e52;
+  --admin-text: #f8fafc;
+  --admin-text-muted: #94a3b8;
+  --admin-text-subtle: #64748b;
+  --admin-accent: #fbbf24;
+  --admin-accent-hover: #f59e0b;
+  --admin-accent-soft: rgba(251, 191, 36, 0.16);
+  --admin-accent-text: #fcd34d;
+  --admin-accent-fg: #0a0a0a;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+}
+
+.admin-light-mode {
+  --admin-bg: #f5f7fa;
+  --admin-sidebar: #ffffff;
+  --admin-surface: #ffffff;
+  --admin-surface-2: #f1f5f9;
+  --admin-border: #e2e8f0;
+  --admin-border-strong: #cbd5e1;
+  --admin-text: #0f172a;
+  --admin-text-muted: #475569;
+  --admin-text-subtle: #64748b;
+  --admin-accent: #fbbf24;
+  --admin-accent-hover: #f59e0b;
+  --admin-accent-soft: #fef3c7;
+  --admin-accent-text: #92400e;
+  --admin-accent-fg: #0a0a0a;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+}
+
+.admin-dark-mode .font-mono,
+.admin-light-mode .font-mono {
+  font-family: inherit;
+}
+
+.admin-dark-mode input,
+.admin-dark-mode select,
+.admin-dark-mode textarea {
+  background-color: var(--admin-surface-2);
+  color: var(--admin-text);
+  border-color: var(--admin-border);
+}
+
+.admin-dark-mode input::placeholder,
+.admin-dark-mode textarea::placeholder {
+  color: var(--admin-text-subtle);
+}
+
+/* Admin Light Mode Overrides & Safe Contrast Protection */
 .admin-light-mode input,
 .admin-light-mode select,
 .admin-light-mode textarea {
-  background-color: #FFFFFF !important;
-  color: #0F172A !important;
-  border-color: #CBD5E1 !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
 }
 
 .admin-light-mode input::placeholder,
 .admin-light-mode textarea::placeholder {
-  color: #94A3B8 !important;
+  color: #64748b !important;
+}
+
+.admin-light-mode .text-white:not([class*="bg-blue"]):not([class*="bg-emerald"]):not([class*="bg-red"]):not([class*="bg-purple"]):not([class*="bg-slate-9"]):not([data-keep-white="true"]),
+.admin-light-mode .text-\[\#F5F5F5\],
+.admin-light-mode .text-\[\#E5E5E5\] {
+  color: #0f172a !important;
+}
+
+.admin-light-mode .text-neutral-200,
+.admin-light-mode .text-neutral-300,
+.admin-light-mode .text-zinc-200,
+.admin-light-mode .text-zinc-300 {
+  color: #334155 !important;
+}
+
+.admin-light-mode .text-neutral-400,
+.admin-light-mode .text-neutral-500,
+.admin-light-mode .text-neutral-600,
+.admin-light-mode .text-zinc-400,
+.admin-light-mode .text-zinc-500,
+.admin-light-mode .text-\[\#A3A3A3\] {
+  color: #475569 !important;
+}
+
+.admin-light-mode .text-amber-400,
+.admin-light-mode .text-amber-300 {
+  color: #b45309 !important;
+}
+
+.admin-light-mode .bg-\[\#070707\],
+.admin-light-mode .bg-\[\#080808\],
+.admin-light-mode .bg-\[\#0A0A0A\],
+.admin-light-mode .bg-\[\#0B0B0B\],
+.admin-light-mode .bg-\[\#0d0d0d\],
+.admin-light-mode .bg-\[\#0E0E0E\],
+.admin-light-mode .bg-\[\#0F0F0F\],
+.admin-light-mode .bg-\[\#101010\],
+.admin-light-mode .bg-\[\#111111\],
+.admin-light-mode .bg-\[\#111\],
+.admin-light-mode .bg-\[\#121212\],
+.admin-light-mode .bg-\[\#141414\] {
+  background-color: #ffffff !important;
+}
+
+.admin-light-mode .bg-\[\#161616\],
+.admin-light-mode .bg-\[\#181818\],
+.admin-light-mode .bg-\[\#1A1A1A\],
+.admin-light-mode .bg-\[\#1c1c1c\],
+.admin-light-mode .bg-\[\#222\],
+.admin-light-mode .bg-\[\#262626\],
+.admin-light-mode .bg-neutral-900 {
+  background-color: #f1f5f9 !important;
+}
+
+.admin-light-mode .border-white\/15,
+.admin-light-mode .border-white\/10,
+.admin-light-mode .border-\[\#1F1F1F\],
+.admin-light-mode .border-\[\#222\],
+.admin-light-mode .border-\[\#222222\],
+.admin-light-mode .border-\[\#242424\],
+.admin-light-mode .border-\[\#262626\],
+.admin-light-mode .border-\[\#282828\],
+.admin-light-mode .border-\[\#2a2a2a\],
+.admin-light-mode .border-\[\#2c2c2c\],
+.admin-light-mode .border-\[\#2e2e2e\],
+.admin-light-mode .border-\[\#303030\],
+.admin-light-mode .border-\[\#333\],
+.admin-light-mode .border-neutral-700,
+.admin-light-mode .border-neutral-800 {
+  border-color: #e2e8f0 !important;
+}
+
+.admin-light-mode .divide-\[\#1b1b1b\] > :not([hidden]) ~ :not([hidden]),
+.admin-light-mode .divide-\[\#1c1c1c\] > :not([hidden]) ~ :not([hidden]),
+.admin-light-mode .divide-\[\#222\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e2e8f0 !important;
 }
 
 .scrollbar-none {

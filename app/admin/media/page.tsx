@@ -2,8 +2,13 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Copy, Check, Upload, Trash2, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/Button";
 import { uploadImage } from "@/lib/storage/upload-client";
+import {
+  AdminPageHeader,
+  AdminCard,
+  AdminButton,
+  adminSelectClass,
+} from "@/components/admin/AdminUI";
 
 interface MediaRow {
   id: string;
@@ -86,71 +91,68 @@ export default function AdminMediaPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#222] pb-6">
-        <div>
-          <span className="text-xs font-mono font-bold tracking-widest uppercase text-neutral-400">
-            Assets Library
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white mt-1">
-            MEDIA & PHOTOGRAPHY ({mediaItems.length})
-          </h1>
-        </div>
+      <AdminPageHeader
+        title={`Media library (${mediaItems.length})`}
+        subtitle="Manage product photography, hero banners, and collection artwork."
+        actions={
+          <>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className={`${adminSelectClass} w-auto`}
+            >
+              <option value="ALL">All assets</option>
+              <option value="products">Products</option>
+              <option value="hero">Hero</option>
+              <option value="banners">Banners</option>
+              <option value="collections">Collections</option>
+            </select>
 
-        <div className="flex items-center gap-3">
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="bg-[#141414] border border-[#2a2a2a] px-3 py-2 text-xs font-mono uppercase text-white"
-          >
-            <option value="ALL">ALL ASSETS</option>
-            <option value="products">PRODUCTS</option>
-            <option value="hero">HERO</option>
-            <option value="banners">BANNERS</option>
-            <option value="collections">COLLECTIONS</option>
-          </select>
-
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="hidden"
-            onChange={(e) => {
-              void handleUpload(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-          <Button
-            variant="primary"
-            size="md"
-            isLoading={uploading}
-            onClick={() => fileRef.current?.click()}
-            className="flex items-center gap-2"
-          >
-            <Upload className="w-4 h-4" />
-            <span>UPLOAD IMAGE</span>
-          </Button>
-        </div>
-      </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                void handleUpload(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <AdminButton
+              type="button"
+              variant="primary"
+              isLoading={uploading}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Upload className="w-4 h-4" /> Upload image
+            </AdminButton>
+          </>
+        }
+      />
 
       {error && (
-        <div className="p-3 bg-red-950/60 border border-red-800 text-red-400 text-xs font-mono">
+        <div className="p-3.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-sm">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="py-20 flex items-center justify-center gap-2 text-xs font-mono text-neutral-400">
-          <RefreshCw className="w-4 h-4 animate-spin" /> LOADING MEDIA LIBRARY...
-        </div>
+        <AdminCard>
+          <div className="py-12 flex items-center justify-center gap-2 text-sm text-[var(--admin-text-muted)]">
+            <RefreshCw className="w-4 h-4 animate-spin" /> Loading media library...
+          </div>
+        </AdminCard>
       ) : mediaItems.length === 0 ? (
-        <div className="p-10 bg-[#0E0E0E] border border-[#222] text-center text-xs font-mono text-neutral-400">
-          No media assets stored yet. Upload PNG, JPEG, or WebP assets above.
-        </div>
+        <AdminCard>
+          <div className="py-12 text-center text-sm text-[var(--admin-text-muted)]">
+            No media assets stored yet. Upload PNG, JPEG, or WebP assets above.
+          </div>
+        </AdminCard>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
           {mediaItems.map((item) => (
-            <div key={item.id} className="bg-[#0E0E0E] border border-[#222] overflow-hidden space-y-2 p-3 group">
-              <div className="relative aspect-[4/5] bg-neutral-900 overflow-hidden">
+            <AdminCard key={item.id} noPadding className="overflow-hidden group">
+              <div className="relative aspect-[4/5] bg-[var(--admin-surface-2)] overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={item.url}
@@ -158,40 +160,40 @@ export default function AdminMediaPage() {
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="p-3 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-mono uppercase text-amber-400 font-bold">
+                  <span className="text-xs font-medium text-[var(--admin-accent-text)] capitalize">
                     {item.category}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleDelete(item.id)}
-                    className="text-neutral-500 hover:text-red-400"
+                    className="text-[var(--admin-text-subtle)] hover:text-red-500"
                     aria-label={`Delete ${item.name}`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <h4 className="text-xs font-bold uppercase text-white truncate">{item.name}</h4>
+                <h4 className="text-sm font-medium text-[var(--admin-text)] truncate">{item.name}</h4>
+                <AdminButton
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleCopy(item.url)}
+                  className="w-full"
+                >
+                  {copiedUrl === item.url ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-500" /> Copied URL
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" /> Copy URL
+                    </>
+                  )}
+                </AdminButton>
               </div>
-              <button
-                type="button"
-                onClick={() => handleCopy(item.url)}
-                className="w-full py-1.5 bg-[#181818] hover:bg-white hover:text-black text-neutral-300 text-[11px] font-mono uppercase font-bold flex items-center justify-center gap-1.5 transition-colors border border-[#2a2a2a]"
-              >
-                {copiedUrl === item.url ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>COPIED URL!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>COPY URL</span>
-                  </>
-                )}
-              </button>
-            </div>
+            </AdminCard>
           ))}
         </div>
       )}

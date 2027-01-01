@@ -23,6 +23,7 @@ const nextConfig = {
   poweredByHeader: false,
   images: {
     formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 31536000,
     remotePatterns: [
       {
         protocol: "https",
@@ -78,7 +79,128 @@ const nextConfig = {
     ];
   },
   async headers() {
+    const immutableHeaders = [
+      {
+        key: "Cache-Control",
+        value: "public, max-age=31536000, immutable",
+      },
+    ];
+    const noStoreHeaders = [
+      {
+        key: "Cache-Control",
+        value: "no-store, no-cache, must-revalidate, private",
+      },
+      {
+        key: "Pragma",
+        value: "no-cache",
+      },
+    ];
+
     return [
+      {
+        source: "/_next/static/:path*",
+        headers: immutableHeaders,
+      },
+      {
+        source: "/assets/:path*",
+        headers: immutableHeaders,
+      },
+      {
+        source: "/images/:path*",
+        headers: immutableHeaders,
+      },
+      {
+        source: "/mockups/:path*",
+        headers: immutableHeaders,
+      },
+      {
+        source: "/textures/:path*",
+        headers: immutableHeaders,
+      },
+      {
+        source: "/models/:path*",
+        headers: immutableHeaders,
+      },
+      {
+        source: "/brand/:path*",
+        headers: immutableHeaders,
+      },
+      {
+        source: "/cart",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/checkout",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/account",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/account/:path*",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/wishlist",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/wishlist/:path*",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/payment-status",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/order-confirmation/:path*",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/cart",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/cart/:path*",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/checkout",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/orders",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/orders/:path*",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/account/:path*",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/wishlist",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/wishlist/:path*",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/auth/:path*",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/payments/:path*",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/shipping/quote",
+        headers: noStoreHeaders,
+      },
       {
         source: "/admin/:path*",
         headers: [
@@ -86,6 +208,7 @@ const nextConfig = {
             key: "X-Robots-Tag",
             value: "noindex, nofollow",
           },
+          ...noStoreHeaders,
         ],
       },
       {
@@ -95,6 +218,7 @@ const nextConfig = {
             key: "X-Robots-Tag",
             value: "noindex, nofollow",
           },
+          ...noStoreHeaders,
         ],
       },
       {

@@ -19,10 +19,16 @@ export async function GET(req: Request) {
   try {
     const user = await resolveWishlistUser(req);
     if (!user) {
-      return NextResponse.json({ message: "Authentication required" }, { status: 401 });
+      return NextResponse.json(
+        { message: "Authentication required" },
+        { status: 401, headers: { "Cache-Control": "no-store, no-cache, must-revalidate, private" } }
+      );
     }
     const wishlist = await getOrCreateUserWishlist(user.id);
-    return NextResponse.json({ items: serializeWishlist(wishlist) });
+    return NextResponse.json(
+      { items: serializeWishlist(wishlist) },
+      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate, private" } }
+    );
   } catch (err) {
     console.error("[api/wishlist] GET error:", err);
     return NextResponse.json({ message: "Failed to load wishlist" }, { status: 500 });

@@ -2,8 +2,10 @@ import React from "react";
 import { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import prisma from "@/lib/db/prisma";
-import { withPriorPrice, withPriorPrices } from "@/lib/pricing-history";
+import {
+  getCachedProductBySlug,
+  getCachedRelatedProducts,
+} from "@/lib/cache/catalog-cache";
 import { ProductDetailsClient } from "@/components/product/ProductDetailsClient";
 
 interface Props {
@@ -12,10 +14,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
-    const product = await prisma.product.findUnique({
-      where: { slug: params.slug },
-      include: { images: true },
-    });
+    const { value: product } = await getCachedProductBySlug(params.slug);
 
     if (!product) {
       return { title: "Product Not Found" };
@@ -43,29 +42,8 @@ export default async function ProductPage({ params }: Props) {
   let dbUnavailable = false;
 
   try {
-    product = await prisma.product.findUnique({
-      where: { slug },
-      include: {
-        category: true,
-        collection: true,
-        images: { orderBy: { sortOrder: "asc" } },
-        variants: {
-          where: { isActive: true },
-          orderBy: [{ colorName: "asc" }, { size: "asc" }],
-        },
-        reviews: {
-          where: { isApproved: true },
-          orderBy: { createdAt: "desc" },
-        },
-        priceHistory: {
-          orderBy: { effectiveFrom: "asc" },
-          select: { price: true, effectiveFrom: true },
-        },
-      },
-    });
-    if (product) {
-      product = withPriorPrice(product);
-    }
+    const { value } = await getCachedProductBySlug(slug);
+    product = value;
   } catch (error) {
     console.error("Error fetching product:", error);
     dbUnavailable = true;
@@ -99,34 +77,15 @@ export default async function ProductPage({ params }: Props) {
     notFound();
   }
 
-  // Fetch related products
+  // Fetch related products via Redis cache-aside
   let relatedProducts: any[] = [];
   try {
-    relatedProducts = await prisma.product.findMany({
-      where: {
-        id: { not: product.id },
-        isPublished: true,
-        OR: [
-          { categoryId: product.categoryId },
-          { collectionId: product.collectionId },
-        ],
-      },
-      take: 4,
-      include: {
-        category: { select: { name: true, slug: true } },
-        images: { orderBy: { sortOrder: "asc" } },
-        variants: {
-          where: { isActive: true },
-          select: { id: true, colorName: true, colorHex: true, size: true, price: true, stock: true },
-        },
-        reviews: { where: { isApproved: true }, select: { rating: true } },
-        priceHistory: {
-          orderBy: { effectiveFrom: "asc" },
-          select: { price: true, effectiveFrom: true },
-        },
-      },
+    const { value } = await getCachedRelatedProducts({
+      id: product.id,
+      categoryId: product.categoryId,
+      collectionId: product.collectionId,
     });
-    relatedProducts = withPriorPrices(relatedProducts);
+    relatedProducts = value;
   } catch (error) {
     console.error("Error fetching related products:", error);
   }
