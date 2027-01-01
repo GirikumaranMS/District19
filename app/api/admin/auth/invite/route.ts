@@ -55,10 +55,18 @@ export async function GET(req: Request) {
     );
   }
 
+  const info = {
+    name: row.adminUser.name,
+    email: row.adminUser.email,
+    role: row.adminUser.role,
+    expiresAt: row.expiresAt.toISOString(),
+  };
+
   return NextResponse.json({
     valid: true,
     purpose: row.purpose,
     expiresAt: row.expiresAt.toISOString(),
+    invite: info,
     user: {
       name: row.adminUser.name,
       email: row.adminUser.email,

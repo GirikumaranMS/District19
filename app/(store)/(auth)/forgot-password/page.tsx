@@ -41,7 +41,10 @@ function ForgotPasswordForm() {
     try {
       const res = await fetch("/api/auth/forgot-password", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-district19-client": "web",
+        },
         body: JSON.stringify({ email: email.trim() }),
       });
 
@@ -81,7 +84,10 @@ function ForgotPasswordForm() {
     try {
       const res = await fetch("/api/auth/reset-password", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-district19-client": "web",
+        },
         body: JSON.stringify({
           token: tokenFromUrl,
           newPassword,

@@ -10,6 +10,17 @@ import { getPasswordResetEmailHtml } from "@/lib/email/templates";
 const GENERIC_RESET_MESSAGE =
   "If an account exists with this email, a password reset link has been dispatched.";
 
+function resolveBaseUrl(req: Request): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.SITE_URL;
+  if (configured && /^https?:\/\//i.test(configured)) {
+    return configured.replace(/\/$/, "");
+  }
+  const proto = req.headers.get("x-forwarded-proto") || "https";
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  if (host) return `${proto}://${host}`;
+  return "http://localhost:3000";
+}
+
 export async function POST(req: Request) {
   try {
     const csrf = validateCsrf(req);
@@ -43,7 +54,7 @@ export async function POST(req: Request) {
       where: { email: cleanEmail },
     });
 
-    if (!user || !user.isActive) {
+    if (!user || !user.isActive || user.role !== "CUSTOMER") {
       return NextResponse.json({
         success: true,
         message: GENERIC_RESET_MESSAGE,
@@ -62,11 +73,11 @@ export async function POST(req: Request) {
       "1h"
     );
 
-    const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+    const baseUrl = resolveBaseUrl(req);
     const resetUrl = `${baseUrl}/forgot-password?token=${encodeURIComponent(token)}`;
 
     const smtpReady = await isSmtpConfigured();
-    await sendTransactionalEmail({
+    const mailResult = await sendTransactionalEmail({
       to: user.email,
       subject: "Reset your District19 password",
       html: getPasswordResetEmailHtml({ customerName: user.name, resetUrl, expiresMinutes: 60 }),
@@ -86,7 +97,10 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       message: GENERIC_RESET_MESSAGE,
-      resetUrl: process.env.NODE_ENV !== "production" && !smtpReady ? resetUrl : undefined,
+      resetUrl:
+        process.env.NODE_ENV !== "production" && (!smtpReady || !mailResult?.sent)
+          ? resetUrl
+          : undefined,
     });
   } catch (err: any) {
     console.error("Forgot password error:", err);

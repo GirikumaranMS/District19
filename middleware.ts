@@ -344,6 +344,8 @@ async function runCoreMiddleware(request: NextRequest) {
     pathname === "/admin/login" || pathname.startsWith("/admin/login/");
   const isAdminInvite =
     pathname === "/admin/invite" || pathname.startsWith("/admin/invite/");
+  const isAdminForgotPassword =
+    pathname === "/admin/forgot-password" || pathname.startsWith("/admin/forgot-password/");
   const isTechRoute = pathname === "/tech" || pathname.startsWith("/tech/");
   const isTechLogin =
     pathname === "/tech/login" || pathname.startsWith("/tech/login/");
@@ -408,7 +410,7 @@ async function runCoreMiddleware(request: NextRequest) {
     }
   }
 
-  if (isAdminRoute && !isAdminInvite) {
+  if (isAdminRoute && !isAdminInvite && !isAdminForgotPassword) {
     const adminToken = request.cookies.get("d19_admin_token")?.value;
     const adminAuth = await verifyAdminJwtEdge(adminToken);
 

@@ -164,7 +164,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     pathname === "/admin/login" ||
     pathname.startsWith("/admin/login/") ||
     pathname === "/admin/invite" ||
-    pathname.startsWith("/admin/invite/");
+    pathname.startsWith("/admin/invite/") ||
+    pathname === "/admin/forgot-password" ||
+    pathname.startsWith("/admin/forgot-password/");
 
   useEffect(() => {
     try {

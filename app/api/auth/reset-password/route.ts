@@ -58,7 +58,7 @@ export async function POST(req: Request) {
       where: { id: payload.userId },
     });
 
-    if (!user || !user.isActive) {
+    if (!user || !user.isActive || user.role !== "CUSTOMER") {
       return NextResponse.json({ message: "User account not found or deactivated." }, { status: 404 });
     }
 
@@ -73,15 +73,26 @@ export async function POST(req: Request) {
     const salt = await bcrypt.genSalt(10);
     const newHash = await bcrypt.hash(newPassword, salt);
 
-    // Update password and increment tokenVersion to revoke all active sessions
+    // Update password, clear lockouts, and increment tokenVersion to revoke all active sessions
     await prisma.user.update({
       where: { id: user.id },
       data: {
         passwordHash: newHash,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
         tokenVersion: { increment: 1 },
       },
     });
     await revokeAllUserSessions(user.id);
+    await prisma.rateLimitAttempt
+      .deleteMany({
+        where: {
+          key: {
+            in: [user.email, `email:${user.email}`, `reset_email:${user.email}`],
+          },
+        },
+      })
+      .catch(() => {});
 
     await createAuditLog({
       actorId: user.id,

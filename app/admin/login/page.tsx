@@ -38,6 +38,16 @@ export default function AdminLoginPage() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+
+  useEffect(() => {
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get("reset") === "success") {
+        setSuccessMsg("Your admin password has been reset cleanly. Please sign in.");
+      }
+    } catch {}
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -102,6 +112,7 @@ export default function AdminLoginPage() {
             : "Authorized store personnel only. Sessions are strictly verified and audited."
         }
         error={error}
+        success={successMsg}
         footerSlot={
           <div className="flex items-center justify-between text-xs font-mono text-[#A3A3A3]">
             <Link
@@ -139,6 +150,14 @@ export default function AdminLoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={loading}
+              rightSlot={
+                <Link
+                  href="/admin/forgot-password"
+                  className="text-xs text-[#A3A3A3] hover:text-amber-400 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
+                >
+                  Forgot password?
+                </Link>
+              }
               required
             />
 

@@ -61,7 +61,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     pathname === "/admin/login" ||
     pathname.startsWith("/admin/login/") ||
     pathname === "/admin/invite" ||
-    pathname.startsWith("/admin/invite/");
+    pathname.startsWith("/admin/invite/") ||
+    pathname === "/admin/forgot-password" ||
+    pathname.startsWith("/admin/forgot-password/");
 
   if (isPublicAdminPage) {
     return <AdminShell initialAdmin={null}>{children}</AdminShell>;
