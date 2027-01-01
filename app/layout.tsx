@@ -64,8 +64,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-[#0A0A0A] text-white antialiased selection:bg-white selection:text-black">
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)] antialiased selection:bg-amber-400 selection:text-black">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var p=window.location.pathname||'';if(p.indexOf('/admin')===0||p.indexOf('/tech')===0)return;if(localStorage.getItem('district19-store-theme')==='light'){var r=document.documentElement;r.classList.add('store-light-mode');r.classList.remove('dark');}}catch(e){}})();`,
+          }}
+        />
         <AuthProvider>
           <CartProvider>
             <WishlistProvider>

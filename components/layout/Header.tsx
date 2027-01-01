@@ -9,10 +9,12 @@ import {
   Heart,
   LogOut,
   Menu,
+  Moon,
   Package,
   Palette,
   Search,
   ShoppingBag,
+  Sun,
   Truck,
   User,
   X,
@@ -23,6 +25,7 @@ import { InstagramDmLink } from "@/components/ui/InstagramDmProvider";
 import { useCart } from "@/lib/store/cart-context";
 import { useWishlist } from "@/lib/store/wishlist-context";
 import { useAuth } from "@/lib/store/auth-context";
+import { useStoreTheme } from "@/lib/store/store-theme-context";
 import {
   COLLECTIONS_DROPDOWN_ITEMS,
   HEADER_INSTAGRAM_DM_URL,
@@ -50,6 +53,7 @@ function HeaderInner() {
   const { totalQuantity, openCart } = useCart();
   const { wishlistCount } = useWishlist();
   const { user, logout, openAuthModal } = useAuth();
+  const { isLight, toggleTheme } = useStoreTheme();
 
   const [isSlim, setIsSlim] = useState(false);
   const [isCollectionsOpen, setIsCollectionsOpen] = useState(false);
@@ -325,7 +329,10 @@ function HeaderInner() {
               href="/"
               className="hidden lg:inline-flex items-center gap-2.5 group rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
-              <div className="relative w-9 h-9 rounded-full overflow-hidden border border-neutral-700 bg-neutral-900 group-hover:border-white transition-colors flex-shrink-0">
+              <div
+                data-store-keep-dark="true"
+                className="relative w-9 h-9 rounded-full overflow-hidden border border-neutral-700 bg-neutral-900 group-hover:border-white transition-colors flex-shrink-0"
+              >
                 <Image
                   src="/images/logo-transparent.png"
                   alt="District19 emblem"
@@ -356,7 +363,10 @@ function HeaderInner() {
                 href="/"
                 className="lg:hidden inline-flex items-center gap-2 group rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               >
-                <div className="relative w-8 h-8 rounded-full overflow-hidden border border-neutral-700 bg-neutral-900 flex-shrink-0">
+                <div
+                  data-store-keep-dark="true"
+                  className="relative w-8 h-8 rounded-full overflow-hidden border border-neutral-700 bg-neutral-900 flex-shrink-0"
+                >
                   <Image
                     src="/images/logo-transparent.png"
                     alt="District19 emblem"
@@ -453,8 +463,32 @@ function HeaderInner() {
               </nav>
             </div>
 
-            {/* RIGHT: Search -> Wishlist (desktop) -> Account (desktop) -> Bag */}
+            {/* RIGHT: Theme Toggle -> Search -> Wishlist (desktop) -> Account (desktop) -> Bag */}
             <div className="flex items-center justify-end gap-2">
+              {/* 0. Storefront Light / Dark Theme Toggle */}
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
+                title={isLight ? "Switch to dark theme" : "Switch to light theme"}
+                className={`hidden sm:inline-flex ${tapTargetClass}`}
+              >
+                <span className="relative inline-flex items-center justify-center">
+                  {isLight ? (
+                    <Moon className="w-[20px] h-[20px]" strokeWidth={1.75} />
+                  ) : (
+                    <Sun className="w-[20px] h-[20px]" strokeWidth={1.75} />
+                  )}
+                </span>
+                <span
+                  data-testid="header-icon-label"
+                  className="hidden xl:block text-[10px] font-medium uppercase tracking-[0.05em] leading-none mt-1"
+                >
+                  {isLight ? "Dark" : "Light"}
+                </span>
+                <IconTooltip label={isLight ? "Dark theme" : "Light theme"} />
+              </button>
+
               {/* 1. Search */}
               <button
                 type="button"
@@ -770,6 +804,17 @@ function HeaderInner() {
                   <InstagramGlyph className="w-4 h-4" />
                   <span>DM on Instagram</span>
                 </InstagramDmLink>
+
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="w-full min-h-[44px] flex items-center justify-between text-[13px] font-medium uppercase tracking-[0.06em] text-neutral-200 hover:text-amber-400 border-b border-[#1E1E1E] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                    <span>{isLight ? "Switch to Dark Theme" : "Switch to Light Theme"}</span>
+                  </span>
+                </button>
               </nav>
             </div>
 

@@ -25,7 +25,10 @@ export function EditorialPromo({ data }: EditorialPromoProps) {
   const linkUrl = data?.linkUrl || "/shop";
 
   return (
-    <section className="relative w-full py-28 sm:py-36 overflow-hidden bg-black flex items-center justify-center">
+    <section
+      data-store-keep-dark="true"
+      className="relative w-full py-28 sm:py-36 overflow-hidden bg-black flex items-center justify-center"
+    >
       {/* Background Image */}
       <div className="absolute inset-0 z-0">
         <Image

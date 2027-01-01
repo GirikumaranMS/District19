@@ -192,7 +192,10 @@ function LookbookTile({ shot, index }: { shot: LookbookShot; index: number }) {
 
   return (
     <Reveal delay={staggerDelay(index, 60, 4)} className={TILE_SPAN[shot.layout]}>
-      <article className="group relative h-full min-h-[260px] overflow-hidden rounded-[8px] border border-white/10 bg-[#111111] transition-all duration-300 ease-out hover:border-[#FBBF24] motion-safe:hover:scale-[1.02] focus-within:ring-2 focus-within:ring-[#FBBF24] focus-within:ring-offset-2 focus-within:ring-offset-[#0A0A0A]">
+      <article
+        data-store-keep-dark="true"
+        className="group relative h-full min-h-[260px] overflow-hidden rounded-[8px] border border-white/10 bg-[#111111] transition-all duration-300 ease-out hover:border-[#FBBF24] motion-safe:hover:scale-[1.02] focus-within:ring-2 focus-within:ring-[#FBBF24] focus-within:ring-offset-2 focus-within:ring-offset-[#0A0A0A]"
+      >
         {/* Blank Oversized Boxy Tee + Separate Overlay Layer inside 8% padded stage */}
         <div
           aria-hidden="true"

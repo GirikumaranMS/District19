@@ -61,6 +61,7 @@ export function CategoryBanners() {
           <Link
             key={cat.title}
             href={cat.link}
+            data-store-keep-dark="true"
             className="group relative aspect-[3/4] overflow-hidden bg-[#141414] border border-[#222] hover:border-neutral-500 transition-colors flex flex-col justify-end p-6"
           >
             {/* Background Image */}

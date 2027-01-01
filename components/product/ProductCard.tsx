@@ -609,7 +609,7 @@ function ProductCardInner({
 
         {/* Top-left: max 1 priority badge */}
         {badge && (
-          <div className="absolute top-2.5 left-2.5 z-20 pointer-events-none">
+          <div data-store-keep-dark="true" className="absolute top-2.5 left-2.5 z-20 pointer-events-none">
             <Badge variant={badge.tone}>{badge.label}</Badge>
           </div>
         )}

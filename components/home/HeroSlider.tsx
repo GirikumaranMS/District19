@@ -191,6 +191,7 @@ export function HeroSlider({ slides = DEFAULT_SLIDES }: HeroSliderProps) {
             aria-hidden={!isActive}
             className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${isActive ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
               }`}
+            data-store-keep-dark="true"
           >
             <Image
               src={slide.image}
@@ -208,13 +209,16 @@ export function HeroSlider({ slides = DEFAULT_SLIDES }: HeroSliderProps) {
       })}
 
       {/* Foreground Content Scrim Layer */}
-      {/* Bottom fade into the page surface (#0A0A0A) */}
+      {/* Bottom fade into the active page surface */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-24 sm:h-28 bg-gradient-to-b from-transparent to-[#0A0A0A]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-24 sm:h-28 bg-gradient-to-b from-transparent to-[var(--surface-page)]"
       />
 
-      <div className="relative z-20 w-full h-full flex flex-col justify-center pb-6 pt-3 sm:pb-8 sm:-translate-y-2 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <div
+        data-store-keep-dark="true"
+        className="relative z-20 w-full h-full flex flex-col justify-center pb-6 pt-3 sm:pb-8 sm:-translate-y-2 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"
+      >
         <div className="space-y-3 sm:space-y-4 animate-fade-in">
           <div className="max-w-3xl space-y-2.5 sm:space-y-3.5">
             {/* Kicker Badge (text-only) */}
