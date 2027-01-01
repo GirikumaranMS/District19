@@ -1,10 +1,12 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db/prisma";
 import { validateCsrf } from "@/lib/security/csrf";
 import { checkEndpointRateLimit, getClientIp } from "@/lib/auth/rate-limiter";
 import { sendTransactionalEmail } from "@/lib/email/mailer";
-import { escapeHtml } from "@/lib/email/templates";
+import { buildQueryReceivedEmail, escapeHtml } from "@/lib/email/templates";
+import { EMAIL_PRIORITY, enqueueEmail } from "@/lib/email/queue";
 
 const contactSchema = z.object({
   fullName: z.string().trim().min(2, "Name is required").max(120),
@@ -13,6 +15,12 @@ const contactSchema = z.object({
   subject: z.string().trim().min(2, "Subject is required").max(160),
   message: z.string().trim().min(5, "Message must be at least 5 characters").max(4000),
 });
+
+function generateTicketNumber(): string {
+  const num = crypto.randomInt(100, 999);
+  const suffix = crypto.randomBytes(1).toString("hex").toUpperCase();
+  return `Q-${num}${suffix}`;
+}
 
 export async function POST(req: Request) {
   const csrf = validateCsrf(req);
@@ -37,10 +45,23 @@ export async function POST(req: Request) {
     }
 
     const d = parsed.data;
+    const customerEmail = d.email.toLowerCase();
+
+    let ticketNumber = generateTicketNumber();
+    for (let i = 0; i < 4; i++) {
+      const exists = await prisma.contactMessage.findUnique({
+        where: { ticketNumber },
+        select: { id: true },
+      });
+      if (!exists) break;
+      ticketNumber = generateTicketNumber();
+    }
+
     const msg = await prisma.contactMessage.create({
       data: {
+        ticketNumber,
         fullName: d.fullName,
-        email: d.email.toLowerCase(),
+        email: customerEmail,
         phone: d.phone || null,
         subject: d.subject,
         message: d.message,
@@ -48,17 +69,41 @@ export async function POST(req: Request) {
       },
     });
 
+    const queryReceivedEmail = buildQueryReceivedEmail({
+      ticketNumber,
+      customerName: d.fullName,
+      subject: d.subject,
+      question: d.message,
+    });
+
+    await enqueueEmail({
+      idempotencyKey: `query-received:${msg.id}`,
+      type: "QUERY_RECEIVED",
+      category: "SUPPORT",
+      priority: EMAIL_PRIORITY.TRANSACTIONAL,
+      recipient: customerEmail,
+      subject: queryReceivedEmail.subject,
+      html: queryReceivedEmail.html,
+      text: queryReceivedEmail.text,
+      payloadMeta: { ticketNumber, subject: d.subject },
+      relatedEntity: "ContactMessage",
+      relatedEntityId: msg.id,
+    }).catch(() => {});
+
     const supportInbox = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "district19official@gmail.com";
     void sendTransactionalEmail({
       to: supportInbox,
-      subject: `[District19 Support] ${d.subject}`,
-      html: `<p><strong>From:</strong> ${escapeHtml(d.fullName)} (${escapeHtml(d.email)})</p><p>${escapeHtml(d.message)}</p>`,
+      subject: `[District19 Support · #${ticketNumber}] ${d.subject}`,
+      html: `<p><strong>Ticket:</strong> #${escapeHtml(ticketNumber)}</p><p><strong>From:</strong> ${escapeHtml(
+        d.fullName
+      )} (${escapeHtml(customerEmail)})</p><p>${escapeHtml(d.message)}</p>`,
     }).catch(() => {});
 
     return NextResponse.json({
       success: true,
       id: msg.id,
-      message: "Your message has been logged. Our support team will reply within 24 hours.",
+      ticketNumber,
+      message: `Your message has been logged under ticket #${ticketNumber}. Our support team will reply within 24 hours.`,
     });
   } catch (error) {
     console.error("Contact submission error:", error);

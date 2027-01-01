@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Mail, MapPin, Check, Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -11,9 +11,34 @@ import { InstagramDmLink } from "@/components/ui/InstagramDmProvider";
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [ticketNumber, setTicketNumber] = useState<string | null>(null);
+  const [ticketLookup, setTicketLookup] = useState<{
+    ticketNumber: string;
+    subject: string;
+    question: string;
+    status: string;
+    replyText: string | null;
+    repliedAt: string | null;
+    createdAt: string;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const ticket = sp.get("ticket")?.trim();
+    if (!ticket) return;
+    fetch(`/api/contact/ticket?ticket=${encodeURIComponent(ticket)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && data?.ticket) {
+          setTicketLookup(data.ticket);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,6 +61,7 @@ export default function ContactPage() {
         setErrorMsg(data.message || "Could not send message. Please try again.");
         return;
       }
+      setTicketNumber(data.ticketNumber || null);
       setSubmitted(true);
     } catch {
       setErrorMsg("Network error submitting your message.");
@@ -63,15 +89,44 @@ export default function ContactPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
         {/* Contact Form (7 cols) */}
         <div className="lg:col-span-7 bg-[#0E0E0E] border border-[#222] p-8 space-y-6">
+          {ticketLookup && (
+            <div className="p-5 bg-[#141414] border border-[#2A2A2A] rounded-lg space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-amber-400">
+                  Ticket #{ticketLookup.ticketNumber}
+                </span>
+                <span className="text-[11px] px-2.5 py-0.5 rounded bg-[#1F1F1F] text-neutral-300 border border-[#2E2E2E]">
+                  {ticketLookup.status}
+                </span>
+              </div>
+              <h4 className="text-sm font-bold text-white">{ticketLookup.subject}</h4>
+              <div className="p-3 bg-[#1A1A1A] rounded border border-[#262626] text-xs text-neutral-300">
+                <span className="text-neutral-400 block mb-1">You asked:</span>
+                {ticketLookup.question}
+              </div>
+              {ticketLookup.replyText ? (
+                <div className="p-3 bg-[#18160F] rounded border border-amber-500/30 text-xs text-neutral-100 whitespace-pre-line">
+                  <span className="text-amber-400 font-semibold block mb-1">District19 reply:</span>
+                  {ticketLookup.replyText}
+                </div>
+              ) : (
+                <p className="text-xs text-neutral-400">
+                  Waiting for team reply. We will email you as soon as an update is posted.
+                </p>
+              )}
+            </div>
+          )}
+
           <h3 className="text-base font-black uppercase text-white">Send Us A Message</h3>
 
           {submitted ? (
             <div className="p-6 bg-emerald-950/60 border border-emerald-800 text-emerald-400 text-xs font-mono space-y-2">
               <div className="flex items-center gap-2 font-bold uppercase">
-                <Check className="w-5 h-5" /> Message Received
+                <Check className="w-5 h-5" /> Message Received{ticketNumber ? ` · #${ticketNumber}` : ""}
               </div>
               <p className="text-neutral-300 font-sans">
-                Thank you for reaching out, {formData.name}. A District Care specialist will respond within 24 hours.
+                Thank you for reaching out, {formData.name}. Your query is logged
+                {ticketNumber ? ` under ticket #${ticketNumber}` : ""} and a confirmation email is on the way.
               </p>
             </div>
           ) : (

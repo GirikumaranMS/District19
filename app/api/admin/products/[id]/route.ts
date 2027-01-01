@@ -6,6 +6,7 @@ import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
 import { isProductSize, compareProductSizes } from "@/config/sizes";
 import { invalidateProductCache } from "@/lib/cache/redis";
+import { enqueueNewArrivalCampaign } from "@/lib/email/queue";
 
 export async function GET(
   req: Request,
@@ -206,6 +207,22 @@ export async function PUT(
       productId: id,
       slug: refreshed?.slug || existingProduct.slug,
     });
+    if (
+      refreshed &&
+      refreshed.isNew &&
+      refreshed.isPublished &&
+      (!existingProduct.isNew || !existingProduct.isPublished || body.notifySubscribers === true)
+    ) {
+      const primaryImg =
+        refreshed.images.find((i) => i.isPrimary)?.url || refreshed.images[0]?.url || null;
+      void enqueueNewArrivalCampaign({
+        productId: refreshed.id,
+        productName: refreshed.name,
+        slug: refreshed.slug,
+        price: refreshed.price,
+        imageUrl: primaryImg,
+      }).catch(() => {});
+    }
     try {
       revalidatePath("/");
       revalidatePath("/shop");

@@ -1,7 +1,11 @@
 import prisma from "@/lib/db/prisma";
 import { createAuditLog } from "@/lib/audit/logger";
-import { sendTransactionalEmail } from "@/lib/email/mailer";
-import { getOrderConfirmationEmailHtml } from "@/lib/email/templates";
+import {
+  buildOrderCancelledOrRefundEmail,
+  buildOrderConfirmedEmail,
+  buildPaymentFailedEmail,
+} from "@/lib/email/templates";
+import { EMAIL_PRIORITY, enqueueEmail } from "@/lib/email/queue";
 import { invalidateProductCache } from "@/lib/cache/redis";
 
 export interface FulfillCashfreeOrderInput {
@@ -370,16 +374,31 @@ export async function finalizeCashfreeOrderPayment(
 
   const recipient = existingOrder.guestEmail || existingOrder.user?.email;
   if (recipient) {
-    await sendTransactionalEmail({
-      to: recipient,
-      subject: `Order Confirmed — #${existingOrder.orderNumber}`,
-      html: getOrderConfirmationEmailHtml({
+    const confirmed = buildOrderConfirmedEmail({
+      orderNumber: existingOrder.orderNumber,
+      customerName: existingOrder.guestName || existingOrder.user?.name || "Customer",
+      items: existingOrder.items,
+      shippingFee: existingOrder.shippingFee,
+      discount: existingOrder.discount,
+      total: existingOrder.total,
+      shippingAddress: existingOrder.shippingAddress,
+    });
+    await enqueueEmail({
+      idempotencyKey: `order-placed:${existingOrder.id}`,
+      type: "ORDER_PLACED",
+      category: "ORDER",
+      priority: EMAIL_PRIORITY.TRANSACTIONAL,
+      recipient,
+      subject: confirmed.subject,
+      html: confirmed.html,
+      text: confirmed.text,
+      payloadMeta: {
         orderNumber: existingOrder.orderNumber,
-        customerName: existingOrder.guestName || existingOrder.user?.name || "Customer",
-        items: existingOrder.items,
         total: existingOrder.total,
-        shippingAddress: existingOrder.shippingAddress,
-      }),
+        source: input.source,
+      },
+      relatedEntity: "Order",
+      relatedEntityId: existingOrder.id,
     }).catch(() => {});
   }
 
@@ -433,6 +452,33 @@ export async function recordCashfreePaymentAttemptFailure(params: {
       },
     }),
   ]);
+
+  const recipient = existingOrder.guestEmail || existingOrder.user?.email;
+  if (recipient) {
+    const failedEmail = buildPaymentFailedEmail({
+      orderNumber: existingOrder.orderNumber,
+      customerName: existingOrder.guestName || existingOrder.user?.name || "Customer",
+      amount: existingOrder.total,
+      reason: params.reason,
+    });
+    await enqueueEmail({
+      idempotencyKey: `payment-failed:${existingOrder.id}:${params.cfOrderId || params.status}`,
+      type: "PAYMENT_FAILED",
+      category: "ORDER",
+      priority: EMAIL_PRIORITY.TRANSACTIONAL,
+      recipient,
+      subject: failedEmail.subject,
+      html: failedEmail.html,
+      text: failedEmail.text,
+      payloadMeta: {
+        orderNumber: existingOrder.orderNumber,
+        status: params.status,
+        reason: params.reason.slice(0, 120),
+      },
+      relatedEntity: "Order",
+      relatedEntityId: existingOrder.id,
+    }).catch(() => {});
+  }
 }
 
 export async function recordCashfreeRefundEvent(params: {
@@ -535,6 +581,36 @@ export async function recordCashfreeRefundEvent(params: {
       refundStatus: normalizedStatus,
     },
   }).catch(() => {});
+
+  const isSuccess = normalizedStatus === "success" || normalizedStatus === "processed";
+  const recipient = existingOrder.guestEmail || existingOrder.user?.email;
+  if (isSuccess && recipient) {
+    const refundEmail = buildOrderCancelledOrRefundEmail({
+      orderNumber: existingOrder.orderNumber,
+      items: existingOrder.items,
+      refundAmount: params.refundAmountInr > 0 ? params.refundAmountInr : existingOrder.total,
+      refundMethod: existingOrder.payment?.paymentMethod || "Original payment method",
+      refundStatus: "Completed",
+      isRefundCompletionNotice: true,
+    });
+    await enqueueEmail({
+      idempotencyKey: `refund-completed:${existingOrder.id}:${params.refundId || normalizedStatus}`,
+      type: "REFUND_COMPLETED",
+      category: "ORDER",
+      priority: EMAIL_PRIORITY.TRANSACTIONAL,
+      recipient,
+      subject: refundEmail.subject,
+      html: refundEmail.html,
+      text: refundEmail.text,
+      payloadMeta: {
+        orderNumber: existingOrder.orderNumber,
+        refundId: params.refundId || null,
+        refundAmountInr: params.refundAmountInr,
+      },
+      relatedEntity: "Order",
+      relatedEntityId: existingOrder.id,
+    }).catch(() => {});
+  }
 
   return { ok: true, statusCode: 200, orderNumber: existingOrder.orderNumber };
 }

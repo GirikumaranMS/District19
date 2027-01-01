@@ -23,7 +23,9 @@ export interface LogAuditParams {
     | "PrintPricing"
     | "OAuthAccount"
     | "Session"
-    | "CustomerFeedback";
+    | "CustomerFeedback"
+    | "EmailNotificationJob"
+    | "ContactMessage";
   entityId?: string;
   beforeState?: Record<string, any> | string | null;
   afterState?: Record<string, any> | string | null;

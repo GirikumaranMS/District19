@@ -7,8 +7,8 @@ import { createAuditLog } from "@/lib/audit/logger";
 import { NextResponse } from "next/server";
 
 import { createAuthenticatedSession } from "@/lib/auth/session-server";
-import { sendTransactionalEmail } from "@/lib/email/mailer";
-import { getWelcomeEmailHtml } from "@/lib/email/templates";
+import { buildWelcomeEmail } from "@/lib/email/templates";
+import { EMAIL_PRIORITY, enqueueEmail } from "@/lib/email/queue";
 
 export type OAuthProvider = "google";
 
@@ -405,10 +405,19 @@ export async function resolveOrCreateOAuthUser(
   if (created.emailVerified) {
     await claimGuestOrdersForUser(created.id, created.email, created.phone);
   }
-  await sendTransactionalEmail({
-    to: created.email,
-    subject: "Welcome to District19",
-    html: getWelcomeEmailHtml({ customerName: created.name }),
+  const welcomeEmail = buildWelcomeEmail({ name: created.name });
+  await enqueueEmail({
+    idempotencyKey: `welcome:${created.id}`,
+    type: "WELCOME",
+    category: "AUTH",
+    priority: EMAIL_PRIORITY.AUTH,
+    recipient: created.email,
+    subject: welcomeEmail.subject,
+    html: welcomeEmail.html,
+    text: welcomeEmail.text,
+    payloadMeta: { userId: created.id, provider: identity.provider },
+    relatedEntity: "User",
+    relatedEntityId: created.id,
   }).catch(() => {});
   await createAuditLog({
     actorId: created.id,

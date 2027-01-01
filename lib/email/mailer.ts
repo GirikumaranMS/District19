@@ -1,80 +1,11 @@
-import nodemailer, { type Transporter } from "nodemailer";
-import { getStoreSettings } from "@/lib/db/settings-service";
+import { getEmailProvider, resolveSmtpConfig, type SmtpConfigResolved } from "@/lib/email/provider";
+import { buildTestEmail } from "@/lib/email/templates";
 
-export interface SmtpConfigResolved {
-  host: string;
-  port: number;
-  user: string;
-  pass: string;
-  secure: boolean;
-  from: string;
-  replyTo?: string;
-}
-
-export async function resolveSmtpConfig(): Promise<SmtpConfigResolved | null> {
-  const settings = await getStoreSettings().catch(() => null);
-
-  const host = (settings?.smtpHost || process.env.SMTP_HOST || "").trim();
-  const port = Number(settings?.smtpPort || process.env.SMTP_PORT || 587);
-  const user = (settings?.smtpUser || process.env.SMTP_USER || "").trim();
-  const pass = (settings?.smtpPassword || process.env.SMTP_PASS || "").trim();
-
-  if (!host || !user || !pass) {
-    return null;
-  }
-
-  const fromName = (settings?.mailFromName || process.env.NEXT_PUBLIC_STORE_NAME || "District19").trim();
-  const fromAddress = (
-    settings?.mailFromAddress ||
-    process.env.SMTP_USER ||
-    process.env.NEXT_PUBLIC_CONTACT_EMAIL ||
-    "district19official@gmail.com"
-  ).trim();
-  const from =
-    process.env.EMAIL_FROM ||
-    (fromAddress.includes("<") ? fromAddress : `${fromName} <${fromAddress}>`);
-
-  return {
-    host,
-    port: Number.isFinite(port) && port > 0 ? port : 587,
-    user,
-    pass,
-    secure: port === 465 || Boolean(settings?.smtpSecure && port === 465),
-    from,
-    replyTo: settings?.mailReplyTo || undefined,
-  };
-}
-
-let cachedSig = "";
-let cachedTransporter: Transporter | null = null;
-
-async function getTransporter(): Promise<{ transporter: Transporter; config: SmtpConfigResolved } | null> {
-  const config = await resolveSmtpConfig();
-  if (!config) return null;
-
-  const sig = `${config.host}:${config.port}:${config.user}:${config.pass.length}:${config.secure}`;
-  if (!cachedTransporter || cachedSig !== sig) {
-    cachedTransporter = nodemailer.createTransport({
-      host: config.host,
-      port: config.port,
-      secure: config.secure,
-      connectionTimeout: 4000,
-      greetingTimeout: 4000,
-      socketTimeout: 6000,
-      auth: {
-        user: config.user,
-        pass: config.pass,
-      },
-    });
-    cachedSig = sig;
-  }
-
-  return { transporter: cachedTransporter, config };
-}
+export type { SmtpConfigResolved };
+export { resolveSmtpConfig };
 
 export async function isSmtpConfigured(): Promise<boolean> {
-  const cfg = await resolveSmtpConfig();
-  return cfg !== null;
+  return getEmailProvider().isConfigured();
 }
 
 export interface SendEmailResult {
@@ -84,69 +15,95 @@ export interface SendEmailResult {
   error?: string;
 }
 
+function stripHtmlToPlainText(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<\/(p|div|tr|h[1-6]|li)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
 export async function sendTransactionalEmail({
   to,
   subject,
   html,
   text,
+  replyTo,
+  headers,
 }: {
   to: string;
   subject: string;
   html: string;
   text?: string;
+  replyTo?: string;
+  headers?: Record<string, string>;
 }): Promise<SendEmailResult> {
-  const resolved = await getTransporter();
-  if (!resolved) {
+  const provider = getEmailProvider();
+  const res = await provider.send({
+    to,
+    subject,
+    html,
+    text: text && text.trim() ? text : stripHtmlToPlainText(html),
+    replyTo,
+    headers,
+  });
+
+  if (res.skipped) {
     if (process.env.NODE_ENV !== "production") {
       console.info(`[Email Dev Preview] To: ${to} | Subject: ${subject}`);
     } else {
-      console.warn(`[Email] SMTP credentials missing; skipped transactional email to ${to}`);
+      console.warn(`[Email] Provider not configured; skipped transactional email to ${to}`);
     }
-    return { sent: false, skipped: true };
+    return { sent: false, skipped: true, error: res.error };
   }
 
-  try {
-    const info = await resolved.transporter.sendMail({
-      from: resolved.config.from,
-      replyTo: resolved.config.replyTo,
-      to,
-      subject,
-      html,
-      text,
-    });
-    return { sent: true, messageId: info.messageId };
-  } catch (err: any) {
-    console.error("[Email] Failed sending transactional email:", err?.message || err);
-    return { sent: false, error: err?.message || "SMTP send error" };
+  if (!res.success) {
+    console.error("[Email] Failed sending transactional email:", res.error);
+    return { sent: false, error: res.error || "Email send error" };
   }
+
+  return { sent: true, messageId: res.messageId };
 }
 
 export async function verifySmtpConnection(testRecipient?: string): Promise<{
   ok: boolean;
   message: string;
 }> {
-  const resolved = await getTransporter();
-  if (!resolved) {
+  const provider = getEmailProvider();
+  const verified = await provider.verifyConnection();
+  if (!verified.ok) {
     return {
       ok: false,
-      message: "SMTP host, user, and password must all be configured before verifying.",
+      message: verified.error || "SMTP connection failed.",
     };
   }
 
-  try {
-    await resolved.transporter.verify();
-    if (testRecipient) {
-      await resolved.transporter.sendMail({
-        from: resolved.config.from,
-        to: testRecipient,
-        subject: "District19 SMTP Test Email",
-        html: "<p>Your District19 Nodemailer SMTP configuration is verified and working.</p>",
-        text: "Your District19 Nodemailer SMTP configuration is verified and working.",
-      });
-      return { ok: true, message: `SMTP verified and test email dispatched to ${testRecipient}.` };
+  if (testRecipient) {
+    const email = buildTestEmail({ recipientEmail: testRecipient });
+    const dispatched = await provider.send({
+      to: testRecipient,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+    });
+    if (!dispatched.success) {
+      return {
+        ok: false,
+        message: dispatched.error || "SMTP connected, but test email failed.",
+      };
     }
-    return { ok: true, message: `SMTP connection to ${resolved.config.host}:${resolved.config.port} verified.` };
-  } catch (err: any) {
-    return { ok: false, message: err?.message || "SMTP connection failed." };
+    return { ok: true, message: `SMTP verified and test email dispatched to ${testRecipient}.` };
   }
+
+  return { ok: true, message: `SMTP provider (${verified.provider}) connection verified.` };
 }

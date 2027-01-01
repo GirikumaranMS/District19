@@ -1,17 +1,18 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { validateCsrf } from "@/lib/security/csrf";
 import { checkEndpointRateLimit, getClientIp } from "@/lib/auth/rate-limiter";
 import { createAuditLog } from "@/lib/audit/logger";
-import { signToken } from "@/lib/auth/jwt";
-import { isSmtpConfigured, sendTransactionalEmail } from "@/lib/email/mailer";
-import { getPasswordResetEmailHtml } from "@/lib/email/templates";
+import { buildPasswordResetEmail } from "@/lib/email/templates";
+import { enqueueTransientPasswordResetEmail } from "@/lib/email/queue";
 
+const RESET_EXPIRY_MINUTES = 30;
 const GENERIC_RESET_MESSAGE =
   "If an account exists with this email, a password reset link has been dispatched.";
 
 function resolveBaseUrl(req: Request): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.SITE_URL;
+  const configured = process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_APP_URL || process.env.SITE_URL;
   if (configured && /^https?:\/\//i.test(configured)) {
     return configured.replace(/\/$/, "");
   }
@@ -27,8 +28,8 @@ export async function POST(req: Request) {
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
     const clientIp = getClientIp(req);
-    const body = await req.json();
-    const { email } = body;
+    const body = await req.json().catch(() => ({}));
+    const { email } = body as { email?: unknown };
 
     if (!email || typeof email !== "string" || !email.trim()) {
       return NextResponse.json(
@@ -38,6 +39,12 @@ export async function POST(req: Request) {
     }
 
     const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return NextResponse.json(
+        { message: "Please provide a valid account email address." },
+        { status: 400 }
+      );
+    }
 
     const [ipLimit, emailLimit] = await Promise.all([
       checkEndpointRateLimit(`reset_ip:${clientIp}`, 10, 15),
@@ -61,26 +68,41 @@ export async function POST(req: Request) {
       });
     }
 
-    const token = signToken(
-      {
-        userId: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        tokenVersion: user.tokenVersion,
-        type: "password-reset",
-      },
-      "1h"
-    );
+    const plainToken = crypto.randomBytes(32).toString("hex");
+    const tokenHash = crypto.createHash("sha256").update(plainToken).digest("hex");
+    const expiresAt = new Date(Date.now() + RESET_EXPIRY_MINUTES * 60 * 1000);
+
+    await prisma.$transaction(async (tx) => {
+      await tx.userPasswordResetToken.updateMany({
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      await tx.userPasswordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          expiresAt,
+          ipAddress: clientIp,
+        },
+      });
+    });
 
     const baseUrl = resolveBaseUrl(req);
-    const resetUrl = `${baseUrl}/forgot-password?token=${encodeURIComponent(token)}`;
+    const resetUrl = `${baseUrl}/forgot-password?token=${encodeURIComponent(plainToken)}`;
+    const rendered = buildPasswordResetEmail({
+      name: user.name,
+      resetUrl,
+      expiryMinutes: RESET_EXPIRY_MINUTES,
+    });
 
-    const smtpReady = await isSmtpConfigured();
-    const mailResult = await sendTransactionalEmail({
-      to: user.email,
-      subject: "Reset your District19 password",
-      html: getPasswordResetEmailHtml({ customerName: user.name, resetUrl, expiresMinutes: 60 }),
+    await enqueueTransientPasswordResetEmail({
+      idempotencyKey: `pwd-reset:user:${tokenHash}`,
+      recipient: user.email,
+      subject: rendered.subject,
+      html: rendered.html,
+      text: rendered.text,
+      relatedEntity: "User",
+      relatedEntityId: user.id,
     });
 
     await createAuditLog({
@@ -90,6 +112,7 @@ export async function POST(req: Request) {
       action: "UPDATE",
       entity: "Auth",
       entityId: user.id,
+      afterState: { resetRequested: true, expiryMinutes: RESET_EXPIRY_MINUTES },
       ipAddress: clientIp,
       userAgent: req.headers.get("user-agent") || undefined,
     });
@@ -97,12 +120,8 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       message: GENERIC_RESET_MESSAGE,
-      resetUrl:
-        process.env.NODE_ENV !== "production" && (!smtpReady || !mailResult?.sent)
-          ? resetUrl
-          : undefined,
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error("Forgot password error:", err);
     return NextResponse.json(
       { message: "An unexpected error occurred. Please try again later." },

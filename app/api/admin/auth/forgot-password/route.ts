@@ -3,8 +3,8 @@ import prisma from "@/lib/db/prisma";
 import { validateCsrf } from "@/lib/security/csrf";
 import { checkEndpointRateLimit, getClientIp } from "@/lib/auth/rate-limiter";
 import { createAuditLog } from "@/lib/audit/logger";
-import { isSmtpConfigured, sendTransactionalEmail } from "@/lib/email/mailer";
-import { getPasswordResetEmailHtml } from "@/lib/email/templates";
+import { buildPasswordResetEmail } from "@/lib/email/templates";
+import { enqueueTransientPasswordResetEmail } from "@/lib/email/queue";
 import {
   generatePlainAdminInviteToken,
   hasAdminRole,
@@ -12,11 +12,12 @@ import {
 
 export const dynamic = "force-dynamic";
 
+const ADMIN_RESET_EXPIRY_MINUTES = 30;
 const GENERIC_ADMIN_RESET_MESSAGE =
   "If an active Admin or Manager account exists with this email, a password reset link has been sent.";
 
 function resolveBaseUrl(req: Request): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.SITE_URL;
+  const configured = process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_APP_URL || process.env.SITE_URL;
   if (configured && /^https?:\/\//i.test(configured)) {
     return configured.replace(/\/+$/, "");
   }
@@ -80,7 +81,7 @@ export async function POST(req: Request) {
     }
 
     const { plain, hash } = generatePlainAdminInviteToken();
-    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    const expiresAt = new Date(Date.now() + ADMIN_RESET_EXPIRY_MINUTES * 60 * 1000);
 
     await prisma.$transaction(async (tx) => {
       await tx.adminInviteToken.updateMany({
@@ -105,17 +106,21 @@ export async function POST(req: Request) {
 
     const baseUrl = resolveBaseUrl(req);
     const resetUrl = `${baseUrl}/admin/forgot-password?token=${encodeURIComponent(plain)}`;
+    const rendered = buildPasswordResetEmail({
+      name: adminUser.name,
+      resetUrl,
+      expiryMinutes: ADMIN_RESET_EXPIRY_MINUTES,
+    });
 
-    const smtpReady = await isSmtpConfigured();
-    const mailResult = await sendTransactionalEmail({
-      to: adminUser.email,
-      subject: "Reset your District19 Admin password",
-      html: getPasswordResetEmailHtml({
-        customerName: `${adminUser.name} (${adminUser.role})`,
-        resetUrl,
-        expiresMinutes: 60,
-      }),
-    }).catch(() => ({ sent: false }));
+    await enqueueTransientPasswordResetEmail({
+      idempotencyKey: `pwd-reset:admin:${hash}`,
+      recipient: adminUser.email,
+      subject: rendered.subject,
+      html: rendered.html,
+      text: rendered.text,
+      relatedEntity: "AdminUser",
+      relatedEntityId: adminUser.id,
+    });
 
     await createAuditLog({
       adminActorId: adminUser.id,
@@ -124,7 +129,7 @@ export async function POST(req: Request) {
       action: "UPDATE",
       entity: "Auth",
       entityId: adminUser.id,
-      afterState: { portal: "admin", resetRequested: true },
+      afterState: { portal: "admin", resetRequested: true, expiryMinutes: ADMIN_RESET_EXPIRY_MINUTES },
       ipAddress: clientIp,
       userAgent: req.headers.get("user-agent") || undefined,
     });
@@ -132,10 +137,6 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       message: GENERIC_ADMIN_RESET_MESSAGE,
-      resetUrl:
-        process.env.NODE_ENV !== "production" && (!smtpReady || !mailResult?.sent)
-          ? resetUrl
-          : undefined,
     });
   } catch (err) {
     console.error("[admin/auth/forgot-password] error:", err);

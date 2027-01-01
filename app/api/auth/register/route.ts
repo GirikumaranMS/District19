@@ -8,7 +8,8 @@ import { getClientIp, checkEndpointRateLimit } from "@/lib/auth/rate-limiter";
 import { claimGuestOrdersForUser } from "@/lib/auth/claim-guest-orders";
 import { createSupabaseAdminClient, isSupabaseAuthConfigured } from "@/lib/auth/supabase";
 import { sendTransactionalEmail } from "@/lib/email/mailer";
-import { getEmailVerificationHtml, getWelcomeEmailHtml } from "@/lib/email/templates";
+import { buildWelcomeEmail, getEmailVerificationHtml } from "@/lib/email/templates";
+import { EMAIL_PRIORITY, enqueueEmail } from "@/lib/email/queue";
 import { z } from "zod";
 
 const registerSchema = z.object({
@@ -127,16 +128,25 @@ export async function POST(req: Request) {
       "24h"
     );
     const verifyUrl = `${baseUrl}/api/auth/verify-email?token=${encodeURIComponent(verifyToken)}`;
+    const welcomeEmail = buildWelcomeEmail({ name: user.name });
     void Promise.allSettled([
       sendTransactionalEmail({
         to: user.email,
         subject: "Verify your District19 email address",
-        html: getEmailVerificationHtml({ customerName: user.name, verifyUrl }),
+        html: getEmailVerificationHtml({ name: user.name, verifyUrl }),
       }),
-      sendTransactionalEmail({
-        to: user.email,
-        subject: "Welcome to District19",
-        html: getWelcomeEmailHtml({ customerName: user.name }),
+      enqueueEmail({
+        idempotencyKey: `welcome:${user.id}`,
+        type: "WELCOME",
+        category: "AUTH",
+        priority: EMAIL_PRIORITY.AUTH,
+        recipient: user.email,
+        subject: welcomeEmail.subject,
+        html: welcomeEmail.html,
+        text: welcomeEmail.text,
+        payloadMeta: { userId: user.id },
+        relatedEntity: "User",
+        relatedEntityId: user.id,
       }),
     ]);
 

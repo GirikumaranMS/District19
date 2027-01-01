@@ -3,8 +3,8 @@ import prisma from "@/lib/db/prisma";
 import { requireAuth } from "@/lib/auth/guards";
 import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
-import { sendTransactionalEmail } from "@/lib/email/mailer";
-import { getOrderStatusUpdateEmailHtml } from "@/lib/email/templates";
+import { buildOrderCancelledOrRefundEmail } from "@/lib/email/templates";
+import { EMAIL_PRIORITY, enqueueEmail } from "@/lib/email/queue";
 import { invalidateProductCache } from "@/lib/cache/redis";
 
 const CANCELLABLE_STATUSES = new Set(["PENDING", "PROCESSING", "CONFIRMED"]);
@@ -141,14 +141,27 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
     await invalidateProductCache().catch(() => {});
 
-    await sendTransactionalEmail({
-      to: auth.user.email,
-      subject: `Order #${order.orderNumber} Cancelled`,
-      html: getOrderStatusUpdateEmailHtml({
-        orderNumber: order.orderNumber,
-        customerName: auth.user.name,
-        status: "CANCELLED",
-      }),
+    const wasPaid = order.payment?.status === "COMPLETED";
+    const cancelEmail = buildOrderCancelledOrRefundEmail({
+      orderNumber: order.orderNumber,
+      items: order.items,
+      refundAmount: wasPaid ? order.total : 0,
+      refundMethod: order.payment?.paymentMethod || "Original payment method",
+      refundStatus: wasPaid ? "Initiated" : "Not charged",
+    });
+
+    await enqueueEmail({
+      idempotencyKey: `order-cancelled:${order.id}`,
+      type: "ORDER_CANCELLED",
+      category: "ORDER",
+      priority: EMAIL_PRIORITY.TRANSACTIONAL,
+      recipient: auth.user.email,
+      subject: cancelEmail.subject,
+      html: cancelEmail.html,
+      text: cancelEmail.text,
+      payloadMeta: { orderNumber: order.orderNumber, reason },
+      relatedEntity: "Order",
+      relatedEntityId: order.id,
     }).catch(() => {});
 
     return NextResponse.json({ success: true, order: updated });

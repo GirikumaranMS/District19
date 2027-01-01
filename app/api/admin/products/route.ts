@@ -8,6 +8,7 @@ import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
 import { PRODUCT_SIZES, compareProductSizes } from "@/config/sizes";
 import { invalidateProductCache } from "@/lib/cache/redis";
+import { enqueueNewArrivalCampaign } from "@/lib/email/queue";
 
 const createProductSchema = z.object({
   name: z.string().trim().min(2, "Product name is required").max(160),
@@ -192,6 +193,18 @@ export async function POST(req: Request) {
     });
 
     await invalidateProductCache({ productId: product.id, slug: product.slug });
+    if (product.isNew && product.isPublished) {
+      const heroImage =
+        images[0]?.url ||
+        "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=1000&auto=format&fit=crop&q=80";
+      void enqueueNewArrivalCampaign({
+        productId: product.id,
+        productName: product.name,
+        slug: product.slug,
+        price: product.price,
+        imageUrl: heroImage,
+      }).catch(() => {});
+    }
     try {
       revalidatePath("/");
       revalidatePath("/shop");

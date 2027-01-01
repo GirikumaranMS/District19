@@ -1,0 +1,22 @@
+name: Process Background Email Queue
+
+on:
+  schedule:
+    # Drain retry backoff windows and deferred marketing jobs every 10 minutes
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  drain-email-queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Trigger District19 Email Queue Cron
+        if: secrets.CRON_SECRET != ''
+        shell: bash
+        run: |
+          TARGET_URL="${{ vars.SITE_EMAIL_CRON_URL || 'https://district19.in/api/cron/email-queue' }}"
+          curl -fsS -X POST "$TARGET_URL" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json" \
+            --max-time 30

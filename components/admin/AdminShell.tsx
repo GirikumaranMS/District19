@@ -35,6 +35,8 @@ import {
   Sparkles,
   UserCog,
   ShieldCheck,
+  Mail,
+  Inbox,
 } from "lucide-react";
 import {
   AdminAuthProvider,
@@ -86,6 +88,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { name: "Customers", href: "/admin/customers", icon: Users, minRole: "ADMIN", groupLabel: "CRM" },
       { name: "Follow-ups", href: "/admin/crm/follow-ups", icon: CalendarClock, minRole: "ADMIN", groupLabel: "CRM" },
+      { name: "Queries", href: "/admin/messages", icon: Inbox, minRole: "ADMIN", groupLabel: "CRM" },
       { name: "Feedback", href: "/admin/feedback", icon: MessageSquare, minRole: "ADMIN", groupLabel: "CRM" },
     ],
   },
@@ -93,6 +96,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: "Store",
     items: [
       { name: "Homepage", href: "/admin/cms", icon: Sliders, minRole: "ADMIN", groupLabel: "Store" },
+      { name: "Email logs", href: "/admin/emails", icon: Mail, minRole: "ADMIN", groupLabel: "Store" },
       { name: "Team", href: "/admin/team", icon: UserCog, minRole: "ADMIN", groupLabel: "Store" },
       { name: "Audit log", href: "/admin/audit", icon: ShieldCheck, minRole: "ADMIN", groupLabel: "Store" },
       { name: "Settings", href: "/admin/settings", icon: Settings, minRole: "ADMIN", groupLabel: "Store" },

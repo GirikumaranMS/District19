@@ -4,8 +4,11 @@ import prisma from "@/lib/db/prisma";
 import { requireAdminOnly } from "@/lib/auth/admin-auth";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
-import { sendTransactionalEmail } from "@/lib/email/mailer";
-import { getOrderStatusUpdateEmailHtml } from "@/lib/email/templates";
+import {
+  buildOrderCancelledOrRefundEmail,
+  buildOrderStatusEmail,
+} from "@/lib/email/templates";
+import { EMAIL_PRIORITY, enqueueEmail } from "@/lib/email/queue";
 
 export const dynamic = "force-dynamic";
 
@@ -264,25 +267,87 @@ export async function PUT(req: Request) {
       return order;
     });
 
-    if (
-      status &&
-      status !== existingOrder.status &&
-      ["SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"].includes(status)
-    ) {
-      const recipientEmail = existingOrder.user?.email || existingOrder.guestEmail;
-      if (recipientEmail) {
-        await sendTransactionalEmail({
-          to: recipientEmail,
-          subject: `Order #${existingOrder.orderNumber} — ${status.replace(/_/g, " ")}`,
-          html: getOrderStatusUpdateEmailHtml({
-            orderNumber: existingOrder.orderNumber,
-            customerName: existingOrder.user?.name || existingOrder.guestName || "Customer",
-            status,
-            trackingCode: trackingNumber || existingOrder.shipment?.trackingCode,
-            carrier: carrier || existingOrder.carrier,
-          }),
+    const recipientEmail = existingOrder.user?.email || existingOrder.guestEmail;
+    if (recipientEmail && status && status !== existingOrder.status) {
+      if (["PACKED", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED"].includes(status)) {
+        const rendered = buildOrderStatusEmail({
+          orderNumber: existingOrder.orderNumber,
+          customerName: existingOrder.user?.name || existingOrder.guestName || "Customer",
+          status,
+          trackingNumber: trackingNumber || existingOrder.shipment?.trackingCode || existingOrder.trackingNumber,
+          courierName: carrier || existingOrder.carrier,
+          note: notes || null,
+        });
+        await enqueueEmail({
+          idempotencyKey: `order-status:${existingOrder.id}:${status}`,
+          type: "ORDER_STATUS",
+          category: "ORDER",
+          priority: EMAIL_PRIORITY.TRANSACTIONAL,
+          recipient: recipientEmail,
+          subject: rendered.subject,
+          html: rendered.html,
+          text: rendered.text,
+          payloadMeta: { orderNumber: existingOrder.orderNumber, status },
+          relatedEntity: "Order",
+          relatedEntityId: existingOrder.id,
+        }).catch(() => {});
+      } else if (status === "CANCELLED" || status === "REFUNDED") {
+        const wasPaid =
+          existingOrder.payment?.status === "COMPLETED" ||
+          existingOrder.payment?.status === "REFUNDED" ||
+          paymentStatus === "REFUNDED";
+        const isRefundCompleted = status === "REFUNDED" || paymentStatus === "REFUNDED";
+        const rendered = buildOrderCancelledOrRefundEmail({
+          orderNumber: existingOrder.orderNumber,
+          items: existingOrder.items,
+          refundAmount: wasPaid ? existingOrder.total : 0,
+          refundMethod: existingOrder.payment?.paymentMethod || "Original payment method",
+          refundStatus: isRefundCompleted ? "Completed" : wasPaid ? "Initiated" : "Not charged",
+          isRefundCompletionNotice: status === "REFUNDED",
+        });
+        await enqueueEmail({
+          idempotencyKey:
+            status === "REFUNDED"
+              ? `refund-completed:${existingOrder.id}:admin`
+              : `order-cancelled:${existingOrder.id}`,
+          type: status === "REFUNDED" ? "REFUND_COMPLETED" : "ORDER_CANCELLED",
+          category: "ORDER",
+          priority: EMAIL_PRIORITY.TRANSACTIONAL,
+          recipient: recipientEmail,
+          subject: rendered.subject,
+          html: rendered.html,
+          text: rendered.text,
+          payloadMeta: { orderNumber: existingOrder.orderNumber, status },
+          relatedEntity: "Order",
+          relatedEntityId: existingOrder.id,
         }).catch(() => {});
       }
+    } else if (
+      recipientEmail &&
+      paymentStatus === "REFUNDED" &&
+      existingOrder.payment?.status !== "REFUNDED"
+    ) {
+      const rendered = buildOrderCancelledOrRefundEmail({
+        orderNumber: existingOrder.orderNumber,
+        items: existingOrder.items,
+        refundAmount: existingOrder.total,
+        refundMethod: existingOrder.payment?.paymentMethod || "Original payment method",
+        refundStatus: "Completed",
+        isRefundCompletionNotice: true,
+      });
+      await enqueueEmail({
+        idempotencyKey: `refund-completed:${existingOrder.id}:admin`,
+        type: "REFUND_COMPLETED",
+        category: "ORDER",
+        priority: EMAIL_PRIORITY.TRANSACTIONAL,
+        recipient: recipientEmail,
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
+        payloadMeta: { orderNumber: existingOrder.orderNumber, paymentStatus: "REFUNDED" },
+        relatedEntity: "Order",
+        relatedEntityId: existingOrder.id,
+      }).catch(() => {});
     }
 
     // Audit log

@@ -205,11 +205,16 @@ export default function CheckoutPage() {
     if (typeof window !== "undefined") {
       const sp = new URLSearchParams(window.location.search);
       const status = sp.get("payment_status");
+      const retryOrder = sp.get("retryOrder");
       if (status === "cancelled" || sp.get("cancelled") === "1") {
         setErrorMessage("Payment was cancelled. Your bag is saved — retry whenever ready.");
       } else if (status === "failed") {
         setErrorMessage(
           "Payment could not be completed. Your bag is saved — please choose a payment method and try again."
+        );
+      } else if (retryOrder) {
+        setErrorMessage(
+          `Retrying payment for order #${retryOrder.replace(/^#+/, "")}. Complete checkout below to place your order.`
         );
       }
     }

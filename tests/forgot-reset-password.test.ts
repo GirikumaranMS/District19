@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import bcrypt from "bcryptjs";
 import { NextRequest } from "next/server";
 import prisma from "@/lib/db/prisma";
-import * as mailer from "@/lib/email/mailer";
+import { setEmailProvider, type EmailProvider, type EmailSendMessage } from "@/lib/email/provider";
 import { middleware } from "@/middleware";
 import { createAuthenticatedSession } from "@/lib/auth/session-server";
 import { createAdminSession } from "@/lib/auth/admin-auth";
@@ -17,6 +17,16 @@ import {
 } from "@/app/api/admin/auth/reset-password/route";
 import { POST as adminLoginPost } from "@/app/api/admin/auth/login/route";
 import { GET as adminMeGet } from "@/app/api/admin/auth/me/route";
+
+async function waitForSentEmail(sent: EmailSendMessage[], predicate: (m: EmailSendMessage) => boolean) {
+  const deadline = Date.now() + 4000;
+  while (Date.now() < deadline) {
+    const match = sent.find(predicate);
+    if (match) return match;
+    await new Promise((r) => setTimeout(r, 40));
+  }
+  return sent.find(predicate) || null;
+}
 
 describe("Forgot & Reset Password: Storefront Users, Admins & Managers", () => {
   const ts = Date.now();
@@ -65,7 +75,12 @@ describe("Forgot & Reset Password: Storefront Users, Admins & Managers", () => {
   }, 30000);
 
   afterAll(async () => {
+    setEmailProvider(null);
+    await prisma.emailNotificationJob.deleteMany({
+      where: { recipient: { in: [customerEmail, adminEmail, managerEmail] } },
+    });
     if (customerUser?.id) {
+      await prisma.userPasswordResetToken.deleteMany({ where: { userId: customerUser.id } });
       await prisma.session.deleteMany({ where: { userId: customerUser.id } });
       await prisma.auditLog.deleteMany({ where: { actorId: customerUser.id } });
       await prisma.user.deleteMany({ where: { id: customerUser.id } });
@@ -101,9 +116,17 @@ describe("Forgot & Reset Password: Storefront Users, Admins & Managers", () => {
   }, 30000);
 
   it("storefront user: requests reset link, revokes old session, prevents token reuse, and logs in with new password", async () => {
-    const emailSpy = vi
-      .spyOn(mailer, "sendTransactionalEmail")
-      .mockResolvedValue({ sent: true, messageId: "test-cust-reset" });
+    const sentMessages: EmailSendMessage[] = [];
+    const mockProvider: EmailProvider = {
+      name: "mock",
+      isConfigured: async () => true,
+      send: async (msg) => {
+        sentMessages.push(msg);
+        return { success: true, provider: "mock", messageId: "test-cust-reset" };
+      },
+      verifyConnection: async () => ({ ok: true, provider: "mock" }),
+    };
+    setEmailProvider(mockProvider);
 
     try {
       const existingSess = await createAuthenticatedSession({ user: customerUser });
@@ -121,9 +144,9 @@ describe("Forgot & Reset Password: Storefront Users, Admins & Managers", () => {
         })
       );
       expect(reqRes.status).toBe(200);
-      expect(emailSpy).toHaveBeenCalledTimes(1);
-      const sentHtml = emailSpy.mock.calls[0][0].html;
-      const urlMatch = sentHtml.match(/https?:\/\/[^\s"']+\/forgot-password\?token=[^"'\s<]+/);
+      const sentEmail = await waitForSentEmail(sentMessages, (m) => m.to === customerEmail);
+      expect(sentEmail).toBeTruthy();
+      const urlMatch = sentEmail!.html.match(/https?:\/\/[^\s"']+\/forgot-password\?token=[^"'\s<]+/);
       expect(urlMatch).toBeTruthy();
       const token = new URL(urlMatch![0]).searchParams.get("token")!;
 
@@ -174,14 +197,22 @@ describe("Forgot & Reset Password: Storefront Users, Admins & Managers", () => {
       );
       expect(loginRes.status).toBe(200);
     } finally {
-      emailSpy.mockRestore();
+      setEmailProvider(null);
     }
   }, 30000);
 
   it("admin & manager: /admin/forgot-password is public, isolates from storefront customers, resets both Admin and Manager passwords, revokes old sessions, and allows re-login", async () => {
-    const emailSpy = vi
-      .spyOn(mailer, "sendTransactionalEmail")
-      .mockResolvedValue({ sent: true, messageId: "test-admin-reset" });
+    const sentMessages: EmailSendMessage[] = [];
+    const mockProvider: EmailProvider = {
+      name: "mock",
+      isConfigured: async () => true,
+      send: async (msg) => {
+        sentMessages.push(msg);
+        return { success: true, provider: "mock", messageId: "test-admin-reset" };
+      },
+      verifyConnection: async () => ({ ok: true, provider: "mock" }),
+    };
+    setEmailProvider(mockProvider);
 
     try {
       const mwRes = await middleware(
@@ -205,7 +236,8 @@ describe("Forgot & Reset Password: Storefront Users, Admins & Managers", () => {
       );
       expect(custOnAdmin.status).toBe(200);
       expect((await custOnAdmin.json()).resetUrl).toBeUndefined();
-      expect(emailSpy).not.toHaveBeenCalled();
+      await new Promise((r) => setTimeout(r, 100));
+      expect(sentMessages.length).toBe(0);
 
       // Test both ADMIN and MANAGER
       const adminAccounts = [adminUser, managerUser];
@@ -227,9 +259,9 @@ describe("Forgot & Reset Password: Storefront Users, Admins & Managers", () => {
           })
         );
         expect(reqRes.status).toBe(200);
-        const lastCall = emailSpy.mock.calls[emailSpy.mock.calls.length - 1]?.[0];
-        expect(lastCall?.to).toBe(account.email);
-        const urlMatch = lastCall?.html.match(
+        const sent = await waitForSentEmail(sentMessages, (m) => m.to === account.email);
+        expect(sent).toBeTruthy();
+        const urlMatch = sent!.html.match(
           /https?:\/\/[^\s"']+\/admin\/forgot-password\?token=[^"'\s<]+/
         );
         expect(urlMatch).toBeTruthy();
@@ -293,7 +325,7 @@ describe("Forgot & Reset Password: Storefront Users, Admins & Managers", () => {
         expect(loginRes.status).toBe(200);
       }
     } finally {
-      emailSpy.mockRestore();
+      setEmailProvider(null);
     }
   }, 60000);
 });
