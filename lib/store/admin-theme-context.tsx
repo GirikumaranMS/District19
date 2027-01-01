@@ -12,14 +12,14 @@ interface AdminThemeContextType {
 }
 
 const AdminThemeContext = createContext<AdminThemeContextType>({
-  theme: "light",
+  theme: "dark",
   toggleTheme: () => {},
   setTheme: () => {},
-  isLight: true,
+  isLight: false,
 });
 
 export function AdminThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<AdminTheme>("light");
+  const [theme, setThemeState] = useState<AdminTheme>("dark");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {

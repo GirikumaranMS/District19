@@ -217,15 +217,15 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           {/* Grouped Navigation */}
           <nav
             aria-label="Admin navigation"
-            className="flex-1 overflow-y-auto px-3 py-4 space-y-5"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain admin-nav-scroll px-3 py-2.5 space-y-3 scroll-py-2"
           >
             {NAV_GROUPS.map((group, idx) => {
               const items = group.items.filter((i) => canAccess(i.minRole));
               if (items.length === 0) return null;
               return (
-                <div key={group.label || `group-${idx}`} className="space-y-1">
+                <div key={group.label || `group-${idx}`} className="space-y-0.5">
                   {group.label && (
-                    <div className="px-3 pb-1 text-xs font-medium text-[var(--admin-text-subtle)]">
+                    <div className="px-3 pb-1 text-[11px] font-medium text-[var(--admin-text-subtle)]">
                       {group.label}
                     </div>
                   )}
@@ -241,7 +241,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                         key={item.href}
                         href={item.href}
                         onClick={() => setIsSidebarOpen(false)}
-                        className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)] ${
+                        className={`flex items-center gap-2.5 min-h-[36px] shrink-0 px-3 py-1.5 rounded-[8px] text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)] ${
                           isActive
                             ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-text)] font-medium"
                             : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-2)] font-normal"
@@ -259,7 +259,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Footer Controls */}
-        <div className="p-3 border-t border-[var(--admin-border)] space-y-1.5 shrink-0">
+        <div className="p-3 border-t border-[var(--admin-border)] space-y-1.5 shrink-0 bg-[var(--admin-sidebar)]">
           <div className="px-3 py-1">
             <div className="text-[11px] text-[var(--admin-text-subtle)] truncate">
               {user.email}
@@ -268,7 +268,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           <Link
             href="/"
             target="_blank"
-            className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-2)] transition-colors"
+            className="flex items-center justify-between min-h-[40px] px-3 py-2 rounded-[8px] text-xs font-medium text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-2)] transition-colors"
           >
             <span>View storefront</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -276,7 +276,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => logout("/admin/login")}
-            className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs font-medium text-red-500 hover:bg-red-500/10 transition-colors"
+            className="flex items-center gap-2 w-full min-h-[40px] px-3 py-2 rounded-[8px] text-xs font-medium text-red-500 hover:bg-red-500/10 transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign out</span>
@@ -293,20 +293,20 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setIsSidebarOpen(true)}
               aria-label="Open admin menu"
-              className="md:hidden p-2 rounded-lg text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-2)]"
+              className="md:hidden h-11 w-11 inline-flex items-center justify-center rounded-[8px] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-2)]"
             >
               <Menu className="w-5 h-5" />
             </button>
 
             <form onSubmit={handleGlobalSearch} className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-[var(--admin-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[var(--admin-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={globalQuery}
                 onChange={(e) => setGlobalQuery(e.target.value)}
                 placeholder="Search products, orders, customers"
                 aria-label="Search products, orders, customers"
-                className="w-full h-9 pl-9 pr-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-accent)]"
+                className="w-full h-11 pl-10 pr-3.5 rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-accent)]"
               />
             </form>
           </div>
@@ -317,7 +317,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               onClick={toggleTheme}
               aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
               title={isLight ? "Switch to dark mode" : "Switch to light mode"}
-              className="h-9 px-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-2)] text-xs font-medium text-[var(--admin-text)] inline-flex items-center gap-1.5 transition-colors"
+              className="h-11 px-3.5 rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] hover:bg-[var(--admin-border)] text-xs font-medium text-[var(--admin-text)] inline-flex items-center gap-1.5 transition-colors"
             >
               {isLight ? (
                 <>
@@ -332,7 +332,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               )}
             </button>
 
-            <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--admin-surface-2)] border border-[var(--admin-border)] text-[var(--admin-text-muted)]">
+            <span className="px-2.5 py-1.5 rounded-[8px] text-xs font-medium bg-[var(--admin-surface-2)] border border-[var(--admin-border)] text-[var(--admin-text-muted)]">
               {formatRoleLabel(user.role)}
             </span>
           </div>

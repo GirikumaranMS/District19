@@ -414,7 +414,7 @@ export default function AdminCustomersPage() {
             aria-label="Filter by segment"
             value={segmentFilter}
             onChange={(e) => setSegmentFilter(e.target.value as any)}
-            className={`${adminSelectClass} w-auto`}
+            className={`${adminSelectClass} !w-auto min-w-[150px]`}
           >
             <option value="ALL">All segments</option>
             <option value="NEW">New</option>
@@ -427,7 +427,7 @@ export default function AdminCustomersPage() {
             aria-label="Filter by marketing consent"
             value={optInFilter}
             onChange={(e) => setOptInFilter(e.target.value as any)}
-            className={`${adminSelectClass} w-auto`}
+            className={`${adminSelectClass} !w-auto min-w-[140px]`}
           >
             <option value="ALL">All consent</option>
             <option value="YES">Opted in</option>

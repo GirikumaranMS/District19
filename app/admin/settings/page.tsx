@@ -474,20 +474,17 @@ export default function AdminSettingsPage() {
       {activeTab === "whatsapp" && (
         <div className="space-y-6 animate-fade-in">
           <div
-            className={`p-6 border space-y-5 transition-colors ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
-              }`}
+            className={`p-6 border space-y-5 transition-colors rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
           >
             <div
-              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4 ${isLight ? "border-slate-200" : "border-[#222]"
-                }`}
+              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4 border-[var(--admin-border)]`}
             >
               <div>
                 <span className="text-[10px] font-mono uppercase text-emerald-500 font-bold">
                   ● META WHATSAPP BUSINESS API
                 </span>
                 <h3
-                  className={`text-base font-mono font-bold uppercase tracking-widest mt-0.5 ${isLight ? "text-slate-900" : "text-white"
-                    }`}
+                  className={`text-base font-mono font-bold uppercase tracking-widest mt-0.5 text-[var(--admin-text)]`}
                 >
                   WhatsApp Live Chat & Order Alerts
                 </h3>
@@ -495,7 +492,7 @@ export default function AdminSettingsPage() {
               <button
                 type="button"
                 onClick={() => triggerTest("WhatsApp")}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-mono font-bold uppercase rounded-sm transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--admin-accent)] hover:bg-[var(--admin-accent-hover)] text-[var(--admin-accent-fg)] text-xs font-semibold rounded-[8px] h-11 px-4 transition-colors"
               >
                 <Send className="w-3 h-3" />
                 <span>Test WhatsApp Ping</span>
@@ -505,8 +502,7 @@ export default function AdminSettingsPage() {
             {/* Toggles */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
               <label
-                className={`flex items-center justify-between p-3.5 border rounded-sm cursor-pointer ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#141414] border-[#262626]"
-                  }`}
+                className={`flex items-center justify-between p-3.5 border rounded-[8px] cursor-pointer rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)]`}
               >
                 <span className="text-xs font-mono font-bold uppercase">
                   Floating Chat Widget
@@ -520,8 +516,7 @@ export default function AdminSettingsPage() {
               </label>
 
               <label
-                className={`flex items-center justify-between p-3.5 border rounded-sm cursor-pointer ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#141414] border-[#262626]"
-                  }`}
+                className={`flex items-center justify-between p-3.5 border rounded-[8px] cursor-pointer rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)]`}
               >
                 <span className="text-xs font-mono font-bold uppercase">
                   Order Dispatch Alerts
@@ -535,8 +530,7 @@ export default function AdminSettingsPage() {
               </label>
 
               <label
-                className={`flex items-center justify-between p-3.5 border rounded-sm cursor-pointer ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#141414] border-[#262626]"
-                  }`}
+                className={`flex items-center justify-between p-3.5 border rounded-[8px] cursor-pointer rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)]`}
               >
                 <span className="text-xs font-mono font-bold uppercase">
                   Abandoned Cart Recovery
@@ -589,10 +583,7 @@ export default function AdminSettingsPage() {
               <input
                 readOnly
                 value={settings.whatsappWebhookUrl}
-                className={`w-full p-2.5 text-xs font-mono border rounded-sm ${isLight
-                  ? "bg-slate-100 border-slate-300 text-slate-700"
-                  : "bg-[#161616] border-[#282828] text-neutral-300"
-                  }`}
+                className="w-full h-11 px-3.5 text-sm border rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)] text-[var(--admin-text-muted)]"
               />
             </div>
 
@@ -606,10 +597,7 @@ export default function AdminSettingsPage() {
                   rows={2}
                   value={settings.whatsappGreeting}
                   onChange={(e) => handleChange("whatsappGreeting", e.target.value)}
-                  className={`w-full p-3 text-xs font-mono border focus:outline-none ${isLight
-                    ? "bg-white border-slate-300 text-slate-900 focus:border-slate-900"
-                    : "bg-[#141414] border-[#262626] text-white focus:border-white"
-                    }`}
+                  className={`w-full p-3 text-xs font-mono border focus:outline-none rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)] text-[var(--admin-text)]`}
                 />
               </div>
 
@@ -621,10 +609,7 @@ export default function AdminSettingsPage() {
                   rows={2}
                   value={settings.whatsappOrderTemplate}
                   onChange={(e) => handleChange("whatsappOrderTemplate", e.target.value)}
-                  className={`w-full p-3 text-xs font-mono border focus:outline-none ${isLight
-                    ? "bg-white border-slate-300 text-slate-900 focus:border-slate-900"
-                    : "bg-[#141414] border-[#262626] text-white focus:border-white"
-                    }`}
+                  className={`w-full p-3 text-xs font-mono border focus:outline-none rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)] text-[var(--admin-text)]`}
                 />
                 <span className="text-[10px] font-mono text-neutral-500">
                   Variables: `{"{{customer_name}}"}` · `{"{{order_number}}"}` · `{"{{order_total}}"}` · `{"{{tracking_url}}"}`
@@ -639,20 +624,17 @@ export default function AdminSettingsPage() {
       {activeTab === "email" && (
         <div className="space-y-6 animate-fade-in">
           <div
-            className={`p-6 border space-y-5 transition-colors ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
-              }`}
+            className={`p-6 border space-y-5 transition-colors rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
           >
             <div
-              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4 ${isLight ? "border-slate-200" : "border-[#222]"
-                }`}
+              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4 border-[var(--admin-border)]`}
             >
               <div>
                 <span className="text-[10px] font-mono uppercase text-blue-500 font-bold">
                   ● TRANSACTIONAL EMAIL DISPATCH
                 </span>
                 <h3
-                  className={`text-base font-mono font-bold uppercase tracking-widest mt-0.5 ${isLight ? "text-slate-900" : "text-white"
-                    }`}
+                  className={`text-base font-mono font-bold uppercase tracking-widest mt-0.5 text-[var(--admin-text)]`}
                 >
                   SMTP & Email Gateway Settings
                 </h3>
@@ -660,7 +642,7 @@ export default function AdminSettingsPage() {
               <button
                 type="button"
                 onClick={() => triggerTest("SMTP Email")}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-mono font-bold uppercase rounded-sm transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--admin-accent)] hover:bg-[var(--admin-accent-hover)] text-[var(--admin-accent-fg)] text-xs font-semibold rounded-[8px] h-11 px-4 transition-colors"
               >
                 <Send className="w-3 h-3" />
                 <span>Send Test Email</span>
@@ -675,10 +657,7 @@ export default function AdminSettingsPage() {
               <select
                 value={settings.mailProvider}
                 onChange={(e) => handleChange("mailProvider", e.target.value)}
-                className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none ${isLight
-                  ? "bg-white border-slate-300 text-slate-900"
-                  : "bg-[#141414] border-[#2a2a2a] text-white"
-                  }`}
+                className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)] text-[var(--admin-text)]`}
               >
                 <option value="smtp">CUSTOM SMTP SERVER (SENDGRID / POSTMARK / HOSTINGER / GMAIL)</option>
                 <option value="resend">RESEND API (MODERN DEVELOPER EMAIL)</option>
@@ -748,8 +727,7 @@ export default function AdminSettingsPage() {
             {/* Event Triggers */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
               <label
-                className={`flex items-center justify-between p-3.5 border rounded-sm cursor-pointer ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#141414] border-[#262626]"
-                  }`}
+                className={`flex items-center justify-between p-3.5 border rounded-[8px] cursor-pointer rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)]`}
               >
                 <span className="text-xs font-mono font-bold uppercase">Order Placed Receipt</span>
                 <input
@@ -763,8 +741,7 @@ export default function AdminSettingsPage() {
               </label>
 
               <label
-                className={`flex items-center justify-between p-3.5 border rounded-sm cursor-pointer ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#141414] border-[#262626]"
-                  }`}
+                className={`flex items-center justify-between p-3.5 border rounded-[8px] cursor-pointer rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)]`}
               >
                 <span className="text-xs font-mono font-bold uppercase">AWB Tracking Email</span>
                 <input
@@ -776,8 +753,7 @@ export default function AdminSettingsPage() {
               </label>
 
               <label
-                className={`flex items-center justify-between p-3.5 border rounded-sm cursor-pointer ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#141414] border-[#262626]"
-                  }`}
+                className={`flex items-center justify-between p-3.5 border rounded-[8px] cursor-pointer rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)]`}
               >
                 <span className="text-xs font-mono font-bold uppercase">VIP Member Welcome</span>
                 <input
@@ -796,20 +772,17 @@ export default function AdminSettingsPage() {
       {activeTab === "sms" && (
         <div className="space-y-6 animate-fade-in">
           <div
-            className={`p-6 border space-y-5 transition-colors ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
-              }`}
+            className={`p-6 border space-y-5 transition-colors rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
           >
             <div
-              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4 ${isLight ? "border-slate-200" : "border-[#222]"
-                }`}
+              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4 border-[var(--admin-border)]`}
             >
               <div>
                 <span className="text-[10px] font-mono uppercase text-purple-500 font-bold">
                   ● INDIA TELECOM DLT COMPLIANT
                 </span>
                 <h3
-                  className={`text-base font-mono font-bold uppercase tracking-widest mt-0.5 ${isLight ? "text-slate-900" : "text-white"
-                    }`}
+                  className={`text-base font-mono font-bold uppercase tracking-widest mt-0.5 text-[var(--admin-text)]`}
                 >
                   SMS Gateway & OTP Authentication
                 </h3>
@@ -817,7 +790,7 @@ export default function AdminSettingsPage() {
               <button
                 type="button"
                 onClick={() => triggerTest("SMS OTP")}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-mono font-bold uppercase rounded-sm transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--admin-accent)] hover:bg-[var(--admin-accent-hover)] text-[var(--admin-accent-fg)] text-xs font-semibold rounded-[8px] h-11 px-4 transition-colors"
               >
                 <Send className="w-3 h-3" />
                 <span>Test OTP SMS</span>
@@ -832,10 +805,7 @@ export default function AdminSettingsPage() {
               <select
                 value={settings.smsProvider}
                 onChange={(e) => handleChange("smsProvider", e.target.value)}
-                className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none ${isLight
-                  ? "bg-white border-slate-300 text-slate-900"
-                  : "bg-[#141414] border-[#2a2a2a] text-white"
-                  }`}
+                className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)] text-[var(--admin-text)]`}
               >
                 <option value="fast2sms">FAST2SMS INDIA (QUICK OTP & TRANSACTIONAL ROUTE)</option>
                 <option value="msg91">MSG91 ENTERPRISE DLT GATEWAY</option>
@@ -886,8 +856,7 @@ export default function AdminSettingsPage() {
             {/* Triggers */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
               <label
-                className={`flex items-center justify-between p-3.5 border rounded-sm cursor-pointer ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#141414] border-[#262626]"
-                  }`}
+                className={`flex items-center justify-between p-3.5 border rounded-[8px] cursor-pointer rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)]`}
               >
                 <span className="text-xs font-mono font-bold uppercase">
                   Login & Checkout Phone OTP
@@ -901,8 +870,7 @@ export default function AdminSettingsPage() {
               </label>
 
               <label
-                className={`flex items-center justify-between p-3.5 border rounded-sm cursor-pointer ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#141414] border-[#262626]"
-                  }`}
+                className={`flex items-center justify-between p-3.5 border rounded-[8px] cursor-pointer rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)]`}
               >
                 <span className="text-xs font-mono font-bold uppercase">
                   Order Dispatch SMS Tracking Link
@@ -923,19 +891,16 @@ export default function AdminSettingsPage() {
       {activeTab === "notifications" && (
         <div className="space-y-6 animate-fade-in">
           <div
-            className={`p-6 border space-y-5 transition-colors ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
-              }`}
+            className={`p-6 border space-y-5 transition-colors rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
           >
             <div
-              className={`border-b pb-4 ${isLight ? "border-slate-200" : "border-[#222]"
-                }`}
+              className={`border-b pb-4 border-[var(--admin-border)]`}
             >
               <span className="text-[10px] font-mono uppercase text-amber-500 font-bold">
                 ● ONSITE CONVERSION & ANNOUNCEMENTS
               </span>
               <h3
-                className={`text-base font-mono font-bold uppercase tracking-widest mt-0.5 ${isLight ? "text-slate-900" : "text-white"
-                  }`}
+                className={`text-base font-mono font-bold uppercase tracking-widest mt-0.5 text-[var(--admin-text)]`}
               >
                 Top Marquee, Exit-Intent & Drop Popups
               </h3>
@@ -966,10 +931,7 @@ export default function AdminSettingsPage() {
                 rows={2}
                 value={settings.marqueeText}
                 onChange={(e) => handleChange("marqueeText", e.target.value)}
-                className={`w-full p-3 text-xs font-mono border focus:outline-none ${isLight
-                  ? "bg-white border-slate-300 text-slate-900 focus:border-slate-900"
-                  : "bg-[#141414] border-[#262626] text-white focus:border-white"
-                  }`}
+                className={`w-full p-3 text-xs font-mono border focus:outline-none rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)] text-[var(--admin-text)]`}
               />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
@@ -990,8 +952,7 @@ export default function AdminSettingsPage() {
             {/* Growth & Social Proof Toggles */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
               <label
-                className={`flex items-center justify-between p-3.5 border rounded-sm cursor-pointer ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#141414] border-[#262626]"
-                  }`}
+                className={`flex items-center justify-between p-3.5 border rounded-[8px] cursor-pointer rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)]`}
               >
                 <span className="text-xs font-mono font-bold uppercase">
                   Exit-Intent 10% Modal
@@ -1005,8 +966,7 @@ export default function AdminSettingsPage() {
               </label>
 
               <label
-                className={`flex items-center justify-between p-3.5 border rounded-sm cursor-pointer ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#141414] border-[#262626]"
-                  }`}
+                className={`flex items-center justify-between p-3.5 border rounded-[8px] cursor-pointer rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)]`}
               >
                 <span className="text-xs font-mono font-bold uppercase">
                   Live Recent Purchase Toasts
@@ -1020,8 +980,7 @@ export default function AdminSettingsPage() {
               </label>
 
               <label
-                className={`flex items-center justify-between p-3.5 border rounded-sm cursor-pointer ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#141414] border-[#262626]"
-                  }`}
+                className={`flex items-center justify-between p-3.5 border rounded-[8px] cursor-pointer rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)]`}
               >
                 <span className="text-xs font-mono font-bold uppercase">
                   Low Stock Urgency Badges
@@ -1042,19 +1001,16 @@ export default function AdminSettingsPage() {
       {activeTab === "social" && (
         <div className="space-y-6 animate-fade-in">
           <div
-            className={`p-6 border space-y-5 transition-colors ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
-              }`}
+            className={`p-6 border space-y-5 transition-colors rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
           >
             <div
-              className={`border-b pb-4 ${isLight ? "border-slate-200" : "border-[#222]"
-                }`}
+              className={`border-b pb-4 border-[var(--admin-border)]`}
             >
               <span className="text-[10px] font-mono uppercase text-pink-500 font-bold">
                 ● SOCIAL CHANNELS & MARKETING PIXELS
               </span>
               <h3
-                className={`text-base font-mono font-bold uppercase tracking-widest mt-0.5 ${isLight ? "text-slate-900" : "text-white"
-                  }`}
+                className={`text-base font-mono font-bold uppercase tracking-widest mt-0.5 text-[var(--admin-text)]`}
               >
                 Instagram Graph API, Video Feeds & Ad Pixels
               </h3>
@@ -1159,19 +1115,16 @@ export default function AdminSettingsPage() {
       {activeTab === "general" && (
         <div className="space-y-6 animate-fade-in">
           <div
-            className={`p-6 border space-y-5 transition-colors ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
-              }`}
+            className={`p-6 border space-y-5 transition-colors rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
           >
             <div
-              className={`border-b pb-4 ${isLight ? "border-slate-200" : "border-[#222]"
-                }`}
+              className={`border-b pb-4 border-[var(--admin-border)]`}
             >
               <span className="text-[10px] font-mono uppercase text-amber-500 font-bold">
                 ● BRAND IDENTIFIERS & LOGISTICS POLICIES
               </span>
               <h3
-                className={`text-base font-mono font-bold uppercase tracking-widest mt-0.5 ${isLight ? "text-slate-900" : "text-white"
-                  }`}
+                className={`text-base font-mono font-bold uppercase tracking-widest mt-0.5 text-[var(--admin-text)]`}
               >
                 Store Identity & Shipping Rates
               </h3>
@@ -1228,10 +1181,7 @@ export default function AdminSettingsPage() {
               <select
                 value={settings.paymentGateway === "mock" ? "mock" : "cashfree"}
                 onChange={(e) => handleChange("paymentGateway", e.target.value)}
-                className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none ${isLight
-                  ? "bg-white border-slate-300 text-slate-900"
-                  : "bg-[#141414] border-[#2a2a2a] text-white"
-                  }`}
+                className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)] text-[var(--admin-text)]`}
               >
                 <option value="cashfree">CASHFREE PAYMENTS (UPI / CARDS / NETBANKING)</option>
                 <option value="mock">MOCK GATEWAY / LOCAL DEMO SIMULATOR</option>
@@ -1241,11 +1191,10 @@ export default function AdminSettingsPage() {
 
           {/* Customer Access Policy Card */}
           <div
-            className={`p-6 border space-y-4 transition-colors ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
-              }`}
+            className={`p-6 border space-y-4 transition-colors rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
           >
             <div className="border-b border-[#222] pb-3">
-              <h3 className={`text-sm font-bold uppercase tracking-wider ${isLight ? "text-slate-900" : "text-white"}`}>
+              <h3 className={`text-sm font-bold uppercase tracking-wider text-[var(--admin-text)]`}>
                 Customer Access Policy
               </h3>
               <p className="text-xs font-mono text-neutral-400 mt-1">
@@ -1261,10 +1210,7 @@ export default function AdminSettingsPage() {
                 <select
                   value={settings.authPolicy}
                   onChange={(e) => handleChange("authPolicy", e.target.value)}
-                  className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none ${isLight
-                    ? "bg-white border-slate-300 text-slate-900"
-                    : "bg-[#141414] border-[#2a2a2a] text-white"
-                    }`}
+                  className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)] text-[var(--admin-text)]`}
                 >
                   <option value="hybrid">HYBRID (Guest Cart · Login for Wishlist & Checkout)</option>
                   <option value="strict">STRICT (Login required for Cart, Wishlist & Checkout)</option>
@@ -1278,10 +1224,7 @@ export default function AdminSettingsPage() {
                 <select
                   value={String(settings.guestCheckout)}
                   onChange={(e) => handleChange("guestCheckout", e.target.value === "true")}
-                  className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none ${isLight
-                    ? "bg-white border-slate-300 text-slate-900"
-                    : "bg-[#141414] border-[#2a2a2a] text-white"
-                    }`}
+                  className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)] text-[var(--admin-text)]`}
                 >
                   <option value="false">DISABLED (Account login required)</option>
                   <option value="true">ENABLED (Allow Phone OTP Guest Checkout)</option>
@@ -1292,11 +1235,10 @@ export default function AdminSettingsPage() {
 
           {/* Custom Studio Fabric Weights & Colour Surcharge Card */}
           <div
-            className={`p-6 border space-y-4 transition-colors ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
-              }`}
+            className={`p-6 border space-y-4 transition-colors rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
           >
             <div className="border-b border-[#222] pb-3">
-              <h3 className={`text-sm font-bold uppercase tracking-wider ${isLight ? "text-slate-900" : "text-white"}`}>
+              <h3 className={`text-sm font-bold uppercase tracking-wider text-[var(--admin-text)]`}>
                 Custom Studio — Fabric Weights &amp; Custom Colour Surcharge
               </h3>
               <p className="text-xs font-mono text-neutral-400 mt-1">
@@ -1382,7 +1324,7 @@ export default function AdminSettingsPage() {
           {/* Active Credentials Card */}
           {/* Security Policy Note (never expose credentials in UI) */}
           <div
-            className={`p-6 border space-y-3 rounded-sm ${isLight ? "bg-amber-500/5 border-amber-500/20" : "bg-[#14120B] border-amber-500/30"
+            className={`p-6 border space-y-3 rounded-[8px] ${isLight ? "bg-amber-500/5 border-amber-500/20" : "bg-[#14120B] border-amber-500/30"
               }`}
           >
             <div className="flex items-center gap-2">
@@ -1398,14 +1340,13 @@ export default function AdminSettingsPage() {
 
           {/* Optional Two-Factor Authentication Card */}
           <div
-            className={`p-6 border space-y-4 rounded-sm ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
-              }`}
+            className={`p-6 border space-y-4 rounded-[8px] rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4" style={{ borderColor: isLight ? "#E2E8F0" : "#222" }}>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <QrCode className="w-4 h-4 text-amber-500" />
-                  <h3 className={`text-sm font-bold uppercase tracking-wider ${isLight ? "text-slate-900" : "text-white"}`}>
+                  <h3 className={`text-sm font-bold uppercase tracking-wider text-[var(--admin-text)]`}>
                     Two-Factor Authentication (Optional)
                   </h3>
                   <span
@@ -1418,7 +1359,7 @@ export default function AdminSettingsPage() {
                     {user?.twoFactorEnabled ? "Enabled" : "Not Enabled"}
                   </span>
                 </div>
-                <p className={`text-xs font-mono ${isLight ? "text-slate-500" : "text-neutral-400"}`}>
+                <p className={`text-xs font-mono text-[var(--admin-text-muted)]`}>
                   2FA is optional. Enable an authenticator app (Google Authenticator, 1Password, Authy) if you want an extra verification step on login.
                 </p>
               </div>
@@ -1560,15 +1501,14 @@ export default function AdminSettingsPage() {
 
           {/* List of Admins & Password Reset */}
           <div
-            className={`p-6 border space-y-5 rounded-sm ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
-              }`}
+            className={`p-6 border space-y-5 rounded-[8px] rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
           >
             <div className="flex items-center justify-between border-b pb-4" style={{ borderColor: isLight ? "#E2E8F0" : "#222" }}>
               <div>
-                <h3 className={`text-base font-bold uppercase tracking-tight ${isLight ? "text-slate-900" : "text-white"}`}>
+                <h3 className={`text-base font-bold uppercase tracking-tight text-[var(--admin-text)]`}>
                   Active Administrators ({adminUsers.length})
                 </h3>
-                <p className={`text-xs font-mono ${isLight ? "text-slate-500" : "text-neutral-400"}`}>
+                <p className={`text-xs font-mono text-[var(--admin-text-muted)]`}>
                   Manage administrator access, roles, and reset credentials.
                 </p>
               </div>
@@ -1595,7 +1535,7 @@ export default function AdminSettingsPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-mono">
                   <thead>
-                    <tr className={`border-b text-[10px] uppercase ${isLight ? "border-slate-200 text-slate-500" : "border-[#222] text-neutral-400"}`}>
+                    <tr className="border-b text-xs border-[var(--admin-border)] text-[var(--admin-text-muted)]">
                       <th className="pb-3 font-bold">Admin Name</th>
                       <th className="pb-3 font-bold">Email</th>
                       <th className="pb-3 font-bold">Access Role</th>
@@ -1652,7 +1592,7 @@ export default function AdminSettingsPage() {
                                 setAdminError("");
                                 setAdminSuccess("");
                               }}
-                              className="px-2.5 py-1 bg-[#1a1a1a] hover:bg-white hover:text-black text-neutral-300 text-[10px] font-bold uppercase transition-all border border-[#333] rounded-sm"
+                              className="px-2.5 py-1 bg-[#1a1a1a] hover:bg-white hover:text-black text-neutral-300 text-[10px] font-bold uppercase transition-all border border-[#333] rounded-[8px]"
                             >
                               Reset Password
                             </button>
@@ -1668,12 +1608,11 @@ export default function AdminSettingsPage() {
 
           {/* Create New Admin User Form */}
           <div
-            className={`p-6 border space-y-4 rounded-sm ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0E0E0E] border-[#222]"
-              }`}
+            className={`p-6 border space-y-4 rounded-[8px] rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
           >
             <div className="border-b pb-3 flex items-center gap-2" style={{ borderColor: isLight ? "#E2E8F0" : "#222" }}>
               <UserPlus className="w-4 h-4 text-amber-500" />
-              <h3 className={`text-sm font-bold uppercase tracking-wider ${isLight ? "text-slate-900" : "text-white"}`}>
+              <h3 className={`text-sm font-bold uppercase tracking-wider text-[var(--admin-text)]`}>
                 Add New Administrator Account
               </h3>
             </div>
@@ -1713,10 +1652,7 @@ export default function AdminSettingsPage() {
                   <select
                     value={newAdmin.role}
                     onChange={(e) => setNewAdmin({ ...newAdmin, role: e.target.value })}
-                    className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none ${isLight
-                      ? "bg-white border-slate-300 text-slate-900"
-                      : "bg-[#141414] border-[#2a2a2a] text-white"
-                      }`}
+                    className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)] text-[var(--admin-text)]`}
                   >
                     <option value="MANAGER">MANAGER (Full Catalog & Order Management)</option>
                     <option value="SUPER_ADMIN">SUPER_ADMIN (Full System Privileges)</option>

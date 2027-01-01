@@ -392,7 +392,7 @@ export default function AdminProductsPage() {
         <select
           value={selectedCategoryFilter}
           onChange={(e) => setSelectedCategoryFilter(e.target.value)}
-          className={`${adminSelectClass} w-auto min-w-[160px] bg-[var(--admin-surface)]`}
+          className={`${adminSelectClass} !w-auto min-w-[180px] bg-[var(--admin-surface)]`}
         >
           <option value="all">All categories</option>
           {categories.map((c) => (
@@ -518,36 +518,36 @@ export default function AdminProductsPage() {
       >
         <form onSubmit={handleSaveEdit} className="space-y-6">
           {/* Navigation Tabs */}
-          <div className="flex border-b border-[#262626] -mx-6 px-6 gap-2">
+          <div className="flex flex-wrap border-b border-[var(--admin-border)] -mx-6 px-6 gap-4">
             <button
               type="button"
               onClick={() => setEditActiveTab("general")}
-              className={`pb-3 text-xs font-mono uppercase font-bold tracking-wider transition-colors border-b-2 ${
+              className={`pb-3 text-xs font-medium transition-colors border-b-2 ${
                 editActiveTab === "general"
-                  ? "border-white text-white"
-                  : "border-transparent text-neutral-500 hover:text-neutral-300"
+                  ? "border-[var(--admin-accent)] text-[var(--admin-accent-text)] font-semibold"
+                  : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
               }`}
             >
-              1. General Details
+              1. General details
             </button>
             <button
               type="button"
               onClick={() => setEditActiveTab("pricing")}
-              className={`pb-3 text-xs font-mono uppercase font-bold tracking-wider transition-colors border-b-2 ${
+              className={`pb-3 text-xs font-medium transition-colors border-b-2 ${
                 editActiveTab === "pricing"
-                  ? "border-white text-white"
-                  : "border-transparent text-neutral-500 hover:text-neutral-300"
+                  ? "border-[var(--admin-accent)] text-[var(--admin-accent-text)] font-semibold"
+                  : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
               }`}
             >
-              2. Pricing & Category
+              2. Pricing & category
             </button>
             <button
               type="button"
               onClick={() => setEditActiveTab("images")}
-              className={`pb-3 text-xs font-mono uppercase font-bold tracking-wider transition-colors border-b-2 flex items-center gap-1.5 ${
+              className={`pb-3 text-xs font-medium transition-colors border-b-2 flex items-center gap-1.5 ${
                 editActiveTab === "images"
-                  ? "border-white text-white"
-                  : "border-transparent text-neutral-500 hover:text-neutral-300"
+                  ? "border-[var(--admin-accent)] text-[var(--admin-accent-text)] font-semibold"
+                  : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
               }`}
             >
               <ImageIcon className="w-3.5 h-3.5" />
@@ -556,14 +556,14 @@ export default function AdminProductsPage() {
             <button
               type="button"
               onClick={() => setEditActiveTab("variants")}
-              className={`pb-3 text-xs font-mono uppercase font-bold tracking-wider transition-colors border-b-2 flex items-center gap-1.5 ${
+              className={`pb-3 text-xs font-medium transition-colors border-b-2 flex items-center gap-1.5 ${
                 editActiveTab === "variants"
-                  ? "border-white text-white"
-                  : "border-transparent text-neutral-500 hover:text-neutral-300"
+                  ? "border-[var(--admin-accent)] text-[var(--admin-accent-text)] font-semibold"
+                  : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>4. Stock & Variants ({editFormData.variants.length})</span>
+              <span>4. Stock & variants ({editFormData.variants.length})</span>
             </button>
           </div>
 
@@ -1033,25 +1033,22 @@ export default function AdminProductsPage() {
           )}
 
           {/* Modal Footer Actions */}
-          <div className="flex items-center justify-between pt-4 border-t border-[#262626]">
-            <Button
+          <div className="flex items-center justify-between pt-4 border-t border-[var(--admin-border)]">
+            <AdminButton
               type="button"
-              variant="outline"
-              size="md"
+              variant="secondary"
               onClick={() => setIsEditModalOpen(false)}
             >
-              CANCEL
-            </Button>
-            <Button
+              Cancel
+            </AdminButton>
+            <AdminButton
               type="submit"
               variant="primary"
-              size="md"
               isLoading={isSubmitting}
-              className="flex items-center gap-2"
             >
               <Save className="w-4 h-4" />
-              <span>SAVE PRODUCT CHANGES</span>
-            </Button>
+              <span>Save product changes</span>
+            </AdminButton>
           </div>
         </form>
       </Modal>

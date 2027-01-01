@@ -47,20 +47,20 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = "md" }: Mod
       {/* Modal Container */}
       <div
         className={cn(
-          "relative w-full bg-[#121212] border border-[#262626] shadow-2xl p-6 sm:p-8 z-10 max-h-[90vh] overflow-y-auto animate-fade-in",
+          "relative w-full bg-[var(--admin-surface,#121212)] border border-[var(--admin-border,#2A2A2A)] text-[var(--admin-text,#F5F5F5)] rounded-[12px] shadow-2xl p-6 z-10 max-h-[90vh] overflow-y-auto animate-fade-in",
           maxWidthClasses[maxWidth]
         )}
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[#262626] mb-6">
+        <div className="flex items-center justify-between pb-4 border-b border-[var(--admin-border,#2A2A2A)] mb-6">
           {title && (
-            <h3 className="text-lg font-black uppercase tracking-tight text-white">
+            <h3 className="text-base font-semibold tracking-tight text-[var(--admin-text,#F5F5F5)]">
               {title}
             </h3>
           )}
           <button
             onClick={onClose}
-            className="p-1 text-neutral-400 hover:text-white transition-colors ml-auto"
+            className="p-2 rounded-[8px] text-[var(--admin-text-muted,#A3A3A3)] hover:text-[var(--admin-text,#F5F5F5)] hover:bg-[var(--admin-surface-2,#1A1A1A)] transition-colors ml-auto"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />

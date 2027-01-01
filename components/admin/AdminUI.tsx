@@ -44,10 +44,10 @@ export function AdminCard({
 }) {
   return (
     <section
-      className={`rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] ${className}`}
+      className={`rounded-[12px] bg-[var(--admin-surface)] border border-[var(--admin-border)] ${className}`}
     >
       {(title || actions) && (
-        <div className="px-5 py-4 border-b border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-3">
+        <div className="px-6 py-4 border-b border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-3">
           <div>
             {title && (
               <h2 className="text-sm font-semibold text-[var(--admin-text)]">
@@ -63,7 +63,7 @@ export function AdminCard({
           {actions && <div className="flex items-center gap-2">{actions}</div>}
         </div>
       )}
-      <div className={noPadding ? "" : "p-5"}>{children}</div>
+      <div className={noPadding ? "" : "p-6"}>{children}</div>
     </section>
   );
 }
@@ -78,7 +78,7 @@ export function AdminStatCard({
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl bg-[var(--admin-surface)] border border-[var(--admin-border)] p-5 space-y-1.5">
+    <div className="rounded-[12px] bg-[var(--admin-surface)] border border-[var(--admin-border)] p-6 space-y-1.5">
       <div className="text-xs font-medium text-[var(--admin-text-muted)]">{label}</div>
       <div className="text-2xl font-bold tracking-tight text-[var(--admin-text)] tabular-nums">
         {value}
@@ -104,14 +104,14 @@ export function AdminButton({
   isLoading?: boolean;
 }) {
   const sizes = {
-    sm: "h-8 px-3 text-xs",
-    md: "h-9 px-4 text-sm",
+    sm: "h-11 px-4 text-xs",
+    md: "h-11 px-5 text-sm",
   };
   const variants: Record<AdminButtonVariant, string> = {
     primary:
       "bg-[var(--admin-accent)] hover:bg-[var(--admin-accent-hover)] text-[var(--admin-accent-fg)] border border-transparent font-semibold",
     secondary:
-      "bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-2)] text-[var(--admin-text)] border border-[var(--admin-border)] font-medium",
+      "bg-[var(--admin-surface-2)] hover:bg-[var(--admin-border)] text-[var(--admin-text)] border border-[var(--admin-border)] font-medium",
     ghost:
       "bg-transparent hover:bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] border border-transparent font-medium",
     danger:
@@ -123,7 +123,7 @@ export function AdminButton({
       {...props}
       data-keep-white={variant === "danger" ? "true" : undefined}
       disabled={disabled || isLoading}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)] disabled:opacity-50 disabled:cursor-not-allowed ${sizes[size]} ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-[8px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent)] disabled:opacity-50 disabled:cursor-not-allowed ${sizes[size]} ${variants[variant]} ${className}`}
     >
       {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
       {children}
@@ -138,16 +138,37 @@ export function AdminBadge({
   tone?: "neutral" | "success" | "warning" | "danger" | "info";
   children: React.ReactNode;
 }) {
-  const tones = {
-    neutral: "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border-[var(--admin-border)]",
-    success: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
-    warning: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
-    danger: "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30",
-    info: "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-text)] border-[var(--admin-accent)]/25",
+  const toneStyles: Record<NonNullable<typeof tone>, React.CSSProperties> = {
+    neutral: {
+      backgroundColor: "var(--admin-surface-2)",
+      color: "var(--admin-text-muted)",
+      borderColor: "var(--admin-border)",
+    },
+    success: {
+      backgroundColor: "var(--admin-badge-success-bg)",
+      color: "var(--admin-badge-success-text)",
+      borderColor: "var(--admin-badge-success-border)",
+    },
+    warning: {
+      backgroundColor: "var(--admin-badge-warning-bg)",
+      color: "var(--admin-badge-warning-text)",
+      borderColor: "var(--admin-badge-warning-border)",
+    },
+    danger: {
+      backgroundColor: "var(--admin-badge-danger-bg)",
+      color: "var(--admin-badge-danger-text)",
+      borderColor: "var(--admin-badge-danger-border)",
+    },
+    info: {
+      backgroundColor: "var(--admin-accent-soft)",
+      color: "var(--admin-accent-text)",
+      borderColor: "var(--admin-border)",
+    },
   };
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-medium ${tones[tone]}`}
+      style={toneStyles[tone]}
+      className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] border text-xs font-medium"
     >
       {children}
     </span>
@@ -175,13 +196,13 @@ export function AdminField({
 }
 
 export const adminInputClass =
-  "w-full h-10 px-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-accent)]";
+  "w-full h-11 px-3.5 rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-accent)]";
 
 export const adminSelectClass =
-  "w-full h-10 px-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-accent)]";
+  "w-full h-11 px-3.5 rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-accent)]";
 
 export const adminTextareaClass =
-  "w-full px-3 py-2.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-accent)]";
+  "w-full px-3.5 py-3 rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-accent)]";
 
 export const adminThClass =
   "px-4 py-3 text-left text-xs font-medium text-[var(--admin-text-muted)] border-b border-[var(--admin-border)]";

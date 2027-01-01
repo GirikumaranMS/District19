@@ -201,8 +201,8 @@ export default function AdminOrdersPage() {
       {activeTab === "ORDERS" ? (
         <>
           {/* Filter and Search Bar */}
-          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-            <div className="relative flex-1 max-w-md">
+          <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+            <div className="relative flex-1 min-w-[260px] max-w-md">
               <Search className="w-4 h-4 text-[var(--admin-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -215,7 +215,7 @@ export default function AdminOrdersPage() {
             </div>
 
             {/* Status Filter Tabs */}
-            <div className="flex flex-wrap gap-1 p-1 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)]">
+            <div className="flex flex-wrap gap-1 p-1 rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-surface)]">
               {statuses.map((s) => (
                 <button
                   key={s}

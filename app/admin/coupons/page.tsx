@@ -2,14 +2,15 @@
 
 import React, { useEffect, useState } from "react";
 import { Plus, Trash2, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { Input } from "@/components/ui/Input";
 import {
   AdminPageHeader,
   AdminCard,
   AdminButton,
   AdminBadge,
+  AdminField,
+  adminInputClass,
+  adminSelectClass,
 } from "@/components/admin/AdminUI";
 
 interface CouponRow {
@@ -220,74 +221,75 @@ export default function AdminCouponsPage() {
         </div>
       )}
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="CREATE PROMOTIONAL COUPON">
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Create promotional coupon">
         <form onSubmit={handleCreateCoupon} className="space-y-4">
-          <Input
-            label="Promo Code"
-            placeholder="e.g. FLASH25"
-            value={newCoupon.code}
-            onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value })}
-            required
-          />
+          <AdminField label="Promo code">
+            <input
+              placeholder="e.g. FLASH25"
+              value={newCoupon.code}
+              onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value })}
+              className={adminInputClass}
+              required
+            />
+          </AdminField>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300">
-              Discount Type
-            </label>
+          <AdminField label="Discount type">
             <select
               value={newCoupon.discountType}
               onChange={(e) => setNewCoupon({ ...newCoupon, discountType: e.target.value })}
-              className="w-full bg-[#141414] border border-[#2a2a2a] px-3 py-3 text-xs font-mono text-white focus:outline-none focus:border-white"
+              className={adminSelectClass}
             >
-              <option value="PERCENTAGE">PERCENTAGE (%)</option>
-              <option value="FIXED">FIXED AMOUNT (INR)</option>
-              <option value="FREE_SHIPPING">FREE SHIPPING</option>
+              <option value="PERCENTAGE">Percentage (%)</option>
+              <option value="FIXED">Fixed amount (INR)</option>
+              <option value="FREE_SHIPPING">Free shipping</option>
             </select>
-          </div>
+          </AdminField>
 
           {newCoupon.discountType !== "FREE_SHIPPING" && (
-            <Input
-              label="Discount Value"
-              type="number"
-              placeholder="25"
-              value={newCoupon.discountValue}
-              onChange={(e) => setNewCoupon({ ...newCoupon, discountValue: e.target.value })}
-              required
-            />
+            <AdminField label="Discount value">
+              <input
+                type="number"
+                placeholder="25"
+                value={newCoupon.discountValue}
+                onChange={(e) => setNewCoupon({ ...newCoupon, discountValue: e.target.value })}
+                className={adminInputClass}
+                required
+              />
+            </AdminField>
           )}
 
-          <Input
-            label="Minimum Order Value (INR)"
-            type="number"
-            placeholder="999"
-            value={newCoupon.minOrderAmount}
-            onChange={(e) => setNewCoupon({ ...newCoupon, minOrderAmount: e.target.value })}
-          />
+          <AdminField label="Minimum order value (INR)">
+            <input
+              type="number"
+              placeholder="999"
+              value={newCoupon.minOrderAmount}
+              onChange={(e) => setNewCoupon({ ...newCoupon, minOrderAmount: e.target.value })}
+              className={adminInputClass}
+            />
+          </AdminField>
 
-          <Input
-            label="Total Redemption Limit"
-            type="number"
-            placeholder="1000"
-            value={newCoupon.usageLimit}
-            onChange={(e) => setNewCoupon({ ...newCoupon, usageLimit: e.target.value })}
-          />
+          <AdminField label="Total redemption limit">
+            <input
+              type="number"
+              placeholder="1000"
+              value={newCoupon.usageLimit}
+              onChange={(e) => setNewCoupon({ ...newCoupon, usageLimit: e.target.value })}
+              className={adminInputClass}
+            />
+          </AdminField>
 
-          <Input
-            label="Description"
-            placeholder="e.g. Flash weekend 25% discount"
-            value={newCoupon.description}
-            onChange={(e) => setNewCoupon({ ...newCoupon, description: e.target.value })}
-          />
+          <AdminField label="Description">
+            <input
+              placeholder="e.g. Flash weekend 25% discount"
+              value={newCoupon.description}
+              onChange={(e) => setNewCoupon({ ...newCoupon, description: e.target.value })}
+              className={adminInputClass}
+            />
+          </AdminField>
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            isLoading={isSaving}
-            className="w-full mt-4 text-xs tracking-widest"
-          >
-            CREATE & ACTIVATE COUPON
-          </Button>
+          <AdminButton type="submit" isLoading={isSaving} className="w-full">
+            Create and activate coupon
+          </AdminButton>
         </form>
       </Modal>
     </div>

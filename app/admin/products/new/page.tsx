@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Upload, AlertTriangle, CheckCircle2 } from "lucide-react";
 import {
-  AdminPageHeader,
   AdminCard,
   AdminButton,
   AdminField,
@@ -16,7 +15,12 @@ import {
 import { uploadImage } from "@/lib/storage/upload-client";
 import { PRODUCT_SIZES, type ProductSize } from "@/config/sizes";
 
-const STEPS = ["Details", "Pricing", "Stock", "Review"] as const;
+const STEPS = [
+  { id: "step-details", label: "Details" },
+  { id: "step-pricing", label: "Pricing" },
+  { id: "step-stock", label: "Stock" },
+  { id: "step-review", label: "Review" },
+] as const;
 
 export default function AddProductPage() {
   const router = useRouter();
@@ -35,6 +39,16 @@ export default function AddProductPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
+  // Track the step the admin has reached via scroll, focus, or click
+  const [activeStepIndex, setActiveStepIndex] = useState(0);
+  const sectionRefs = useRef<Array<HTMLDivElement | null>>([null, null, null, null]);
+  const lockObserverUntilRef = useRef<number>(0);
+
+  const selectStepManually = (idx: number) => {
+    lockObserverUntilRef.current = Date.now() + 900;
+    setActiveStepIndex(idx);
+  };
+
   useEffect(() => {
     fetch("/api/categories")
       .then((r) => r.json())
@@ -47,14 +61,33 @@ export default function AddProductPage() {
       .catch(() => {});
   }, []);
 
-  const activeStepIndex =
-    name.trim() && description.trim()
-      ? price && sku.trim()
-        ? imageUrl
-          ? 3
-          : 2
-        : 1
-      : 0;
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleScroll = () => {
+      if (Date.now() < lockObserverUntilRef.current) return;
+      const els = sectionRefs.current;
+      let current = 0;
+      for (let i = 0; i < els.length; i++) {
+        const el = els[i];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= 260) {
+          current = i;
+        }
+      }
+      setActiveStepIndex(current);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const jumpToStep = (idx: number) => {
+    selectStepManually(idx);
+    const el = sectionRefs.current[idx];
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   const toggleSize = (size: ProductSize) => {
     setSelectedSizes((prev) =>
@@ -82,6 +115,7 @@ export default function AddProductPage() {
   const submitProduct = async (publish: boolean) => {
     if (!name.trim()) {
       setMessage({ type: "error", text: "Please enter a product name." });
+      jumpToStep(0);
       return;
     }
     setSaving(true);
@@ -115,7 +149,7 @@ export default function AddProductPage() {
       }
       setMessage({
         type: "success",
-        text: publish ? "Product published to storefront." : "Product saved.",
+        text: publish ? "Product published to storefront." : "Product saved as draft.",
       });
       setTimeout(() => router.push("/admin/products"), 600);
     } catch {
@@ -125,52 +159,99 @@ export default function AddProductPage() {
     }
   };
 
-  return (
-    <div className="space-y-6">
-      <AdminPageHeader
-        title="Add product"
-        actions={
-          <AdminButton
-            type="button"
-            variant="primary"
-            isLoading={saving}
-            onClick={() => void submitProduct(true)}
-          >
-            Publish product
-          </AdminButton>
-        }
-      />
+  const selectedCategoryName =
+    categories.find((c) => c.id === categoryId)?.name || "Uncategorized";
 
-      {/* 4-Step Progress Bar */}
-      <div className="grid grid-cols-4 gap-4">
-        {STEPS.map((label, idx) => {
-          const filled = idx <= activeStepIndex;
-          return (
-            <div key={label} className="space-y-2">
-              <div
-                className={`h-1 rounded-full transition-colors ${
-                  filled ? "bg-[var(--admin-accent)]" : "bg-[var(--admin-border)]"
-                }`}
-              />
-              <span
-                className={`text-xs font-medium block ${
-                  filled ? "text-[var(--admin-text)]" : "text-[var(--admin-text-subtle)]"
-                }`}
+  return (
+    <div className="space-y-6 pb-12">
+      {/* Sticky Header + Step Indicator so Publish product stays visible while scrolling */}
+      <div className="sticky top-16 z-10 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 pt-2 pb-4 bg-[var(--admin-bg)] border-b border-[var(--admin-border)] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--admin-text)]">
+              Add product
+            </h1>
+            <p className="text-sm text-[var(--admin-text-muted)]">
+              Create and publish a new District19 product.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <AdminButton
+              type="button"
+              variant="secondary"
+              isLoading={saving}
+              onClick={() => void submitProduct(false)}
+            >
+              Save as draft
+            </AdminButton>
+            <AdminButton
+              type="button"
+              variant="primary"
+              isLoading={saving}
+              onClick={() => void submitProduct(true)}
+            >
+              Publish product
+            </AdminButton>
+          </div>
+        </div>
+
+        {/* 4-Step Interactive Progress Bar */}
+        <div className="grid grid-cols-4 gap-3 sm:gap-4" role="tablist" aria-label="Product creation steps">
+          {STEPS.map((step, idx) => {
+            const isCurrent = idx === activeStepIndex;
+            const isReached = idx <= activeStepIndex;
+            return (
+              <button
+                key={step.id}
+                type="button"
+                role="tab"
+                aria-selected={isCurrent}
+                onClick={() => jumpToStep(idx)}
+                className="text-left space-y-2 group focus:outline-none"
               >
-                {label}
-              </span>
-            </div>
-          );
-        })}
+                <div
+                  className={`h-1.5 rounded-full transition-colors ${
+                    isCurrent
+                      ? "bg-[var(--admin-accent)]"
+                      : isReached
+                        ? "bg-[var(--admin-accent)]/60"
+                        : "bg-[var(--admin-border)] group-hover:bg-[var(--admin-border-strong)]"
+                  }`}
+                />
+                <span
+                  className={`text-xs font-medium block transition-colors ${
+                    isCurrent
+                      ? "text-[var(--admin-accent-text)] font-semibold"
+                      : isReached
+                        ? "text-[var(--admin-text)]"
+                        : "text-[var(--admin-text-subtle)] group-hover:text-[var(--admin-text-muted)]"
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {message && (
         <div
-          className={`p-3.5 rounded-lg border text-sm flex items-center gap-2 ${
-            message.type === "success"
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
-              : "bg-red-500/10 border-red-500/30 text-red-600 dark:text-red-400"
-          }`}
+          style={{
+            backgroundColor:
+              message.type === "success"
+                ? "var(--admin-badge-success-bg)"
+                : "var(--admin-badge-danger-bg)",
+            borderColor:
+              message.type === "success"
+                ? "var(--admin-badge-success-border)"
+                : "var(--admin-badge-danger-border)",
+            color:
+              message.type === "success"
+                ? "var(--admin-badge-success-text)"
+                : "var(--admin-badge-danger-text)",
+          }}
+          className="p-4 rounded-[12px] border text-sm flex items-center gap-2"
         >
           {message.type === "success" ? (
             <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -183,76 +264,170 @@ export default function AddProductPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 space-y-6">
-          <AdminCard title="Basic information">
-            <div className="space-y-4">
-              <AdminField label="Product name">
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Column Tee, Rust Clay"
-                  className={adminInputClass}
-                />
-              </AdminField>
-              <AdminField label="Description">
-                <textarea
-                  rows={4}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="240 GSM tee with a vertical column print."
-                  className={adminTextareaClass}
-                />
-              </AdminField>
-            </div>
-          </AdminCard>
+          {/* Step 1: Details */}
+          <div
+            id="step-details"
+            data-step-index={0}
+            ref={(el) => {
+              sectionRefs.current[0] = el;
+            }}
+            onFocusCapture={() => selectStepManually(0)}
+            onClick={() => selectStepManually(0)}
+            className="scroll-mt-44"
+          >
+            <AdminCard
+              title="Basic information"
+              className={activeStepIndex === 0 ? "ring-1 ring-[var(--admin-accent)]" : ""}
+            >
+              <div className="space-y-4">
+                <AdminField label="Product name">
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Column Tee, Rust Clay"
+                    className={adminInputClass}
+                  />
+                </AdminField>
+                <AdminField label="Description">
+                  <textarea
+                    rows={4}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="240 GSM tee with a vertical column print."
+                    className={adminTextareaClass}
+                  />
+                </AdminField>
+              </div>
+            </AdminCard>
+          </div>
 
-          <AdminCard title="Price and stock">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <AdminField label="Selling price (₹)">
-                <input
-                  type="number"
-                  min={1}
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  className={adminInputClass}
-                />
-              </AdminField>
-              <AdminField label="Original price (₹)">
-                <input
-                  type="number"
-                  min={1}
-                  value={compareAtPrice}
-                  onChange={(e) => setCompareAtPrice(e.target.value)}
-                  className={adminInputClass}
-                />
-              </AdminField>
-              <AdminField label="SKU">
-                <input
-                  type="text"
-                  value={sku}
-                  onChange={(e) => setSku(e.target.value)}
-                  placeholder="D19-CAT-106"
-                  className={adminInputClass}
-                />
-              </AdminField>
-              <AdminField label="Stock per size">
-                <input
-                  type="number"
-                  min={0}
-                  value={stockPerSize}
-                  onChange={(e) => setStockPerSize(e.target.value)}
-                  className={adminInputClass}
-                />
-              </AdminField>
-            </div>
-          </AdminCard>
+          {/* Step 2: Pricing */}
+          <div
+            id="step-pricing"
+            data-step-index={1}
+            ref={(el) => {
+              sectionRefs.current[1] = el;
+            }}
+            onFocusCapture={() => selectStepManually(1)}
+            onClick={() => selectStepManually(1)}
+            className="scroll-mt-44"
+          >
+            <AdminCard
+              title="Pricing"
+              className={activeStepIndex === 1 ? "ring-1 ring-[var(--admin-accent)]" : ""}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <AdminField label="Selling price (₹)">
+                  <input
+                    type="number"
+                    min={1}
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    className={adminInputClass}
+                  />
+                </AdminField>
+                <AdminField label="Original price (₹)">
+                  <input
+                    type="number"
+                    min={1}
+                    value={compareAtPrice}
+                    onChange={(e) => setCompareAtPrice(e.target.value)}
+                    className={adminInputClass}
+                  />
+                </AdminField>
+              </div>
+            </AdminCard>
+          </div>
+
+          {/* Step 3: Stock */}
+          <div
+            id="step-stock"
+            data-step-index={2}
+            ref={(el) => {
+              sectionRefs.current[2] = el;
+            }}
+            onFocusCapture={() => selectStepManually(2)}
+            onClick={() => selectStepManually(2)}
+            className="scroll-mt-44"
+          >
+            <AdminCard
+              title="Stock and variants"
+              className={activeStepIndex === 2 ? "ring-1 ring-[var(--admin-accent)]" : ""}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <AdminField label="SKU">
+                  <input
+                    type="text"
+                    value={sku}
+                    onChange={(e) => setSku(e.target.value)}
+                    placeholder="D19-CAT-106"
+                    className={adminInputClass}
+                  />
+                </AdminField>
+                <AdminField label="Stock per size">
+                  <input
+                    type="number"
+                    min={0}
+                    value={stockPerSize}
+                    onChange={(e) => setStockPerSize(e.target.value)}
+                    className={adminInputClass}
+                  />
+                </AdminField>
+                <AdminField label="Color">
+                  <input
+                    type="text"
+                    value={colorName}
+                    onChange={(e) => setColorName(e.target.value)}
+                    className={adminInputClass}
+                  />
+                </AdminField>
+                <AdminField label="Sizes">
+                  <div className="flex flex-wrap gap-2">
+                    {PRODUCT_SIZES.filter((s) =>
+                      ["S", "M", "L", "XL", "XXL"].includes(s)
+                    ).map((sz) => {
+                      const active = selectedSizes.includes(sz);
+                      return (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => toggleSize(sz)}
+                          className={`h-11 min-w-[44px] px-3 rounded-[8px] text-xs font-semibold border transition-colors ${
+                            active
+                              ? "bg-[var(--admin-accent)] text-[var(--admin-accent-fg)] border-[var(--admin-accent)]"
+                              : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border-[var(--admin-border)] hover:text-[var(--admin-text)]"
+                          }`}
+                        >
+                          {sz}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </AdminField>
+              </div>
+            </AdminCard>
+          </div>
         </div>
 
-        <div className="lg:col-span-4 space-y-6">
-          <AdminCard title="Media and options">
+        {/* Right Column: Step 4 Review & Media */}
+        <div
+          id="step-review"
+          data-step-index={3}
+          ref={(el) => {
+            sectionRefs.current[3] = el;
+          }}
+          onFocusCapture={() => selectStepManually(3)}
+          onClick={() => selectStepManually(3)}
+          className="lg:col-span-4 space-y-6 scroll-mt-44"
+        >
+          <AdminCard
+            title="Media and review"
+            className={activeStepIndex === 3 ? "ring-1 ring-[var(--admin-accent)]" : ""}
+          >
             <div className="space-y-4">
               <AdminField label="Product photo">
-                <label className="flex flex-col items-center justify-center gap-2 h-44 rounded-lg border border-dashed border-[var(--admin-border-strong)] bg-[var(--admin-accent-soft)] cursor-pointer hover:opacity-90 transition-opacity overflow-hidden relative">
+                <label className="flex flex-col items-center justify-center gap-2 h-44 rounded-[8px] border border-dashed border-[var(--admin-border-strong)] bg-[var(--admin-surface-2)] cursor-pointer hover:border-[var(--admin-accent)] transition-colors overflow-hidden relative">
                   {imageUrl ? (
                     <Image
                       src={imageUrl}
@@ -264,7 +439,7 @@ export default function AddProductPage() {
                   ) : (
                     <>
                       <Upload className="w-5 h-5 text-[var(--admin-accent-text)]" />
-                      <span className="text-xs font-medium text-[var(--admin-accent-text)]">
+                      <span className="text-xs font-medium text-[var(--admin-text-muted)]">
                         {uploading ? "Uploading..." : "Click to upload PNG / JPG"}
                       </span>
                     </>
@@ -306,50 +481,26 @@ export default function AddProductPage() {
                 </select>
               </AdminField>
 
-              <AdminField label="Color">
-                <input
-                  type="text"
-                  value={colorName}
-                  onChange={(e) => setColorName(e.target.value)}
-                  className={adminInputClass}
-                />
-              </AdminField>
-
-              <AdminField label="Sizes">
-                <div className="flex flex-wrap gap-1.5">
-                  {PRODUCT_SIZES.filter((s) =>
-                    ["S", "M", "L", "XL", "XXL"].includes(s)
-                  ).map((sz) => {
-                    const active = selectedSizes.includes(sz);
-                    return (
-                      <button
-                        key={sz}
-                        type="button"
-                        onClick={() => toggleSize(sz)}
-                        data-keep-white={active ? "true" : undefined}
-                        className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${
-                          active
-                            ? "bg-[var(--admin-accent)] text-white border-[var(--admin-accent)]"
-                            : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] border-[var(--admin-border)]"
-                        }`}
-                      >
-                        {sz}
-                      </button>
-                    );
-                  })}
+              <div className="pt-4 border-t border-[var(--admin-border)] space-y-2 text-xs">
+                <div className="font-semibold text-[var(--admin-text)]">Ready to review</div>
+                <div className="flex justify-between text-[var(--admin-text-muted)]">
+                  <span>Title</span>
+                  <span className="text-[var(--admin-text)] font-medium truncate max-w-[180px]">
+                    {name.trim() || "Untitled product"}
+                  </span>
                 </div>
-              </AdminField>
-
-              <div className="pt-2">
-                <AdminButton
-                  type="button"
-                  variant="secondary"
-                  isLoading={saving}
-                  onClick={() => void submitProduct(false)}
-                  className="w-full"
-                >
-                  Save as draft
-                </AdminButton>
+                <div className="flex justify-between text-[var(--admin-text-muted)]">
+                  <span>Category</span>
+                  <span className="text-[var(--admin-text)]">{selectedCategoryName}</span>
+                </div>
+                <div className="flex justify-between text-[var(--admin-text-muted)]">
+                  <span>Price</span>
+                  <span className="text-[var(--admin-text)] tabular-nums">₹{price || "0"}</span>
+                </div>
+                <div className="flex justify-between text-[var(--admin-text-muted)]">
+                  <span>Sizes ({selectedSizes.length})</span>
+                  <span className="text-[var(--admin-text)]">{selectedSizes.join(", ")}</span>
+                </div>
               </div>
             </div>
           </AdminCard>

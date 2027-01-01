@@ -262,22 +262,32 @@ select:-webkit-autofill {
   }
 }
 
-/* Admin Design System Tokens (Light + Dark) */
+/* Admin Design System Tokens (Pure Black Dark + Light) */
 .admin-dark-mode {
-  --admin-bg: #0f1117;
-  --admin-sidebar: #131620;
-  --admin-surface: #161a23;
-  --admin-surface-2: #1d222e;
-  --admin-border: #262c3a;
-  --admin-border-strong: #363e52;
-  --admin-text: #f8fafc;
-  --admin-text-muted: #94a3b8;
-  --admin-text-subtle: #64748b;
+  --admin-bg: #000000;
+  --admin-sidebar: #0a0a0a;
+  --admin-surface: #121212;
+  --admin-surface-2: #1a1a1a;
+  --admin-border: #2a2a2a;
+  --admin-border-strong: #3a3a3a;
+  --admin-text: #f5f5f5;
+  --admin-text-muted: #a3a3a3;
+  --admin-text-subtle: #737373;
   --admin-accent: #fbbf24;
   --admin-accent-hover: #f59e0b;
-  --admin-accent-soft: rgba(251, 191, 36, 0.16);
+  --admin-accent-soft: #2a220a;
   --admin-accent-text: #fcd34d;
-  --admin-accent-fg: #0a0a0a;
+  --admin-accent-fg: #000000;
+  --admin-badge-success-bg: rgba(16, 185, 129, 0.14);
+  --admin-badge-success-text: #34d399;
+  --admin-badge-success-border: rgba(16, 185, 129, 0.35);
+  --admin-badge-warning-bg: #2a220a;
+  --admin-badge-warning-text: #fcd34d;
+  --admin-badge-warning-border: rgba(251, 191, 36, 0.35);
+  --admin-badge-danger-bg: rgba(239, 68, 68, 0.14);
+  --admin-badge-danger-text: #f87171;
+  --admin-badge-danger-border: rgba(239, 68, 68, 0.35);
+  color-scheme: dark;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -295,7 +305,17 @@ select:-webkit-autofill {
   --admin-accent-hover: #f59e0b;
   --admin-accent-soft: #fef3c7;
   --admin-accent-text: #92400e;
-  --admin-accent-fg: #0a0a0a;
+  --admin-accent-fg: #000000;
+  --admin-badge-success-bg: #ecfdf5;
+  --admin-badge-success-text: #047857;
+  --admin-badge-success-border: #a7f3d0;
+  --admin-badge-warning-bg: #fffbeb;
+  --admin-badge-warning-text: #b45309;
+  --admin-badge-warning-border: #fde68a;
+  --admin-badge-danger-bg: #fef2f2;
+  --admin-badge-danger-text: #b91c1c;
+  --admin-badge-danger-border: #fecaca;
+  color-scheme: light;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -304,12 +324,33 @@ select:-webkit-autofill {
   font-family: inherit;
 }
 
-.admin-dark-mode input,
+.admin-nav-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--admin-border) transparent;
+}
+.admin-nav-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.admin-nav-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.admin-nav-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--admin-border);
+  border-radius: 9999px;
+}
+
+.admin-dark-mode input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
 .admin-dark-mode select,
 .admin-dark-mode textarea {
   background-color: var(--admin-surface-2);
   color: var(--admin-text);
   border-color: var(--admin-border);
+  border-radius: 8px;
+}
+
+.admin-dark-mode input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
+.admin-dark-mode select {
+  min-height: 44px;
 }
 
 .admin-dark-mode input::placeholder,
@@ -317,13 +358,69 @@ select:-webkit-autofill {
   color: var(--admin-text-subtle);
 }
 
+.admin-dark-mode .bg-\[\#070707\],
+.admin-dark-mode .bg-\[\#080808\],
+.admin-dark-mode .bg-\[\#0E0E0E\],
+.admin-dark-mode .bg-\[\#0F0F0F\],
+.admin-dark-mode .bg-\[\#101010\],
+.admin-dark-mode .bg-\[\#111111\],
+.admin-dark-mode .bg-\[\#111\] {
+  background-color: var(--admin-surface) !important;
+}
+
+.admin-dark-mode .bg-\[\#141414\],
+.admin-dark-mode .bg-\[\#161616\],
+.admin-dark-mode .bg-\[\#181818\],
+.admin-dark-mode .bg-\[\#1A1A1A\],
+.admin-dark-mode .bg-\[\#1b1b1b\],
+.admin-dark-mode .bg-\[\#1c1c1c\],
+.admin-dark-mode .bg-\[\#222\],
+.admin-dark-mode .bg-\[\#262626\] {
+  background-color: var(--admin-surface-2) !important;
+}
+
+.admin-dark-mode .border-\[\#1F1F1F\],
+.admin-dark-mode .border-\[\#222\],
+.admin-dark-mode .border-\[\#222222\],
+.admin-dark-mode .border-\[\#242424\],
+.admin-dark-mode .border-\[\#262626\],
+.admin-dark-mode .border-\[\#282828\],
+.admin-dark-mode .border-\[\#2a2a2a\],
+.admin-dark-mode .border-\[\#2c2c2c\],
+.admin-dark-mode .border-\[\#2e2e2e\],
+.admin-dark-mode .border-\[\#303030\],
+.admin-dark-mode .border-\[\#333\] {
+  border-color: var(--admin-border) !important;
+}
+
+.admin-dark-mode .dark\:text-emerald-400,
+.admin-dark-mode .dark\:text-emerald-300 {
+  color: #34d399 !important;
+}
+
+.admin-dark-mode .dark\:text-red-400,
+.admin-dark-mode .dark\:text-red-300 {
+  color: #f87171 !important;
+}
+
+.admin-dark-mode .dark\:text-amber-400,
+.admin-dark-mode .dark\:text-amber-300 {
+  color: #fcd34d !important;
+}
+
 /* Admin Light Mode Overrides & Safe Contrast Protection */
-.admin-light-mode input,
+.admin-light-mode input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
 .admin-light-mode select,
 .admin-light-mode textarea {
   background-color: #ffffff !important;
   color: #0f172a !important;
   border-color: #cbd5e1 !important;
+  border-radius: 8px;
+}
+
+.admin-light-mode input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
+.admin-light-mode select {
+  min-height: 44px;
 }
 
 .admin-light-mode input::placeholder,
