@@ -23,9 +23,7 @@ function SignupView() {
   useEffect(() => {
     if (isLoading || !user || redirectBlocked) return;
 
-    const target = ["SUPER_ADMIN", "MANAGER", "STAFF", "ADMIN"].includes(user.role)
-      ? "/admin/dashboard"
-      : redirectUrl;
+    const target = redirectUrl;
 
     try {
       const guardKey = `d19_redir_${target}`;

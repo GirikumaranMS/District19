@@ -6,12 +6,8 @@ import {
   signToken,
   verifyToken,
   hasRequiredRole,
-  isStaffOrAbove,
-  isManagerOrAbove,
-  isSuperAdmin,
-  ROLE_HIERARCHY,
-  Role,
 } from "@/lib/auth/jwt";
+import { hasAdminRole } from "@/lib/auth/admin-auth";
 import { getR2Config, resolveR2PublicUrl } from "@/lib/storage/r2";
 import { isAllowedArtworkUrl } from "@/lib/customizer/design-schema";
 import nextConfig from "../next.config.mjs";
@@ -167,82 +163,17 @@ describe("Phase 1: Hardened Custom JWT & Exhaustive RBAC Matrix", () => {
     expect(verifyToken(badToken)).toBeNull();
   });
 
-  it("exhaustively tests all role combinations against hasRequiredRole", () => {
-    const roles: Role[] = ["SUPER_ADMIN", "ADMIN", "MANAGER", "STAFF", "CUSTOMER"];
+  it("enforces CUSTOMER-only store JWT role and isolated ADMIN / MANAGER hierarchy", () => {
+    expect(hasRequiredRole("CUSTOMER", "CUSTOMER")).toBe(true);
+    expect(hasRequiredRole("ADMIN", "CUSTOMER")).toBe(false);
 
-    // Expected truth table: hasRequiredRole(userRole, requiredRole)
-    const expectedMatrix: Record<Role, Record<Role, boolean>> = {
-      SUPER_ADMIN: {
-        SUPER_ADMIN: true,
-        ADMIN: true,
-        MANAGER: true,
-        STAFF: true,
-        CUSTOMER: true,
-      },
-      ADMIN: {
-        SUPER_ADMIN: false,
-        ADMIN: true,
-        MANAGER: true,
-        STAFF: true,
-        CUSTOMER: true,
-      },
-      MANAGER: {
-        SUPER_ADMIN: false,
-        ADMIN: false,
-        MANAGER: true,
-        STAFF: true,
-        CUSTOMER: true,
-      },
-      STAFF: {
-        SUPER_ADMIN: false,
-        ADMIN: false,
-        MANAGER: false,
-        STAFF: true,
-        CUSTOMER: true,
-      },
-      CUSTOMER: {
-        SUPER_ADMIN: false,
-        ADMIN: false,
-        MANAGER: false,
-        STAFF: false,
-        CUSTOMER: true,
-      },
-    };
-
-    for (const userRole of roles) {
-      for (const requiredRole of roles) {
-        const expected = expectedMatrix[userRole][requiredRole];
-        const actual = hasRequiredRole(userRole, requiredRole);
-        expect(
-          actual,
-          `hasRequiredRole('${userRole}', '${requiredRole}') should be ${expected}`
-        ).toBe(expected);
-      }
-    }
-  });
-
-  it("exhaustively tests role helper functions (isSuperAdmin, isManagerOrAbove, isStaffOrAbove)", () => {
-    const testCases: Array<{
-      role: string;
-      isSuper: boolean;
-      isManager: boolean;
-      isStaff: boolean;
-    }> = [
-      { role: "SUPER_ADMIN", isSuper: true, isManager: true, isStaff: true },
-      { role: "ADMIN", isSuper: false, isManager: true, isStaff: true },
-      { role: "MANAGER", isSuper: false, isManager: true, isStaff: true },
-      { role: "STAFF", isSuper: false, isManager: false, isStaff: true },
-      { role: "CUSTOMER", isSuper: false, isManager: false, isStaff: false },
-      { role: "GUEST", isSuper: false, isManager: false, isStaff: false },
-      { role: "", isSuper: false, isManager: false, isStaff: false },
-      { role: "UNKNOWN_ROLE", isSuper: false, isManager: false, isStaff: false },
-    ];
-
-    for (const tc of testCases) {
-      expect(isSuperAdmin(tc.role), `isSuperAdmin('${tc.role}')`).toBe(tc.isSuper);
-      expect(isManagerOrAbove(tc.role), `isManagerOrAbove('${tc.role}')`).toBe(tc.isManager);
-      expect(isStaffOrAbove(tc.role), `isStaffOrAbove('${tc.role}')`).toBe(tc.isStaff);
-    }
+    expect(hasAdminRole("ADMIN", "ADMIN")).toBe(true);
+    expect(hasAdminRole("ADMIN", "MANAGER")).toBe(true);
+    expect(hasAdminRole("MANAGER", "MANAGER")).toBe(true);
+    expect(hasAdminRole("MANAGER", "ADMIN")).toBe(false);
+    expect(hasAdminRole("CUSTOMER", "MANAGER")).toBe(false);
+    expect(hasAdminRole("SUPER_ADMIN", "ADMIN")).toBe(false);
+    expect(hasAdminRole("STAFF", "MANAGER")).toBe(false);
   });
 });
 

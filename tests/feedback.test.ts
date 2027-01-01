@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/db/prisma";
 import { createAuthenticatedSession } from "@/lib/auth/session-server";
+import { createAdminSession } from "@/lib/auth/admin-auth";
 import { GET as publicFeedbackGet, POST as publicFeedbackPost } from "@/app/api/feedback/route";
 import {
   GET as adminFeedbackGet,
@@ -30,21 +31,21 @@ describe("Customer Feedback & Rating Feature", () => {
         emailVerified: true,
       },
     });
-    adminUser = await prisma.user.create({
+    adminUser = await prisma.adminUser.create({
       data: {
         name: "Feedback Admin",
         email: `fb-admin-${testRunId}@district19.in`,
         passwordHash: hash,
         role: "ADMIN",
+        status: "ACTIVE",
         isActive: true,
-        emailVerified: true,
       },
     });
 
     const custSess = await createAuthenticatedSession({ user: customerUser });
-    const adminSess = await createAuthenticatedSession({ user: adminUser });
+    const adminSess = await createAdminSession({ adminUser });
     customerCookie = `d19_token=${custSess.token}`;
-    adminCookie = `d19_token=${adminSess.token}`;
+    adminCookie = `d19_admin_token=${adminSess.token}`;
   }, 25000);
 
   afterAll(async () => {
@@ -62,7 +63,8 @@ describe("Customer Feedback & Rating Feature", () => {
       await prisma.user.delete({ where: { id: customerUser.id } }).catch(() => {});
     }
     if (adminUser?.id) {
-      await prisma.user.delete({ where: { id: adminUser.id } }).catch(() => {});
+      await prisma.adminSession.deleteMany({ where: { adminUserId: adminUser.id } }).catch(() => {});
+      await prisma.adminUser.delete({ where: { id: adminUser.id } }).catch(() => {});
     }
   }, 25000);
 
@@ -220,7 +222,7 @@ describe("Customer Feedback & Rating Feature", () => {
         body: JSON.stringify({ id: s1Data.feedback.id, status: "APPROVED" }),
       })
     );
-    expect(custAdminPatch.status).toBe(403);
+    expect([401, 403]).toContain(custAdminPatch.status);
 
     // 5. Admin approves feedback 1 (5★) & feedback 2 (2★), hides/deletes feedback 3
     for (const id of [s1Data.feedback.id, s2Data.feedback.id]) {

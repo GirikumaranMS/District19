@@ -33,15 +33,22 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Sparkles,
+  UserCog,
+  ShieldCheck,
 } from "lucide-react";
-import { useAuth } from "@/lib/store/auth-context";
+import {
+  AdminAuthProvider,
+  useAdminAuth,
+  type AdminRoleType,
+  type AdminUserProfile,
+} from "@/lib/store/admin-auth-context";
 import { AdminThemeProvider, useAdminTheme } from "@/lib/store/admin-theme-context";
 
 interface NavItem {
   name: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
-  minRole: "STAFF" | "MANAGER" | "ADMIN" | "SUPER_ADMIN";
+  minRole: AdminRoleType;
   groupLabel?: string;
 }
 
@@ -53,54 +60,52 @@ interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     items: [
-      { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, minRole: "STAFF" },
+      { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, minRole: "MANAGER" },
     ],
   },
   {
     label: "Catalog",
     items: [
-      { name: "Products", href: "/admin/products", icon: Package, minRole: "STAFF", groupLabel: "Catalog" },
+      { name: "Products", href: "/admin/products", icon: Package, minRole: "MANAGER", groupLabel: "Catalog" },
       { name: "Add product", href: "/admin/products/new", icon: PlusSquare, minRole: "MANAGER", groupLabel: "Catalog" },
-      { name: "Inventory", href: "/admin/inventory", icon: Boxes, minRole: "STAFF", groupLabel: "Catalog" },
+      { name: "Inventory", href: "/admin/inventory", icon: Boxes, minRole: "MANAGER", groupLabel: "Catalog" },
       { name: "Media library", href: "/admin/media", icon: ImageIcon, minRole: "MANAGER", groupLabel: "Catalog" },
     ],
   },
   {
     label: "Sales",
     items: [
-      { name: "Orders", href: "/admin/orders", icon: ShoppingCart, minRole: "STAFF", groupLabel: "Sales" },
-      { name: "Shipping", href: "/admin/shipping", icon: Truck, minRole: "MANAGER", groupLabel: "Sales" },
-      { name: "Coupons", href: "/admin/coupons", icon: TicketPercent, minRole: "MANAGER", groupLabel: "Sales" },
-      { name: "Analytics", href: "/admin/analytics", icon: BarChart3, minRole: "MANAGER", groupLabel: "Sales" },
+      { name: "Orders", href: "/admin/orders", icon: ShoppingCart, minRole: "ADMIN", groupLabel: "Sales" },
+      { name: "Shipping", href: "/admin/shipping", icon: Truck, minRole: "ADMIN", groupLabel: "Sales" },
+      { name: "Coupons", href: "/admin/coupons", icon: TicketPercent, minRole: "ADMIN", groupLabel: "Sales" },
+      { name: "Analytics", href: "/admin/analytics", icon: BarChart3, minRole: "ADMIN", groupLabel: "Sales" },
     ],
   },
   {
     label: "CRM",
     items: [
-      { name: "Customers", href: "/admin/customers", icon: Users, minRole: "MANAGER", groupLabel: "CRM" },
-      { name: "Follow-ups", href: "/admin/crm/follow-ups", icon: CalendarClock, minRole: "MANAGER", groupLabel: "CRM" },
+      { name: "Customers", href: "/admin/customers", icon: Users, minRole: "ADMIN", groupLabel: "CRM" },
+      { name: "Follow-ups", href: "/admin/crm/follow-ups", icon: CalendarClock, minRole: "ADMIN", groupLabel: "CRM" },
       { name: "Feedback", href: "/admin/feedback", icon: MessageSquare, minRole: "ADMIN", groupLabel: "CRM" },
     ],
   },
   {
     label: "Store",
     items: [
-      { name: "Homepage", href: "/admin/cms", icon: Sliders, minRole: "MANAGER", groupLabel: "Store" },
-      { name: "Settings", href: "/admin/settings", icon: Settings, minRole: "SUPER_ADMIN", groupLabel: "Store" },
+      { name: "Homepage", href: "/admin/cms", icon: Sliders, minRole: "ADMIN", groupLabel: "Store" },
+      { name: "Team", href: "/admin/team", icon: UserCog, minRole: "ADMIN", groupLabel: "Store" },
+      { name: "Audit log", href: "/admin/audit", icon: ShieldCheck, minRole: "ADMIN", groupLabel: "Store" },
+      { name: "Settings", href: "/admin/settings", icon: Settings, minRole: "ADMIN", groupLabel: "Store" },
     ],
   },
 ];
 
 function formatRoleLabel(role: string): string {
   switch (role) {
-    case "SUPER_ADMIN":
-      return "Super admin";
     case "ADMIN":
       return "Admin";
     case "MANAGER":
       return "Manager";
-    case "STAFF":
-      return "Staff";
     default:
       return role;
   }
@@ -135,7 +140,7 @@ const SIDEBAR_COLLAPSE_KEY = "district19-admin-sidebar-collapsed";
 function AdminShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isLoading, logout, isAdmin } = useAuth();
+  const { adminUser: user, logoutAdmin } = useAdminAuth();
   const { toggleTheme, isLight } = useAdminTheme();
 
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -155,7 +160,11 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const notifRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
-  const isLoginPage = pathname === "/admin/login";
+  const isPublicAdminPage =
+    pathname === "/admin/login" ||
+    pathname.startsWith("/admin/login/") ||
+    pathname === "/admin/invite" ||
+    pathname.startsWith("/admin/invite/");
 
   useEffect(() => {
     try {
@@ -168,14 +177,14 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!isLoginPage && !isLoading && (!user || !isAdmin)) {
+    if (!isPublicAdminPage && !user) {
       router.push("/admin/login");
     }
-  }, [user, isLoading, isAdmin, router, isLoginPage]);
+  }, [user, router, isPublicAdminPage]);
 
   // Global keyboard shortcuts: Ctrl+K focuses top search, "/" focuses menu search
   useEffect(() => {
-    if (isLoginPage) return;
+    if (isPublicAdminPage) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -201,7 +210,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isLoginPage]);
+  }, [isPublicAdminPage]);
 
   // Close popovers on outside click
   useEffect(() => {
@@ -217,9 +226,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
-  // Fetch notification badge counts lightly
+  // Fetch notification badge counts lightly (Admin only)
   useEffect(() => {
-    if (isLoginPage || !user || !isAdmin) return;
+    if (isPublicAdminPage || !user || user.role !== "ADMIN") return;
     fetch("/api/admin/analytics?range=30d")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -231,49 +240,47 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         });
       })
       .catch(() => {});
-  }, [isLoginPage, user, isAdmin, pathname]);
+  }, [isPublicAdminPage, user, pathname]);
 
   const breadcrumbs = useMemo(() => getBreadcrumbs(pathname), [pathname]);
 
-  if (isLoginPage) {
+  if (isPublicAdminPage) {
     return <>{children}</>;
   }
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--admin-bg)] text-sm font-medium text-[var(--admin-text-muted)]">
-        Verifying District19 admin privileges...
-      </div>
-    );
-  }
+  if (!user) return null;
 
-  if (!user || !isAdmin) return null;
-
-  const isSuperAdmin = user.role === "SUPER_ADMIN";
-  const isAdminOnly = ["SUPER_ADMIN", "ADMIN"].includes(user.role);
-  const isManagerOrAbove = ["SUPER_ADMIN", "ADMIN", "MANAGER"].includes(user.role);
+  const isAdminOnly = user.role === "ADMIN";
+  const isManagerOrAbove = user.role === "ADMIN" || user.role === "MANAGER";
 
   const canAccess = (minRole: NavItem["minRole"]) => {
-    if (minRole === "STAFF") return true;
     if (minRole === "MANAGER") return isManagerOrAbove;
     if (minRole === "ADMIN") return isAdminOnly;
-    if (minRole === "SUPER_ADMIN") return isSuperAdmin;
     return false;
   };
 
-  if (
-    (pathname.startsWith("/admin/settings") && !isSuperAdmin) ||
-    (pathname.startsWith("/admin/feedback") && !isAdminOnly)
-  ) {
+  const adminOnlyPrefixes = [
+    "/admin/orders",
+    "/admin/shipping",
+    "/admin/coupons",
+    "/admin/analytics",
+    "/admin/customers",
+    "/admin/crm",
+    "/admin/feedback",
+    "/admin/cms",
+    "/admin/settings",
+    "/admin/team",
+    "/admin/audit",
+  ];
+
+  if (adminOnlyPrefixes.some((p) => pathname.startsWith(p)) && !isAdminOnly) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6 text-center bg-[var(--admin-bg)] text-[var(--admin-text)]">
         <div className="max-w-md p-8 border border-red-500/40 bg-[var(--admin-surface)] rounded-[12px] shadow-xl space-y-4">
           <ShieldAlert className="w-10 h-10 mx-auto text-red-500" />
           <h2 className="text-lg font-semibold text-[var(--admin-text)]">Access denied</h2>
           <p className="text-sm text-[var(--admin-text-muted)] leading-relaxed">
-            {pathname.startsWith("/admin/feedback")
-              ? "Customer feedback moderation requires Admin or Super admin privileges."
-              : "Store settings are restricted to Super admin accounts."}
+            This section is restricted to Admin accounts. Manager access covers Products, Categories, Variants, Sizes, Inventory, and Media Library.
           </p>
           <Link
             href="/admin/dashboard"
@@ -300,9 +307,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     e.preventDefault();
     const q = globalQuery.trim();
     if (!q) return;
-    if (q.startsWith("#") || /^d19-/i.test(q)) {
+    if (isAdminOnly && (q.startsWith("#") || /^d19-/i.test(q))) {
       router.push(`/admin/orders?search=${encodeURIComponent(q.replace(/^#/, ""))}`);
-    } else if (q.includes("@") || /^\+?\d{7,}$/.test(q.replace(/\s+/g, ""))) {
+    } else if (isAdminOnly && (q.includes("@") || /^\+?\d{7,}$/.test(q.replace(/\s+/g, "")))) {
       router.push(`/admin/customers?search=${encodeURIComponent(q)}`);
     } else {
       router.push(`/admin/products?search=${encodeURIComponent(q)}`);
@@ -388,7 +395,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 
         {/* Right Utility Cluster */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Attention Bell Popover */}
+          {/* Attention Bell Popover (Admin only) */}
+          {isAdminOnly && (
           <div ref={notifRef} className="relative">
             <button
               type="button"
@@ -442,6 +450,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               </div>
             )}
           </div>
+          )}
 
           {/* Light / Dark Toggle */}
           <button
@@ -514,7 +523,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                   <span>View storefront</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </Link>
-                {isSuperAdmin && (
+                {isAdminOnly && (
                   <Link
                     href="/admin/settings"
                     onClick={() => setIsUserMenuOpen(false)}
@@ -526,7 +535,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
                 )}
                 <button
                   type="button"
-                  onClick={() => logout("/admin/login")}
+                  onClick={() => logoutAdmin("/admin/login")}
                   className="w-full flex items-center gap-2 px-3 py-2 rounded-[8px] text-xs font-medium text-red-500 hover:bg-red-500/10"
                 >
                   <LogOut className="w-3.5 h-3.5" />
@@ -681,10 +690,18 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export function AdminShell({
+  children,
+  initialAdmin = null,
+}: {
+  children: React.ReactNode;
+  initialAdmin?: AdminUserProfile | null;
+}) {
   return (
     <AdminThemeProvider>
-      <AdminShellInner>{children}</AdminShellInner>
+      <AdminAuthProvider initialAdmin={initialAdmin}>
+        <AdminShellInner>{children}</AdminShellInner>
+      </AdminAuthProvider>
     </AdminThemeProvider>
   );
 }

@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ExternalLink, RotateCcw } from "lucide-react";
-import { useAuth } from "@/lib/store/auth-context";
 import {
   AuthCard,
   AuthField,
@@ -14,13 +13,21 @@ import {
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { adminLogin, user, isLoading, isAdmin } = useAuth();
 
   useEffect(() => {
-    if (!isLoading && user && isAdmin) {
-      window.location.replace("/admin/dashboard");
-    }
-  }, [isLoading, user, isAdmin]);
+    let active = true;
+    fetch("/api/admin/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.user) {
+          window.location.replace("/admin/dashboard");
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [mode, setMode] = useState<"CREDENTIALS" | "2FA_CHALLENGE">("CREDENTIALS");
   const [email, setEmail] = useState("");
@@ -46,22 +53,35 @@ export default function AdminLoginPage() {
     setLoading(true);
     setError("");
 
-    const res = await adminLogin(
-      formEmail,
-      formPassword,
-      useRecoveryCode ? undefined : twoFactorCode || undefined,
-      useRecoveryCode ? recoveryCode || undefined : undefined
-    );
-    setLoading(false);
+    try {
+      const resp = await fetch("/api/admin/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-district19-client": "admin",
+        },
+        body: JSON.stringify({
+          email: formEmail,
+          password: formPassword,
+          twoFactorCode: useRecoveryCode ? undefined : twoFactorCode || undefined,
+          recoveryCode: useRecoveryCode ? recoveryCode || undefined : undefined,
+        }),
+      });
+      const res = await resp.json().catch(() => ({}));
+      setLoading(false);
 
-    if (res.success) {
-      router.refresh();
-      window.location.assign("/admin/dashboard");
-    } else if (res.requires2FA) {
-      setMode("2FA_CHALLENGE");
-      setError("");
-    } else {
-      setError(res.message || "Invalid credentials or insufficient access");
+      if (resp.ok && res.success) {
+        router.refresh();
+        window.location.assign("/admin/dashboard");
+      } else if (res.requires2FA) {
+        setMode("2FA_CHALLENGE");
+        setError("");
+      } else {
+        setError(res.message || "Invalid credentials or insufficient access");
+      }
+    } catch {
+      setLoading(false);
+      setError("Network error signing in to admin portal.");
     }
   };
 

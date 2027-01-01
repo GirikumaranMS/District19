@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db/prisma";
-import { requireManager } from "@/lib/auth/guards";
+import { requireAdminOnly } from "@/lib/auth/admin-auth";
 import { validateCsrf } from "@/lib/security/csrf";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ const patchFollowUpSchema = z.object({
 });
 
 export async function GET(req: Request) {
-  const auth = await requireManager(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -79,7 +79,7 @@ export async function POST(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireManager(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -125,7 +125,7 @@ export async function PATCH(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireManager(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -163,7 +163,7 @@ export async function DELETE(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireManager(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {

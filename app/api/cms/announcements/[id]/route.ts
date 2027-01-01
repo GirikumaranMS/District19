@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db/prisma";
-import { requireManager } from "@/lib/auth/guards";
+import { requireAdminOnly } from "@/lib/auth/admin-auth";
 import { validateCsrf } from "@/lib/security/csrf";
 
 const updateAnnouncementSchema = z.object({
@@ -15,7 +15,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireManager(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   const parsed = updateAnnouncementSchema.safeParse(await req.json().catch(() => ({})));
@@ -38,7 +38,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireManager(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {

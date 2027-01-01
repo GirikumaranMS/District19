@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireAdminOnly } from "@/lib/auth/admin-auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const auth = await requireStaff(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {

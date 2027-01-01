@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireAdminOnly } from "@/lib/auth/admin-auth";
 import { getCrmSegmentRules, resolveCustomerSegment } from "@/lib/crm/segments";
 
 export const dynamic = "force-dynamic";
@@ -59,7 +59,7 @@ function parseShippingField(raw: string | null | undefined, field: "state" | "ci
 
 export async function GET(req: Request) {
   try {
-    const auth = await requireStaff(req);
+    const auth = await requireAdminOnly(req);
     if (auth.errorResponse) return auth.errorResponse;
 
     const { searchParams } = new URL(req.url);

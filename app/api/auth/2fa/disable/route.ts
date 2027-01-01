@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireAuth(req, "STAFF");
+  const auth = await requireAuth(req, "CUSTOMER");
   if (auth.errorResponse) return auth.errorResponse;
 
   const body = await req.json().catch(() => ({}));

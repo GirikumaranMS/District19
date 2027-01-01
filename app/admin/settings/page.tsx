@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import Image from "next/image";
 import {
   Settings,
@@ -30,7 +31,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useAdminTheme } from "@/lib/store/admin-theme-context";
-import { useAuth } from "@/lib/store/auth-context";
+import { useAdminAuth } from "@/lib/store/admin-auth-context";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { getWeightTierLabel, type FabricWeightOption } from "@/config/garments";
 import siteConfig from "@/config/site";
@@ -47,7 +48,7 @@ type SettingsTab =
 
 export default function AdminSettingsPage() {
   const { isLight } = useAdminTheme();
-  const { user, refreshUser } = useAuth();
+  const { adminUser: user, refreshAdminUser } = useAdminAuth();
   const [activeTab, setActiveTab] = useState<SettingsTab>("whatsapp");
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -57,20 +58,13 @@ export default function AdminSettingsPage() {
 
   // Admin User & Security Management State
   const [adminUsers, setAdminUsers] = useState<any[]>([]);
-  const [loadingAdmins, setLoadingAdmins] = useState(false);
-  const [newAdmin, setNewAdmin] = useState({ name: "", email: "", password: "", role: "MANAGER" });
-  const [isAddingAdmin, setIsAddingAdmin] = useState(false);
   const [adminError, setAdminError] = useState("");
   const [adminSuccess, setAdminSuccess] = useState("");
-  const [editingUserId, setEditingUserId] = useState<string | null>(null);
-  const [editPassword, setEditPassword] = useState("");
-  const [isSavingPassword, setIsSavingPassword] = useState(false);
 
   // Optional 2FA Self-Service State
   const [twoFaSetupData, setTwoFaSetupData] = useState<{
     secret: string;
-    otpauthUrl: string;
-    qrCodeDataUrl: string;
+    qrDataUrl: string;
     recoveryCodes: string[];
   } | null>(null);
   const [twoFaVerifyCode, setTwoFaVerifyCode] = useState("");
@@ -206,15 +200,12 @@ export default function AdminSettingsPage() {
   };
 
   const fetchAdminUsers = async () => {
-    setLoadingAdmins(true);
     try {
-      const res = await fetch("/api/admin/users");
+      const res = await fetch("/api/admin/team");
       const data = await res.json();
-      if (data.users) setAdminUsers(data.users);
+      if (data.members) setAdminUsers(data.members);
     } catch (err) {
       console.error(err);
-    } finally {
-      setLoadingAdmins(false);
     }
   };
 
@@ -224,73 +215,14 @@ export default function AdminSettingsPage() {
     }
   }, [activeTab]);
 
-  const handleAddAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newAdmin.name || !newAdmin.email || !newAdmin.password) {
-      setAdminError("Name, email, and password are required.");
-      return;
-    }
-    setIsAddingAdmin(true);
-    setAdminError("");
-    setAdminSuccess("");
-    try {
-      const res = await fetch("/api/admin/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newAdmin),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setAdminSuccess(data.message || "Admin user created successfully!");
-        setNewAdmin({ name: "", email: "", password: "", role: "MANAGER" });
-        fetchAdminUsers();
-      } else {
-        setAdminError(data.message || "Failed to create admin user.");
-      }
-    } catch (err: any) {
-      setAdminError(err.message || "Failed to create admin user.");
-    } finally {
-      setIsAddingAdmin(false);
-    }
-  };
-
-  const handleUpdatePassword = async (userId: string) => {
-    if (!editPassword.trim() || editPassword.length < 8) {
-      setAdminError("Password must be at least 8 characters.");
-      return;
-    }
-    setIsSavingPassword(true);
-    setAdminError("");
-    setAdminSuccess("");
-    try {
-      const res = await fetch("/api/admin/users", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, password: editPassword }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setAdminSuccess("Password updated successfully!");
-        setEditingUserId(null);
-        setEditPassword("");
-      } else {
-        setAdminError(data.message || "Failed to update password.");
-      }
-    } catch (err: any) {
-      setAdminError(err.message || "Failed to update password.");
-    } finally {
-      setIsSavingPassword(false);
-    }
-  };
-
   const handleStartOptional2FA = async () => {
     setTwoFaLoading(true);
     setAdminError("");
     setAdminSuccess("");
     try {
-      const res = await fetch("/api/auth/2fa/setup", {
+      const res = await fetch("/api/admin/auth/2fa/setup", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-district19-client": "web" },
+        headers: { "Content-Type": "application/json", "x-district19-client": "admin" },
       });
       const data = await res.json();
       if (res.ok && data.secret) {
@@ -313,13 +245,11 @@ export default function AdminSettingsPage() {
     setAdminError("");
     setAdminSuccess("");
     try {
-      const res = await fetch("/api/auth/2fa/verify", {
+      const res = await fetch("/api/admin/auth/2fa/verify", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-district19-client": "web" },
+        headers: { "Content-Type": "application/json", "x-district19-client": "admin" },
         body: JSON.stringify({
-          secret: twoFaSetupData.secret,
-          token: twoFaVerifyCode,
-          recoveryCodes: twoFaSetupData.recoveryCodes,
+          code: twoFaVerifyCode,
         }),
       });
       const data = await res.json();
@@ -327,7 +257,7 @@ export default function AdminSettingsPage() {
         setTwoFaSetupData(null);
         setTwoFaVerifyCode("");
         setAdminSuccess("Two-factor authentication enabled for your account.");
-        await refreshUser();
+        await refreshAdminUser();
         fetchAdminUsers();
       } else {
         setAdminError(data.message || "Invalid 2FA verification code.");
@@ -349,16 +279,16 @@ export default function AdminSettingsPage() {
     setAdminError("");
     setAdminSuccess("");
     try {
-      const res = await fetch("/api/auth/2fa/disable", {
+      const res = await fetch("/api/admin/auth/2fa/disable", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-district19-client": "web" },
+        headers: { "Content-Type": "application/json", "x-district19-client": "admin" },
         body: JSON.stringify({ password: twoFaDisablePassword }),
       });
       const data = await res.json();
       if (res.ok) {
         setTwoFaDisablePassword("");
         setAdminSuccess("Two-factor authentication disabled for your account.");
-        await refreshUser();
+        await refreshAdminUser();
         fetchAdminUsers();
       } else {
         setAdminError(data.message || "Failed to disable 2FA.");
@@ -1383,7 +1313,7 @@ export default function AdminSettingsPage() {
                   <div className="flex flex-col items-center justify-center p-4 bg-white rounded border border-[#333]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={twoFaSetupData.qrCodeDataUrl}
+                      src={twoFaSetupData.qrDataUrl}
                       alt="District19 2FA QR Code"
                       width={180}
                       height={180}
@@ -1499,178 +1429,27 @@ export default function AdminSettingsPage() {
             </div>
           )}
 
-          {/* List of Admins & Password Reset */}
+          {/* Team Management Link Card */}
           <div
-            className={`p-6 border space-y-5 rounded-[8px] rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
+            className={`p-6 border space-y-4 rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
           >
-            <div className="flex items-center justify-between border-b pb-4" style={{ borderColor: isLight ? "#E2E8F0" : "#222" }}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className={`text-base font-bold uppercase tracking-tight text-[var(--admin-text)]`}>
-                  Active Administrators ({adminUsers.length})
+                  Team &amp; Role Management ({adminUsers.length})
                 </h3>
                 <p className={`text-xs font-mono text-[var(--admin-text-muted)]`}>
-                  Manage administrator access, roles, and reset credentials.
+                  Manage Admin and Manager accounts, send invites, change roles, suspend, or reset passwords on the dedicated Team page.
                 </p>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={fetchAdminUsers}
-                isLoading={loadingAdmins}
-                className="text-[11px] font-mono uppercase"
+              <Link
+                href="/admin/team"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[8px] bg-[var(--admin-accent)] hover:bg-[var(--admin-accent-hover)] text-[var(--admin-accent-fg)] text-xs font-bold uppercase tracking-wider"
               >
-                Refresh List
-              </Button>
+                <UserPlus className="w-4 h-4" />
+                Open Team Page
+              </Link>
             </div>
-
-            {loadingAdmins ? (
-              <div className="py-8 text-center text-xs font-mono text-neutral-400">
-                LOADING ADMIN ACCOUNTS...
-              </div>
-            ) : adminUsers.length === 0 ? (
-              <div className="py-8 text-center text-xs font-mono text-neutral-400">
-                No admin accounts found.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono">
-                  <thead>
-                    <tr className="border-b text-xs border-[var(--admin-border)] text-[var(--admin-text-muted)]">
-                      <th className="pb-3 font-bold">Admin Name</th>
-                      <th className="pb-3 font-bold">Email</th>
-                      <th className="pb-3 font-bold">Access Role</th>
-                      <th className="pb-3 font-bold text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#222]">
-                    {adminUsers.map((u) => (
-                      <tr key={u.id} className="hover:bg-white/5 transition-colors">
-                        <td className="py-3 font-bold text-white flex items-center gap-2">
-                          <KeyRound className="w-3.5 h-3.5 text-amber-500" />
-                          <span>{u.name}</span>
-                        </td>
-                        <td className="py-3 text-neutral-300">{u.email}</td>
-                        <td className="py-3">
-                          <span className="px-2 py-0.5 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-bold uppercase">
-                            {u.role}
-                          </span>
-                        </td>
-                        <td className="py-3 text-right">
-                          {editingUserId === u.id ? (
-                            <div className="flex items-center justify-end gap-2">
-                              <input
-                                type="password"
-                                placeholder="New Password (min 8)"
-                                value={editPassword}
-                                onChange={(e) => setEditPassword(e.target.value)}
-                                className="bg-[#141414] border border-[#333] px-2 py-1 text-xs text-white focus:outline-none focus:border-amber-400 w-44"
-                              />
-                              <Button
-                                size="sm"
-                                variant="primary"
-                                onClick={() => handleUpdatePassword(u.id)}
-                                isLoading={isSavingPassword}
-                                className="text-[10px] uppercase font-bold px-2 py-1"
-                              >
-                                Save
-                              </Button>
-                              <button
-                                onClick={() => {
-                                  setEditingUserId(null);
-                                  setEditPassword("");
-                                }}
-                                className="text-[10px] text-neutral-400 hover:text-white uppercase"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              onClick={() => {
-                                setEditingUserId(u.id);
-                                setEditPassword("");
-                                setAdminError("");
-                                setAdminSuccess("");
-                              }}
-                              className="px-2.5 py-1 bg-[#1a1a1a] hover:bg-white hover:text-black text-neutral-300 text-[10px] font-bold uppercase transition-all border border-[#333] rounded-[8px]"
-                            >
-                              Reset Password
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          {/* Create New Admin User Form */}
-          <div
-            className={`p-6 border space-y-4 rounded-[8px] rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]`}
-          >
-            <div className="border-b pb-3 flex items-center gap-2" style={{ borderColor: isLight ? "#E2E8F0" : "#222" }}>
-              <UserPlus className="w-4 h-4 text-amber-500" />
-              <h3 className={`text-sm font-bold uppercase tracking-wider text-[var(--admin-text)]`}>
-                Add New Administrator Account
-              </h3>
-            </div>
-
-            <form onSubmit={handleAddAdmin} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  label="Full Name"
-                  placeholder="e.g. Operations Manager"
-                  value={newAdmin.name}
-                  onChange={(e) => setNewAdmin({ ...newAdmin, name: e.target.value })}
-                  required
-                />
-                <Input
-                  label="Admin Email"
-                  type="email"
-                  placeholder="manager@district19.in"
-                  value={newAdmin.email}
-                  onChange={(e) => setNewAdmin({ ...newAdmin, email: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  label="Password (min 8 characters)"
-                  type="password"
-                  placeholder="••••••••••••"
-                  value={newAdmin.password}
-                  onChange={(e) => setNewAdmin({ ...newAdmin, password: e.target.value })}
-                  required
-                />
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400">
-                    Administrator Role
-                  </label>
-                  <select
-                    value={newAdmin.role}
-                    onChange={(e) => setNewAdmin({ ...newAdmin, role: e.target.value })}
-                    className={`w-full p-3 text-xs font-mono uppercase border focus:outline-none rounded-[8px] bg-[var(--admin-surface-2)] border-[var(--admin-border)] text-[var(--admin-text)]`}
-                  >
-                    <option value="MANAGER">MANAGER (Full Catalog & Order Management)</option>
-                    <option value="SUPER_ADMIN">SUPER_ADMIN (Full System Privileges)</option>
-                    <option value="STAFF">STAFF (Fulfillment & Inventory Only)</option>
-                  </select>
-                </div>
-              </div>
-
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                isLoading={isAddingAdmin}
-                className="text-xs font-mono font-bold uppercase tracking-wider px-6 bg-amber-500 hover:bg-amber-400 text-black"
-              >
-                Create Administrator Account
-              </Button>
-            </form>
           </div>
         </div>
       )}

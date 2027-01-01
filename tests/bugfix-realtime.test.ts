@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/db/prisma";
 import { createAuthenticatedSession, getActiveSessionUser } from "@/lib/auth/session-server";
+import { createAdminSession } from "@/lib/auth/admin-auth";
 import { requireAuth } from "@/lib/auth/guards";
 import { GET as adminAnalyticsGet } from "@/app/api/admin/analytics/route";
 import { GET as couponValidateGet } from "@/app/api/coupons/validate/route";
@@ -18,12 +19,13 @@ describe("Bug Fixes & Realtime Mock Telemetry Verification", () => {
 
   beforeAll(async () => {
     const hash = await bcrypt.hash("BugfixTest#2026!", 10);
-    staffUser = await prisma.user.create({
+    staffUser = await prisma.adminUser.create({
       data: {
-        name: "Bugfix Staff",
+        name: "Bugfix Admin",
         email: staffEmail,
         passwordHash: hash,
-        role: "MANAGER",
+        role: "ADMIN",
+        status: "ACTIVE",
         isActive: true,
         lastActiveAt: new Date(),
       },
@@ -60,8 +62,12 @@ describe("Bug Fixes & Realtime Mock Telemetry Verification", () => {
       });
     }
     await prisma.user.deleteMany({
-      where: { email: { in: [staffEmail, custEmail] } },
+      where: { email: custEmail },
     });
+    if (staffUser?.id) {
+      await prisma.adminSession.deleteMany({ where: { adminUserId: staffUser.id } }).catch(() => {});
+      await prisma.adminUser.deleteMany({ where: { id: staffUser.id } }).catch(() => {});
+    }
   });
 
   it("Unifies CUSTOMER 24h vs STAFF 8h inactivity windows across getActiveSessionUser and requireAuth", async () => {
@@ -77,7 +83,7 @@ describe("Bug Fixes & Realtime Mock Telemetry Verification", () => {
   });
 
   it("Analytics excludes CANCELLED orders across timeline/topProducts and filters by range", async () => {
-    const staffSess = await createAuthenticatedSession({ user: staffUser });
+    const staffSess = await createAdminSession({ adminUser: staffUser });
 
     const cancelledOrder = await prisma.order.create({
       data: {
@@ -107,7 +113,7 @@ describe("Bug Fixes & Realtime Mock Telemetry Verification", () => {
 
     const res = await adminAnalyticsGet(
       new Request("http://localhost:3000/api/admin/analytics?range=today", {
-        headers: { cookie: `d19_token=${staffSess.token}` },
+        headers: { cookie: `d19_admin_token=${staffSess.token}` },
       })
     );
     expect(res.status).toBe(200);
@@ -151,7 +157,7 @@ describe("Bug Fixes & Realtime Mock Telemetry Verification", () => {
   });
 
   it("Live simulator endpoint injects dev events and blocks production mode", async () => {
-    const staffSess = await createAuthenticatedSession({ user: staffUser });
+    const staffSess = await createAdminSession({ adminUser: staffUser });
 
     const msgRes = await simulatePost(
       new Request("http://localhost:3000/api/admin/demo/simulate", {
@@ -159,7 +165,7 @@ describe("Bug Fixes & Realtime Mock Telemetry Verification", () => {
         headers: {
           "Content-Type": "application/json",
           origin: "http://localhost:3000",
-          cookie: `d19_token=${staffSess.token}`,
+          cookie: `d19_admin_token=${staffSess.token}`,
         },
         body: JSON.stringify({ type: "message" }),
       })
@@ -175,7 +181,7 @@ describe("Bug Fixes & Realtime Mock Telemetry Verification", () => {
         headers: {
           "Content-Type": "application/json",
           origin: "http://localhost:3000",
-          cookie: `d19_token=${staffSess.token}`,
+          cookie: `d19_admin_token=${staffSess.token}`,
         },
         body: JSON.stringify({ type: "custom_order" }),
       })
@@ -193,7 +199,7 @@ describe("Bug Fixes & Realtime Mock Telemetry Verification", () => {
           headers: {
             "Content-Type": "application/json",
             origin: "http://localhost:3000",
-            cookie: `d19_token=${staffSess.token}`,
+            cookie: `d19_admin_token=${staffSess.token}`,
           },
           body: JSON.stringify({ type: "order" }),
         })

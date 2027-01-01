@@ -11,6 +11,8 @@ import {
   recordCashfreePaymentAttemptFailure,
   recordCashfreeRefundEvent,
 } from "@/lib/orders/fulfill-online-order";
+import { recordTechLog } from "@/lib/tech/logs";
+import { getClientIp } from "@/lib/auth/rate-limiter";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +69,13 @@ export async function POST(req: Request) {
         secret: config.webhookSecret,
       })
     ) {
+      await recordTechLog({
+        level: "SECURITY",
+        category: "webhook",
+        message: "Cashfree webhook rejected due to invalid HMAC signature",
+        ip: getClientIp(req),
+        metadata: { hasTimestamp: Boolean(timestamp), hasSignature: Boolean(signature) },
+      });
       return NextResponse.json(
         { message: "Invalid Cashfree webhook signature." },
         { status: 401 }
@@ -247,6 +256,13 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     console.error("[payments/cashfree/webhook] Unexpected error:", err);
+    await recordTechLog({
+      level: "ERROR",
+      category: "webhook",
+      message: "Cashfree webhook handler threw unexpected exception",
+      ip: getClientIp(req),
+      metadata: { error: err instanceof Error ? err.message : "unknown" },
+    });
     return NextResponse.json({ message: "Webhook processing error." }, { status: 500 });
   }
 }

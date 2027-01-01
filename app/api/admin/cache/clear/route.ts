@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { requireSuperAdmin } from "@/lib/auth/guards";
+import { requireAdminOnly } from "@/lib/auth/admin-auth";
 import { validateCsrf } from "@/lib/security/csrf";
 import { flushAllDistrictCaches, getRedisHealthInfo } from "@/lib/cache/redis";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const auth = await requireSuperAdmin(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   const health = await getRedisHealthInfo();
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireSuperAdmin(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   const deletedKeys = await flushAllDistrictCaches();

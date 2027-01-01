@@ -1,8 +1,12 @@
-import { describe, it, expect, beforeEach, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import crypto from "crypto";
 import prisma from "@/lib/db/prisma";
 import { signToken } from "@/lib/auth/jwt";
-import { requireAuth, requireStaff, requireManager, requireSuperAdmin } from "@/lib/auth/guards";
+import {
+  createAdminSession,
+  requireAdminOnly,
+  requireManagerAccess,
+} from "@/lib/auth/admin-auth";
 import { validateCsrf } from "@/lib/security/csrf";
 import { checkRateLimit, recordFailedAttempt, resetFailedAttempts } from "@/lib/auth/rate-limiter";
 import {
@@ -21,7 +25,8 @@ import { DELETE as productDelete } from "@/app/api/admin/products/[id]/route";
 import { PUT as inventoryPut } from "@/app/api/admin/inventory/route";
 import { PUT as ordersPut } from "@/app/api/admin/orders/route";
 import { POST as settingsPost } from "@/app/api/admin/settings/route";
-import { POST as usersPost, PUT as usersPut } from "@/app/api/admin/users/route";
+import { POST as teamPost } from "@/app/api/admin/team/route";
+import { PATCH as teamPatch } from "@/app/api/admin/team/[id]/route";
 import { POST as cmsHomepagePost } from "@/app/api/cms/homepage/route";
 import { POST as cmsAnnouncePost } from "@/app/api/cms/announcements/route";
 import { POST as webhookPost } from "@/app/api/payments/webhook/route";
@@ -33,49 +38,49 @@ import { GET as artworkGet } from "@/app/api/artwork/[filename]/route";
 import { POST as cronCleanupPost, GET as cronCleanupGet } from "@/app/api/cron/cleanup-uploads/route";
 
 describe("Phase 2: RBAC Matrix & Live DB Verification (Demotion & Deactivation)", () => {
-  let superAdminUser: any;
+  let adminUser: any;
   let managerUser: any;
-  let staffUser: any;
   let customerUser: any;
 
   beforeAll(async () => {
-    // Ensure test users exist in PostgreSQL with fresh lastActiveAt
-    superAdminUser = await prisma.user.upsert({
-      where: { email: "test-super@district19.in" },
-      update: { role: "SUPER_ADMIN", isActive: true, tokenVersion: 1, lastActiveAt: new Date() },
+    adminUser = await prisma.adminUser.upsert({
+      where: { email: "test-rbac-admin@district19.in" },
+      update: {
+        role: "ADMIN",
+        status: "ACTIVE",
+        isActive: true,
+        tokenVersion: 1,
+        deletedAt: null,
+        lastActiveAt: new Date(),
+      },
       create: {
-        name: "Test Super Admin",
-        email: "test-super@district19.in",
+        name: "Test RBAC Admin",
+        email: "test-rbac-admin@district19.in",
         passwordHash: "hash_test",
-        role: "SUPER_ADMIN",
+        role: "ADMIN",
+        status: "ACTIVE",
         isActive: true,
         tokenVersion: 1,
         lastActiveAt: new Date(),
       },
     });
 
-    managerUser = await prisma.user.upsert({
-      where: { email: "test-manager@district19.in" },
-      update: { role: "MANAGER", isActive: true, tokenVersion: 1, lastActiveAt: new Date() },
+    managerUser = await prisma.adminUser.upsert({
+      where: { email: "test-rbac-manager@district19.in" },
+      update: {
+        role: "MANAGER",
+        status: "ACTIVE",
+        isActive: true,
+        tokenVersion: 1,
+        deletedAt: null,
+        lastActiveAt: new Date(),
+      },
       create: {
-        name: "Test Manager",
-        email: "test-manager@district19.in",
+        name: "Test RBAC Manager",
+        email: "test-rbac-manager@district19.in",
         passwordHash: "hash_test",
         role: "MANAGER",
-        isActive: true,
-        tokenVersion: 1,
-        lastActiveAt: new Date(),
-      },
-    });
-
-    staffUser = await prisma.user.upsert({
-      where: { email: "test-staff@district19.in" },
-      update: { role: "STAFF", isActive: true, tokenVersion: 1, lastActiveAt: new Date() },
-      create: {
-        name: "Test Staff",
-        email: "test-staff@district19.in",
-        passwordHash: "hash_test",
-        role: "STAFF",
+        status: "ACTIVE",
         isActive: true,
         tokenVersion: 1,
         lastActiveAt: new Date(),
@@ -97,13 +102,22 @@ describe("Phase 2: RBAC Matrix & Live DB Verification (Demotion & Deactivation)"
     });
   });
 
+  afterAll(async () => {
+    const adminIds = [adminUser?.id, managerUser?.id].filter(Boolean);
+    if (adminIds.length > 0) {
+      await prisma.adminSession.deleteMany({ where: { adminUserId: { in: adminIds } } });
+      await prisma.adminInviteToken.deleteMany({ where: { adminUserId: { in: adminIds } } });
+      await prisma.adminUser.deleteMany({ where: { id: { in: adminIds } } });
+    }
+  });
+
   it("proves unauthenticated requests are rejected with 401 Unauthorized", async () => {
     const req = new Request("http://localhost:3000/api/admin/products", { method: "GET" });
-    const result = await requireStaff(req);
+    const result = await requireManagerAccess(req);
     expect(result.errorResponse?.status).toBe(401);
   });
 
-  it("proves CUSTOMER token cannot access STAFF endpoints (403 Forbidden)", async () => {
+  it("proves CUSTOMER store token cannot access admin endpoints (401/403)", async () => {
     const token = signToken({
       userId: customerUser.id,
       email: customerUser.email,
@@ -114,12 +128,11 @@ describe("Phase 2: RBAC Matrix & Live DB Verification (Demotion & Deactivation)"
     const req = new Request("http://localhost:3000/api/admin/orders", {
       headers: { cookie: `d19_token=${token}` },
     });
-    const result = await requireStaff(req);
-    expect(result.errorResponse?.status).toBe(403);
+    const result = await requireManagerAccess(req);
+    expect([401, 403]).toContain(result.errorResponse?.status);
   });
 
   it("strictly rejects spoofed x-middleware-subrequest headers attempting middleware-bypass on protected admin routes (401/403)", async () => {
-    // 1. Unauthenticated request carrying spoofed Next.js internal middleware bypass headers
     const bypassHeaders = {
       "x-middleware-subrequest": "2",
       "x-middleware-rewrite": "/admin/products",
@@ -130,10 +143,9 @@ describe("Phase 2: RBAC Matrix & Live DB Verification (Demotion & Deactivation)"
       method: "GET",
       headers: bypassHeaders,
     });
-    const unauthResult = await requireStaff(spoofedReq);
+    const unauthResult = await requireManagerAccess(spoofedReq);
     expect(unauthResult.errorResponse?.status).toBe(401);
 
-    // 2. Customer token attempting bypass on admin products
     const customerToken = signToken({
       userId: customerUser.id,
       email: customerUser.email,
@@ -148,123 +160,88 @@ describe("Phase 2: RBAC Matrix & Live DB Verification (Demotion & Deactivation)"
         cookie: `d19_token=${customerToken}`,
       },
     });
-    const custResult = await requireStaff(custReq);
-    expect(custResult.errorResponse?.status).toBe(403);
+    const custResult = await requireManagerAccess(custReq);
+    expect([401, 403]).toContain(custResult.errorResponse?.status);
 
-    // 3. Manager token attempting bypass on SuperAdmin-only settings route
-    const managerToken = signToken({
-      userId: managerUser.id,
-      email: managerUser.email,
-      name: managerUser.name,
-      role: "MANAGER",
-      tokenVersion: managerUser.tokenVersion,
-    });
+    const mgrSession = await createAdminSession({ adminUser: managerUser });
     const mgrReq = new Request("http://localhost:3000/api/admin/settings", {
       method: "POST",
       headers: {
         ...bypassHeaders,
-        cookie: `d19_token=${managerToken}`,
+        cookie: `d19_admin_token=${mgrSession.token}`,
       },
     });
-    const mgrResult = await requireSuperAdmin(mgrReq);
+    const mgrResult = await requireAdminOnly(mgrReq);
     expect(mgrResult.errorResponse?.status).toBe(403);
   });
 
-  it("proves a demoted user loses access immediately on their next request", async () => {
-    // 1. Issue a MANAGER token
-    const token = signToken({
-      userId: managerUser.id,
-      email: managerUser.email,
-      name: managerUser.name,
-      role: "MANAGER",
-      tokenVersion: managerUser.tokenVersion,
-    });
+  it("proves a demoted admin loses ADMIN-only access immediately on their next request", async () => {
+    const freshAdmin = await prisma.adminUser.findUniqueOrThrow({ where: { id: adminUser.id } });
+    const { token } = await createAdminSession({ adminUser: freshAdmin });
 
-    const reqBefore = new Request("http://localhost:3000/api/admin/products", {
-      headers: { cookie: `d19_token=${token}` },
+    const reqBefore = new Request("http://localhost:3000/api/admin/settings", {
+      headers: { cookie: `d19_admin_token=${token}` },
     });
-    const resultBefore = await requireManager(reqBefore);
+    const resultBefore = await requireAdminOnly(reqBefore);
     expect(resultBefore.errorResponse).toBeUndefined();
 
-    // 2. Demote user in database from MANAGER to STAFF
-    await prisma.user.update({
-      where: { id: managerUser.id },
-      data: { role: "STAFF" },
+    // Demote user in database from ADMIN to MANAGER
+    await prisma.adminUser.update({
+      where: { id: adminUser.id },
+      data: { role: "MANAGER" },
     });
 
-    // 3. User makes request with old token claiming to be MANAGER
-    const reqAfter = new Request("http://localhost:3000/api/admin/products", {
-      headers: { cookie: `d19_token=${token}` },
+    const reqAfter = new Request("http://localhost:3000/api/admin/settings", {
+      headers: { cookie: `d19_admin_token=${token}` },
     });
-    const resultAfter = await requireManager(reqAfter);
-
-    // Live DB verification catches the demotion and rejects with 403 Forbidden
+    const resultAfter = await requireAdminOnly(reqAfter);
     expect(resultAfter.errorResponse?.status).toBe(403);
 
     // Restore role
-    await prisma.user.update({
-      where: { id: managerUser.id },
-      data: { role: "MANAGER" },
+    await prisma.adminUser.update({
+      where: { id: adminUser.id },
+      data: { role: "ADMIN" },
     });
   });
 
-  it("proves a deactivated user loses access immediately", async () => {
-    const token = signToken({
-      userId: staffUser.id,
-      email: staffUser.email,
-      name: staffUser.name,
-      role: "STAFF",
-      tokenVersion: staffUser.tokenVersion,
+  it("proves a deactivated manager loses access immediately", async () => {
+    const freshMgr = await prisma.adminUser.findUniqueOrThrow({ where: { id: managerUser.id } });
+    const { token } = await createAdminSession({ adminUser: freshMgr });
+
+    await prisma.adminUser.update({
+      where: { id: managerUser.id },
+      data: { isActive: false, status: "DISABLED" },
     });
 
-    // Deactivate user in database
-    await prisma.user.update({
-      where: { id: staffUser.id },
-      data: { isActive: false },
+    const req = new Request("http://localhost:3000/api/admin/products", {
+      headers: { cookie: `d19_admin_token=${token}` },
     });
-
-    const req = new Request("http://localhost:3000/api/admin/orders", {
-      headers: { cookie: `d19_token=${token}` },
-    });
-    const result = await requireStaff(req);
-
-    // Live DB check catches deactivation
+    const result = await requireManagerAccess(req);
     expect(result.errorResponse?.status).toBe(403);
 
-    // Restore
-    await prisma.user.update({
-      where: { id: staffUser.id },
-      data: { isActive: true },
+    await prisma.adminUser.update({
+      where: { id: managerUser.id },
+      data: { isActive: true, status: "ACTIVE" },
     });
   });
 
   it("proves server-side session invalidation via tokenVersion mismatch (logout / revoke)", async () => {
-    const oldVersion = staffUser.tokenVersion;
-    const token = signToken({
-      userId: staffUser.id,
-      email: staffUser.email,
-      name: staffUser.name,
-      role: "STAFF",
-      tokenVersion: oldVersion,
-    });
+    const freshMgr = await prisma.adminUser.findUniqueOrThrow({ where: { id: managerUser.id } });
+    const { token } = await createAdminSession({ adminUser: freshMgr });
 
-    // Simulate logout: increment tokenVersion in DB
-    await prisma.user.update({
-      where: { id: staffUser.id },
+    await prisma.adminUser.update({
+      where: { id: managerUser.id },
       data: { tokenVersion: { increment: 1 } },
     });
 
-    const req = new Request("http://localhost:3000/api/admin/orders", {
-      headers: { cookie: `d19_token=${token}` },
+    const req = new Request("http://localhost:3000/api/admin/products", {
+      headers: { cookie: `d19_admin_token=${token}` },
     });
-    const result = await requireStaff(req);
-
-    // Token with old version is immediately rejected with 401 Unauthorized
+    const result = await requireManagerAccess(req);
     expect(result.errorResponse?.status).toBe(401);
 
-    // Reset tokenVersion for subsequent tests
-    await prisma.user.update({
-      where: { id: staffUser.id },
+    await prisma.adminUser.update({
+      where: { id: managerUser.id },
       data: { tokenVersion: 1 },
     });
   });
@@ -284,7 +261,7 @@ describe("Phase 2: CSRF Hardening & Allowed Origin Rules", () => {
     const req = new Request("http://localhost:3000/api/admin/products", {
       method: "POST",
       headers: {
-        "x-district19-client": "web",
+        "x-district19-client": "admin",
       },
     });
     const check = validateCsrf(req);
@@ -328,32 +305,68 @@ describe("Phase 2: CSRF Hardening & Allowed Origin Rules", () => {
   });
 });
 
-describe("Phase 2: Route-Level Integration Tests (Role Mutation Matrix)", () => {
-  let superToken: string;
+describe("Phase 2: Route-Level Integration Tests (Admin / Manager Mutation Matrix)", () => {
+  let adminToken: string;
   let managerToken: string;
-  let staffToken: string;
   let customerToken: string;
+  let testAdminId: string;
+  let testManagerId: string;
 
   beforeAll(async () => {
-    await prisma.user.updateMany({ data: { lastActiveAt: new Date(), isActive: true } });
-    const superUser = await prisma.user.findFirst({ where: { role: "SUPER_ADMIN" } });
-    const mgrUser = await prisma.user.findFirst({ where: { role: "MANAGER" } });
-    const stfUser = await prisma.user.findFirst({ where: { role: "STAFF" } });
-    const cstUser = await prisma.user.findFirst({ where: { role: "CUSTOMER" } });
+    const adm = await prisma.adminUser.upsert({
+      where: { email: "test-matrix-admin@district19.in" },
+      update: { role: "ADMIN", status: "ACTIVE", isActive: true, deletedAt: null },
+      create: {
+        name: "Matrix Admin",
+        email: "test-matrix-admin@district19.in",
+        passwordHash: "hash",
+        role: "ADMIN",
+        status: "ACTIVE",
+        isActive: true,
+      },
+    });
+    const mgr = await prisma.adminUser.upsert({
+      where: { email: "test-matrix-manager@district19.in" },
+      update: { role: "MANAGER", status: "ACTIVE", isActive: true, deletedAt: null },
+      create: {
+        name: "Matrix Manager",
+        email: "test-matrix-manager@district19.in",
+        passwordHash: "hash",
+        role: "MANAGER",
+        status: "ACTIVE",
+        isActive: true,
+      },
+    });
+    const cst = await prisma.user.findFirst({ where: { role: "CUSTOMER" } });
+    testAdminId = adm.id;
+    testManagerId = mgr.id;
 
-    superToken = signToken({ userId: superUser!.id, email: superUser!.email, name: superUser!.name, role: "SUPER_ADMIN", tokenVersion: superUser!.tokenVersion });
-    managerToken = signToken({ userId: mgrUser!.id, email: mgrUser!.email, name: mgrUser!.name, role: "MANAGER", tokenVersion: mgrUser!.tokenVersion });
-    staffToken = signToken({ userId: stfUser!.id, email: stfUser!.email, name: stfUser!.name, role: "STAFF", tokenVersion: stfUser!.tokenVersion });
-    customerToken = signToken({ userId: cstUser!.id, email: cstUser!.email, name: cstUser!.name, role: "CUSTOMER", tokenVersion: cstUser!.tokenVersion });
+    adminToken = (await createAdminSession({ adminUser: adm })).token;
+    managerToken = (await createAdminSession({ adminUser: mgr })).token;
+    customerToken = signToken({
+      userId: cst!.id,
+      email: cst!.email,
+      name: cst!.name,
+      role: "CUSTOMER",
+      tokenVersion: cst!.tokenVersion,
+    });
   });
 
-  function makeRequest(method: string, token?: string, body: any = {}): Request {
+  afterAll(async () => {
+    const ids = [testAdminId, testManagerId].filter(Boolean);
+    if (ids.length > 0) {
+      await prisma.adminSession.deleteMany({ where: { adminUserId: { in: ids } } });
+      await prisma.adminUser.deleteMany({ where: { id: { in: ids } } });
+    }
+  });
+
+  function makeAdminReq(method: string, token?: string, body: any = {}): Request {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      "x-district19-client": "web",
+      "x-district19-client": "admin",
     };
     if (token) {
-      headers["cookie"] = `d19_token=${token}`;
+      headers["cookie"] = `d19_admin_token=${token}`;
     }
     return new Request("http://localhost:3000/api/test", {
       method,
@@ -362,100 +375,68 @@ describe("Phase 2: Route-Level Integration Tests (Role Mutation Matrix)", () => 
     });
   }
 
-  // 1. POST /api/admin/products (MANAGER required)
-  it("POST /api/admin/products asserts role permissions: None(401), Customer(403), Staff(403), Manager(200/400), SuperAdmin(200/400)", async () => {
-    const resNone = await productsPost(makeRequest("POST"));
-    expect(resNone.status).toBe(401);
+  function makeStoreReq(method: string, token: string, body: any = {}): Request {
+    return new Request("http://localhost:3000/api/test", {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        "x-district19-client": "web",
+        cookie: `d19_token=${token}`,
+      },
+      body: method !== "GET" ? JSON.stringify(body) : undefined,
+    });
+  }
 
-    const resCust = await productsPost(makeRequest("POST", customerToken));
-    expect(resCust.status).toBe(403);
-
-    const resStaff = await productsPost(makeRequest("POST", staffToken));
-    expect(resStaff.status).toBe(403);
-
-    // Manager passes auth (400 indicates auth passed and reached body validation)
-    const resMgr = await productsPost(makeRequest("POST", managerToken, {}));
-    expect([200, 400]).toContain(resMgr.status);
-
-    // SuperAdmin passes auth
-    const resSuper = await productsPost(makeRequest("POST", superToken, {}));
-    expect([200, 400]).toContain(resSuper.status);
+  // 1. POST /api/admin/products (MANAGER or ADMIN)
+  it("POST /api/admin/products asserts role permissions: None(401), Customer(401), Manager(200/400), Admin(200/400)", async () => {
+    expect((await productsPost(makeAdminReq("POST"))).status).toBe(401);
+    expect((await productsPost(makeStoreReq("POST", customerToken))).status).toBe(401);
+    expect([200, 400]).toContain((await productsPost(makeAdminReq("POST", managerToken, {}))).status);
+    expect([200, 400]).toContain((await productsPost(makeAdminReq("POST", adminToken, {}))).status);
   });
 
-  // 2. PUT /api/admin/inventory (MANAGER required)
-  it("PUT /api/admin/inventory asserts role permissions: Staff(403), Manager(200/400)", async () => {
-    const resStaff = await inventoryPut(makeRequest("PUT", staffToken));
-    expect(resStaff.status).toBe(403);
-
-    const resMgr = await inventoryPut(makeRequest("PUT", managerToken, {}));
-    expect([200, 400]).toContain(resMgr.status);
+  // 2. PUT /api/admin/inventory (MANAGER or ADMIN)
+  it("PUT /api/admin/inventory allows Manager and Admin", async () => {
+    expect((await inventoryPut(makeAdminReq("PUT", managerToken, {}))).status).toBe(400);
+    expect((await inventoryPut(makeAdminReq("PUT", adminToken, {}))).status).toBe(400);
   });
 
-  // 3. PUT /api/admin/orders (STAFF required)
-  it("PUT /api/admin/orders allows Staff fulfillment updates", async () => {
-    const resNone = await ordersPut(makeRequest("PUT"));
-    expect(resNone.status).toBe(401);
-
-    const resCust = await ordersPut(makeRequest("PUT", customerToken));
-    expect(resCust.status).toBe(403);
-
-    // Staff allowed for order fulfillment (passes auth, returns 404 for empty orderId)
-    const resStaff = await ordersPut(makeRequest("PUT", staffToken, { orderId: "nonexistent" }));
-    expect([200, 404]).toContain(resStaff.status);
+  // 3. DELETE /api/admin/products/[id] (MANAGER allowed per spec)
+  it("DELETE /api/admin/products/[id] allows Manager & Admin, blocks Customer", async () => {
+    expect((await productDelete(makeStoreReq("DELETE", customerToken), { params: { id: "nonexistent" } })).status).toBe(401);
+    expect([200, 404]).toContain((await productDelete(makeAdminReq("DELETE", managerToken), { params: { id: "nonexistent" } })).status);
+    expect([200, 404]).toContain((await productDelete(makeAdminReq("DELETE", adminToken), { params: { id: "nonexistent" } })).status);
   });
 
-  // 4. POST /api/admin/settings (SUPER_ADMIN required)
-  it("POST /api/admin/settings strictly blocks Manager (403) and allows SuperAdmin (200)", async () => {
-    const resMgr = await settingsPost(makeRequest("POST", managerToken));
-    expect(resMgr.status).toBe(403);
-
-    const resSuper = await settingsPost(makeRequest("POST", superToken, {}));
-    expect(resSuper.status).toBe(200);
+  // 4. PUT /api/admin/orders (ADMIN only)
+  it("PUT /api/admin/orders blocks Manager (403) and allows Admin", async () => {
+    expect((await ordersPut(makeAdminReq("PUT"))).status).toBe(401);
+    expect((await ordersPut(makeAdminReq("PUT", managerToken, { orderId: "nonexistent" }))).status).toBe(403);
+    expect([200, 404]).toContain((await ordersPut(makeAdminReq("PUT", adminToken, { orderId: "nonexistent" }))).status);
   });
 
-  // 5. POST /api/admin/users (SUPER_ADMIN required)
-  it("POST /api/admin/users strictly blocks Manager (403) and allows SuperAdmin", async () => {
-    const resMgr = await usersPost(makeRequest("POST", managerToken));
-    expect(resMgr.status).toBe(403);
-
-    const resSuper = await usersPost(makeRequest("POST", superToken, {}));
-    expect([200, 400]).toContain(resSuper.status);
+  // 5. POST /api/admin/settings (ADMIN only)
+  it("POST /api/admin/settings strictly blocks Manager (403) and allows Admin (200)", async () => {
+    expect((await settingsPost(makeAdminReq("POST", managerToken))).status).toBe(403);
+    expect((await settingsPost(makeAdminReq("POST", adminToken, {}))).status).toBe(200);
   });
 
-  // 6. DELETE /api/admin/products/[id] (SUPER_ADMIN required)
-  it("DELETE /api/admin/products/[id] strictly blocks Manager (403) and allows SuperAdmin", async () => {
-    const resMgr = await productDelete(makeRequest("DELETE", managerToken), { params: { id: "prod_dummy" } });
-    expect(resMgr.status).toBe(403);
+  // 6. POST /api/admin/team & PATCH /api/admin/team/[id] (ADMIN only)
+  it("POST /api/admin/team & PATCH /api/admin/team/[id] strictly block Manager (403) and allow Admin", async () => {
+    expect((await teamPost(makeAdminReq("POST", managerToken))).status).toBe(403);
+    expect([201, 400]).toContain((await teamPost(makeAdminReq("POST", adminToken, {}))).status);
 
-    const resSuper = await productDelete(makeRequest("DELETE", superToken), { params: { id: "nonexistent" } });
-    expect([200, 404, 500]).toContain(resSuper.status);
+    expect((await teamPatch(makeAdminReq("PATCH", managerToken), { params: { id: "dummy" } })).status).toBe(403);
+    expect([200, 400, 404]).toContain((await teamPatch(makeAdminReq("PATCH", adminToken, { role: "MANAGER" }), { params: { id: "dummy" } })).status);
   });
 
-  // 7. PUT /api/admin/users (SUPER_ADMIN required)
-  it("PUT /api/admin/users strictly blocks Manager (403) and allows SuperAdmin", async () => {
-    const resMgr = await usersPut(makeRequest("PUT", managerToken));
-    expect(resMgr.status).toBe(403);
+  // 7. POST /api/cms/homepage & announcements (ADMIN only)
+  it("POST /api/cms/homepage & announcements strictly block Manager (403) and allow Admin", async () => {
+    expect((await cmsHomepagePost(makeAdminReq("POST", managerToken))).status).toBe(403);
+    expect([200, 400]).toContain((await cmsHomepagePost(makeAdminReq("POST", adminToken, { sectionKey: "hero", title: "Test" }))).status);
 
-    const resSuper = await usersPut(makeRequest("PUT", superToken, { userId: "dummy", role: "STAFF" }));
-    expect([200, 400, 404]).toContain(resSuper.status);
-  });
-
-  // 8. POST /api/cms/homepage (MANAGER required)
-  it("POST /api/cms/homepage blocks Staff (403) and allows Manager", async () => {
-    const resStaff = await cmsHomepagePost(makeRequest("POST", staffToken));
-    expect(resStaff.status).toBe(403);
-
-    const resMgr = await cmsHomepagePost(makeRequest("POST", managerToken, { sectionKey: "hero", title: "Test" }));
-    expect([200, 400]).toContain(resMgr.status);
-  });
-
-  // 9. POST /api/cms/announcements (MANAGER required)
-  it("POST /api/cms/announcements blocks Staff (403) and allows Manager", async () => {
-    const resStaff = await cmsAnnouncePost(makeRequest("POST", staffToken));
-    expect(resStaff.status).toBe(403);
-
-    const resMgr = await cmsAnnouncePost(makeRequest("POST", managerToken, { text: "Announce Test" }));
-    expect([200, 400]).toContain(resMgr.status);
+    expect((await cmsAnnouncePost(makeAdminReq("POST", managerToken))).status).toBe(403);
+    expect([200, 400]).toContain((await cmsAnnouncePost(makeAdminReq("POST", adminToken, { text: "Announce Test" }))).status);
   });
 });
 
@@ -774,115 +755,88 @@ describe("Phase 3 Hardening: Staff vs Manager Order RBAC, Concurrency & Upload S
     });
   });
 
-  it("allows STAFF to advance fulfillment status and update tracking details (200)", async () => {
-    const staffUser = await prisma.user.findFirst({ where: { role: "STAFF" } });
-    const staffToken = signToken({
-      userId: staffUser?.id || "staff-id",
-      email: staffUser?.email || "staff@district19.in",
-      name: staffUser?.name || "Test Staff",
-      role: "STAFF",
-    });
-
-    const req = new Request("http://localhost:3000/api/admin/orders", {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: `d19_token=${staffToken}`,
-        "x-district19-client": "admin",
+  it("strictly rejects MANAGER on /api/admin/orders (403) and allows ADMIN to advance fulfillment & tracking (200)", async () => {
+    const mgrUser = await prisma.adminUser.upsert({
+      where: { email: "orders-rbac-mgr@district19.in" },
+      update: { role: "MANAGER", status: "ACTIVE", isActive: true, deletedAt: null },
+      create: {
+        name: "Orders Test Manager",
+        email: "orders-rbac-mgr@district19.in",
+        role: "MANAGER",
+        status: "ACTIVE",
+        isActive: true,
       },
-      body: JSON.stringify({
-        orderId: roleTestOrder.id,
-        status: "PRINTING",
-        trackingNumber: "AWB-TRACK-12345",
-        carrier: "Delhivery Air",
-      }),
     });
+    const admUser = await prisma.adminUser.upsert({
+      where: { email: "orders-rbac-adm@district19.in" },
+      update: { role: "ADMIN", status: "ACTIVE", isActive: true, deletedAt: null },
+      create: {
+        name: "Orders Test Admin",
+        email: "orders-rbac-adm@district19.in",
+        role: "ADMIN",
+        status: "ACTIVE",
+        isActive: true,
+      },
+    });
+    const mgrSess = await createAdminSession({ adminUser: mgrUser });
+    const admSess = await createAdminSession({ adminUser: admUser });
 
-    const res = await ordersPut(req);
-    expect(res.status).toBe(200);
-    const data = await res.json();
+    const mgrRes = await ordersPut(
+      new Request("http://localhost:3000/api/admin/orders", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `d19_admin_token=${mgrSess.token}`,
+          "x-district19-client": "admin",
+        },
+        body: JSON.stringify({
+          orderId: roleTestOrder.id,
+          status: "PRINTING",
+        }),
+      })
+    );
+    expect(mgrRes.status).toBe(403);
+
+    const admRes = await ordersPut(
+      new Request("http://localhost:3000/api/admin/orders", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `d19_admin_token=${admSess.token}`,
+          "x-district19-client": "admin",
+        },
+        body: JSON.stringify({
+          orderId: roleTestOrder.id,
+          status: "PRINTING",
+          trackingNumber: "AWB-TRACK-12345",
+          carrier: "Delhivery Air",
+        }),
+      })
+    );
+    expect(admRes.status).toBe(200);
+    const data = await admRes.json();
     expect(data.order.status).toBe("PRINTING");
     expect(data.order.trackingNumber).toBe("AWB-TRACK-12345");
   });
 
-  it("strictly rejects STAFF when attempting to change paymentStatus (403 Forbidden)", async () => {
-    const staffUser = await prisma.user.findFirst({ where: { role: "STAFF" } });
-    const staffToken = signToken({
-      userId: staffUser?.id || "staff-id",
-      email: staffUser?.email || "staff@district19.in",
-      name: staffUser?.name || "Test Staff",
-      role: "STAFF",
+  it("allows ADMIN to update paymentStatus and cancel orders (200)", async () => {
+    const admUser = await prisma.adminUser.findUniqueOrThrow({
+      where: { email: "orders-rbac-adm@district19.in" },
     });
+    const admSess = await createAdminSession({ adminUser: admUser });
 
     const req = new Request("http://localhost:3000/api/admin/orders", {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
-        Cookie: `d19_token=${staffToken}`,
-        "x-district19-client": "admin",
-      },
-      body: JSON.stringify({
-        orderId: roleTestOrder.id,
-        paymentStatus: "COMPLETED",
-      }),
-    });
-
-    const res = await ordersPut(req);
-    expect(res.status).toBe(403);
-    const data = await res.json();
-    expect(data.message).toContain("Only managers and administrators");
-  });
-
-  it("strictly rejects STAFF when attempting to cancel or refund an order (403 Forbidden)", async () => {
-    const staffUser = await prisma.user.findFirst({ where: { role: "STAFF" } });
-    const staffToken = signToken({
-      userId: staffUser?.id || "staff-id",
-      email: staffUser?.email || "staff@district19.in",
-      name: staffUser?.name || "Test Staff",
-      role: "STAFF",
-    });
-
-    const req = new Request("http://localhost:3000/api/admin/orders", {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: `d19_token=${staffToken}`,
-        "x-district19-client": "admin",
-      },
-      body: JSON.stringify({
-        orderId: roleTestOrder.id,
-        status: "CANCELLED",
-        cancelReason: "Customer requested cancellation",
-      }),
-    });
-
-    const res = await ordersPut(req);
-    expect(res.status).toBe(403);
-    const data = await res.json();
-    expect(data.message).toContain("not authorized to cancel or refund");
-  });
-
-  it("allows MANAGER to update paymentStatus and cancel orders (200)", async () => {
-    const managerUser = await prisma.user.findFirst({ where: { role: "MANAGER" } });
-    const managerToken = signToken({
-      userId: managerUser?.id || "mgr-id",
-      email: managerUser?.email || "manager@district19.in",
-      name: managerUser?.name || "Test Manager",
-      role: "MANAGER",
-    });
-
-    const req = new Request("http://localhost:3000/api/admin/orders", {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: `d19_token=${managerToken}`,
+        Cookie: `d19_admin_token=${admSess.token}`,
         "x-district19-client": "admin",
       },
       body: JSON.stringify({
         orderId: roleTestOrder.id,
         paymentStatus: "COMPLETED",
         status: "CANCELLED",
-        cancelReason: "Manager confirmed cancellation",
+        cancelReason: "Admin confirmed cancellation",
       }),
     });
 
@@ -890,6 +844,8 @@ describe("Phase 3 Hardening: Staff vs Manager Order RBAC, Concurrency & Upload S
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.order.status).toBe("CANCELLED");
+
+    await prisma.adminSession.deleteMany({ where: { adminUserId: admUser.id } });
   });
 
   it("verifies unsigned Cashfree webhook requests return 401 consistently under concurrency", async () => {
@@ -1070,32 +1026,28 @@ describe("Phase 3 Hardening: Staff vs Manager Order RBAC, Concurrency & Upload S
     const unauthData = await unauthRes.json();
     expect(unauthData.message).toContain("Customer artwork is private");
 
-    // 3. Admin / Staff authenticated request is authorized (returns 404 when file does not exist, proving 403 gate passed)
-    const dbStaff = await prisma.user.upsert({
-      where: { email: "artwork-staff-check@district19.in" },
-      update: { role: "STAFF", isActive: true, lastActiveAt: new Date() },
+    // 3. Admin / Manager authenticated request is authorized (returns 404 when file does not exist, proving 403 gate passed)
+    const dbAdmin = await prisma.adminUser.upsert({
+      where: { email: "artwork-admin-check@district19.in" },
+      update: { role: "MANAGER", status: "ACTIVE", isActive: true, deletedAt: null },
       create: {
-        name: "District Staff",
-        email: "artwork-staff-check@district19.in",
-        role: "STAFF",
+        name: "District Catalog Manager",
+        email: "artwork-admin-check@district19.in",
+        role: "MANAGER",
+        status: "ACTIVE",
         isActive: true,
-        lastActiveAt: new Date(),
       },
     });
-    const staffToken = signToken({
-      userId: dbStaff.id,
-      email: dbStaff.email,
-      name: dbStaff.name,
-      role: dbStaff.role,
-      tokenVersion: dbStaff.tokenVersion,
-    });
-    const staffReq = new Request("http://localhost:3000/api/artwork/nonexistent-test-file.png", {
+    const adminSess = await createAdminSession({ adminUser: dbAdmin });
+    const adminReq = new Request("http://localhost:3000/api/artwork/nonexistent-test-file.png", {
       headers: {
-        Authorization: `Bearer ${staffToken}`,
+        Cookie: `d19_admin_token=${adminSess.token}`,
       },
     });
-    const staffRes = await artworkGet(staffReq, { params: { filename: "nonexistent-test-file.png" } });
+    const staffRes = await artworkGet(adminReq, { params: { filename: "nonexistent-test-file.png" } });
     expect(staffRes.status).toBe(404);
+    await prisma.adminSession.deleteMany({ where: { adminUserId: dbAdmin.id } });
+    await prisma.adminUser.deleteMany({ where: { id: dbAdmin.id } });
   });
 
   it("cron cleanup: enforces configured CRON_SECRET authentication on POST, rejects GET (405), and returns cleanup metrics", async () => {

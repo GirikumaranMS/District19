@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { isStaffOrAbove } from "@/lib/auth/jwt";
+import { getActiveAdminSession, hasAdminRole } from "@/lib/auth/admin-auth";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
 import { normalizePhoneDigits } from "@/lib/auth/claim-guest-orders";
 import { checkEndpointRateLimit, getClientIp } from "@/lib/auth/rate-limiter";
@@ -36,12 +36,12 @@ export async function GET(
       return NextResponse.json({ message: "Order not found" }, { status: 404 });
     }
 
-    const activeUser = await getActiveSessionUser(req);
-
-    // 1. Staff and above can view any order
-    if (activeUser && isStaffOrAbove(activeUser.role)) {
+    const activeAdmin = await getActiveAdminSession(req);
+    if (activeAdmin.user && hasAdminRole(activeAdmin.user.role, "ADMIN")) {
       return NextResponse.json({ order });
     }
+
+    const activeUser = await getActiveSessionUser(req);
 
     // 2. Authenticated customer can view ONLY their own orders
     if (activeUser) {

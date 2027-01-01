@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
-import { isStaffOrAbove } from "@/lib/auth/jwt";
+import { getActiveAdminSession, hasAdminRole } from "@/lib/auth/admin-auth";
 import { normalizePhoneDigits } from "@/lib/auth/claim-guest-orders";
 import { checkEndpointRateLimit, getClientIp } from "@/lib/auth/rate-limiter";
 
@@ -51,8 +51,9 @@ export async function GET(req: Request) {
       return NextResponse.json({ message: "Order not found. Check your order number." }, { status: 404 });
     }
 
+    const activeAdmin = await getActiveAdminSession(req);
     const activeUser = await getActiveSessionUser(req);
-    const isAdmin = activeUser && isStaffOrAbove(activeUser.role);
+    const isAdmin = Boolean(activeAdmin.user && hasAdminRole(activeAdmin.user.role, "ADMIN"));
     const isOwner =
       activeUser &&
       (order.userId === activeUser.id ||

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { verifyToken, UserRole, hasRequiredRole, isStaffOrAbove, TokenPayload, Role } from "@/lib/auth/jwt";
+import { verifyToken, UserRole, hasRequiredRole, TokenPayload, Role } from "@/lib/auth/jwt";
 import { syncSupabaseUserToPrisma } from "@/lib/auth/supabase";
 import prisma from "@/lib/db/prisma";
 
@@ -12,7 +12,6 @@ export type AuthResult =
   | { user: AuthenticatedUser; errorResponse?: never }
   | { user?: never; errorResponse: NextResponse };
 
-const ADMIN_INACTIVITY_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8 hours inactivity timeout for staff/admin
 const CUSTOMER_INACTIVITY_TIMEOUT_MS = 7 * 24 * 60 * 60 * 1000; // 7 days inactivity sliding session for customers
 
 /**
@@ -169,25 +168,19 @@ export async function requireAuth(
         };
       }
       if (Date.now() - dbSession.lastActiveAt.getTime() > 60_000) {
-        const maxIdleMs = isStaffOrAbove(dbUser.role)
-          ? ADMIN_INACTIVITY_TIMEOUT_MS
-          : CUSTOMER_INACTIVITY_TIMEOUT_MS;
         await prisma.session.update({
           where: { id: dbSession.id },
           data: {
             lastActiveAt: new Date(),
-            expiresAt: new Date(Date.now() + maxIdleMs),
+            expiresAt: new Date(Date.now() + CUSTOMER_INACTIVITY_TIMEOUT_MS),
           },
         });
       }
     }
 
-    // Inactivity sliding window check (8h staff/admin, 24h customer)
+    // Inactivity sliding window check (7 days customer)
     const now = Date.now();
-    const maxIdleMs = isStaffOrAbove(dbUser.role)
-      ? ADMIN_INACTIVITY_TIMEOUT_MS
-      : CUSTOMER_INACTIVITY_TIMEOUT_MS;
-    if (dbUser.lastActiveAt && now - dbUser.lastActiveAt.getTime() > maxIdleMs) {
+    if (dbUser.lastActiveAt && now - dbUser.lastActiveAt.getTime() > CUSTOMER_INACTIVITY_TIMEOUT_MS) {
       return {
         errorResponse: NextResponse.json(
           { error: "Unauthorized: Session expired due to inactivity.", code: "SESSION_TIMED_OUT" },
@@ -237,16 +230,4 @@ export async function requireAuth(
       ),
     };
   }
-}
-
-export async function requireStaff(req: Request): Promise<AuthResult> {
-  return requireAuth(req, "STAFF");
-}
-
-export async function requireManager(req: Request): Promise<AuthResult> {
-  return requireAuth(req, "MANAGER");
-}
-
-export async function requireSuperAdmin(req: Request): Promise<AuthResult> {
-  return requireAuth(req, "SUPER_ADMIN");
 }

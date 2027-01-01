@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db/prisma";
-import { requireManager } from "@/lib/auth/guards";
+import { requireAdminOnly } from "@/lib/auth/admin-auth";
 import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
 import { invalidateShippingLocationCaches } from "@/lib/cache/redis";
@@ -86,7 +86,7 @@ export async function POST(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireManager(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   const body = await req.json().catch(() => null);
@@ -188,7 +188,7 @@ export async function POST(req: Request) {
     await invalidateShippingLocationCaches(d.type === "pincode" ? d.code : undefined);
 
     await createAuditLog({
-      actorId: auth.user.userId,
+      adminActorId: auth.user.adminUserId,
       actorEmail: auth.user.email,
       actorRole: auth.user.role,
       action: "CREATE",
@@ -221,7 +221,7 @@ export async function PATCH(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireManager(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   const body = await req.json().catch(() => null);
@@ -288,7 +288,7 @@ export async function PATCH(req: Request) {
     await invalidateShippingLocationCaches(d.type === "pincode" ? updated.code : undefined);
 
     await createAuditLog({
-      actorId: auth.user.userId,
+      adminActorId: auth.user.adminUserId,
       actorEmail: auth.user.email,
       actorRole: auth.user.role,
       action: "UPDATE",

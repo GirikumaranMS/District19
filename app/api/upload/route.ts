@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { storageProvider } from "@/lib/storage/storage-provider";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
+import { getActiveAdminSession } from "@/lib/auth/admin-auth";
 import prisma from "@/lib/db/prisma";
 import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
@@ -117,11 +118,19 @@ export async function POST(req: Request) {
     const ip = getClientIp(req);
     const sessionId = getClientSessionId(req);
 
-    // 2. Resolve live active session (checks DB active status, tokenVersion, Session revocation)
+    // 2. Resolve live active sessions (store customer session or isolated admin session)
+    const activeAdmin = await getActiveAdminSession(req);
     const activeUser = await getActiveSessionUser(req);
-    const userPayload = activeUser
-      ? { userId: activeUser.id, email: activeUser.email, role: activeUser.role }
-      : null;
+    const userPayload = activeAdmin.user
+      ? {
+          userId: activeAdmin.user.adminUserId,
+          email: activeAdmin.user.email,
+          role: activeAdmin.user.role,
+          isAdminActor: true,
+        }
+      : activeUser
+        ? { userId: activeUser.id, email: activeUser.email, role: activeUser.role, isAdminActor: false }
+        : null;
 
     // 3. Database-backed rate limiting (Per-Session / Per-User + Relaxed Network IP)
     if (userPayload) {
@@ -174,6 +183,18 @@ export async function POST(req: Request) {
 
     // Sanitize folder path: allow only alphanumeric and hyphens
     const folder = rawFolder.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 30) || "custom-artwork";
+
+    if (folder !== "custom-artwork" && !activeAdmin.user) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: activeUser
+            ? "Forbidden: Only admins and managers can upload store media assets."
+            : "Authentication required for admin media upload.",
+        },
+        { status: activeUser ? 403 : 401 }
+      );
+    }
 
     if (!file) {
       return NextResponse.json(
@@ -253,7 +274,8 @@ export async function POST(req: Request) {
 
     // 10. Audit Log record
     await createAuditLog({
-      actorId: userPayload?.userId || "guest",
+      actorId: userPayload && !userPayload.isAdminActor ? userPayload.userId : "guest",
+      adminActorId: userPayload?.isAdminActor ? userPayload.userId : undefined,
       actorRole: userPayload?.role || "GUEST",
       actorEmail: userPayload?.email || `guest@${ip}`,
       action: "CREATE",

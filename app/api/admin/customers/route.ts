@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { requireManager } from "@/lib/auth/guards";
+import { requireAdminOnly } from "@/lib/auth/admin-auth";
 import { normalizePhoneDigits } from "@/lib/auth/claim-guest-orders";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const auth = await requireManager(req);
+    const auth = await requireAdminOnly(req);
     if (auth.errorResponse) return auth.errorResponse;
 
     const [registeredUsers, guestOrders] = await Promise.all([

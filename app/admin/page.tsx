@@ -1,15 +1,12 @@
 import { redirect } from "next/navigation";
-import { getActiveSessionUser } from "@/lib/auth/session-server";
-import { syncSupabaseUserToPrisma } from "@/lib/auth/supabase";
-import { isStaffOrAbove } from "@/lib/auth/jwt";
+import { getActiveAdminSession } from "@/lib/auth/admin-auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminIndexPage() {
-  const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
-  const sessionUser = supabaseUser ?? (await getActiveSessionUser().catch(() => null));
+  const { user } = await getActiveAdminSession().catch(() => ({ user: null }));
 
-  if (!sessionUser || !isStaffOrAbove(sessionUser.role)) {
+  if (!user) {
     redirect("/admin/login");
   }
 

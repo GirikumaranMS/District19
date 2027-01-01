@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/db/prisma";
 import { createAuthenticatedSession } from "@/lib/auth/session-server";
+import { createAdminSession } from "@/lib/auth/admin-auth";
 import {
   GET as crmCustomersGet,
   POST as crmCustomersPost,
@@ -35,14 +36,14 @@ describe("Phase 4 CRM: Segments, Editable Rules, Customer Profiles, Follow-ups &
 
   beforeAll(async () => {
     const hash = await bcrypt.hash("CrmTest#2027!", 10);
-    adminUser = await prisma.user.create({
+    adminUser = await prisma.adminUser.create({
       data: {
-        name: "CRM Manager",
+        name: "CRM Admin",
         email: adminEmail,
         passwordHash: hash,
-        role: "MANAGER",
+        role: "ADMIN",
+        status: "ACTIVE",
         isActive: true,
-        emailVerified: true,
       },
     });
     customerUser = await prisma.user.create({
@@ -57,11 +58,11 @@ describe("Phase 4 CRM: Segments, Editable Rules, Customer Profiles, Follow-ups &
         marketingOptIn: false,
       },
     });
-    createdUserIds.push(adminUser.id, customerUser.id);
+    createdUserIds.push(customerUser.id);
 
-    const aSess = await createAuthenticatedSession({ user: adminUser });
+    const aSess = await createAdminSession({ adminUser });
     const cSess = await createAuthenticatedSession({ user: customerUser });
-    adminCookie = `d19_token=${aSess.token}`;
+    adminCookie = `d19_admin_token=${aSess.token}`;
     customerCookie = `d19_token=${cSess.token}`;
 
     // Create two recent orders totaling ₹12,500 so customer qualifies as Repeat or VIP based on rules
@@ -107,15 +108,19 @@ describe("Phase 4 CRM: Segments, Editable Rules, Customer Profiles, Follow-ups &
     await prisma.order.deleteMany({ where: { userId: { in: createdUserIds } } }).catch(() => {});
     await prisma.session.deleteMany({ where: { userId: { in: createdUserIds } } }).catch(() => {});
     await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } }).catch(() => {});
+    if (adminUser?.id) {
+      await prisma.adminSession.deleteMany({ where: { adminUserId: adminUser.id } }).catch(() => {});
+      await prisma.adminUser.deleteMany({ where: { id: adminUser.id } }).catch(() => {});
+    }
   }, 25000);
 
-  it("restricts CRM routes to admin roles (403 for customers)", async () => {
+  it("restricts CRM routes to admin roles (401/403 for customers)", async () => {
     const res = await crmCustomersGet(
       new Request("http://localhost:3000/api/admin/crm/customers", {
         headers: { cookie: customerCookie },
       })
     );
-    expect(res.status).toBe(403);
+    expect([401, 403]).toContain(res.status);
   });
 
   it("evaluates segments cleanly and updates counts when rules are edited", async () => {

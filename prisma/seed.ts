@@ -24,17 +24,26 @@ async function main() {
     }
 
     const adminPasswordHash = await bcrypt.hash(adminPassword, 12);
-    const superAdmin = await prisma.user.upsert({
+    const adminAccount = await prisma.adminUser.upsert({
       where: { email: adminEmail.toLowerCase().trim() },
-      update: { passwordHash: adminPasswordHash, role: "SUPER_ADMIN", name: adminName },
+      update: {
+        passwordHash: adminPasswordHash,
+        role: "ADMIN",
+        name: adminName,
+        status: "ACTIVE",
+        isActive: true,
+        deletedAt: null,
+      },
       create: {
         name: adminName,
         email: adminEmail.toLowerCase().trim(),
         passwordHash: adminPasswordHash,
-        role: "SUPER_ADMIN",
+        role: "ADMIN",
+        status: "ACTIVE",
+        isActive: true,
       },
     });
-    console.log(`[Production Seed] Initialized SUPER_ADMIN: ${superAdmin.email}`);
+    console.log(`[Production Seed] Initialized ADMIN: ${adminAccount.email}`);
   } else {
     const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase().trim();
     const adminPassword = process.env.ADMIN_PASSWORD;
@@ -42,17 +51,26 @@ async function main() {
 
     if (adminEmail && adminPassword) {
       const adminPasswordHash = await bcrypt.hash(adminPassword, 12);
-      const superAdmin = await prisma.user.upsert({
+      const adminAccount = await prisma.adminUser.upsert({
         where: { email: adminEmail },
-        update: { passwordHash: adminPasswordHash, role: "SUPER_ADMIN", name: adminName },
+        update: {
+          passwordHash: adminPasswordHash,
+          role: "ADMIN",
+          name: adminName,
+          status: "ACTIVE",
+          isActive: true,
+          deletedAt: null,
+        },
         create: {
           name: adminName,
           email: adminEmail,
           passwordHash: adminPasswordHash,
-          role: "SUPER_ADMIN",
+          role: "ADMIN",
+          status: "ACTIVE",
+          isActive: true,
         },
       });
-      console.log(`[Seed] Initialized SUPER_ADMIN from env: ${superAdmin.email}`);
+      console.log(`[Seed] Initialized ADMIN from env: ${adminAccount.email}`);
     } else {
       console.log(
         "[Seed] Skipping admin creation (set ADMIN_EMAIL and ADMIN_PASSWORD env vars to bootstrap an admin user)."

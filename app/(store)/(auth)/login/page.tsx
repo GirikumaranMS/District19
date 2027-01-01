@@ -24,9 +24,7 @@ function LoginView() {
   useEffect(() => {
     if (isLoading || !user || redirectBlocked) return;
 
-    const target = ["SUPER_ADMIN", "MANAGER", "STAFF", "ADMIN"].includes(user.role)
-      ? "/admin/dashboard"
-      : redirectUrl;
+    const target = redirectUrl;
 
     // Prevent ping-pong loops when a stale client session disagrees with SSR route guards
     try {
@@ -81,15 +79,12 @@ function LoginView() {
         onTabChange={setActiveTab}
         onErrorChange={setError}
         onSuccessChange={setSuccess}
-        onAuthenticated={(authenticatedUser) => {
+        onAuthenticated={() => {
           try {
             sessionStorage.removeItem(`d19_redir_${redirectUrl}`);
           } catch {}
-          const dest = ["SUPER_ADMIN", "MANAGER", "STAFF", "ADMIN"].includes(authenticatedUser.role)
-            ? "/admin/dashboard"
-            : redirectUrl;
           router.refresh();
-          window.location.assign(dest);
+          window.location.assign(redirectUrl);
         }}
       />
     </AuthCard>

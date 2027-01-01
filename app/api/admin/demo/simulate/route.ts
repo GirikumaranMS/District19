@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db/prisma";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireAdminOnly } from "@/lib/auth/admin-auth";
 import { validateCsrf } from "@/lib/security/csrf";
 import { simulateRealtimeEvent } from "@/lib/demo/realtime-mock";
 
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireStaff(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   const parsed = simulateSchema.safeParse(await req.json().catch(() => ({})));

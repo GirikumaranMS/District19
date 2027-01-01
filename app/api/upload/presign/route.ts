@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
-import { syncSupabaseUserToPrisma, isStaffRole } from "@/lib/auth/supabase";
+import { syncSupabaseUserToPrisma } from "@/lib/auth/supabase";
+import { getActiveAdminSession } from "@/lib/auth/admin-auth";
 import { buildR2ObjectKey, createR2PresignedUploadUrl, isR2Configured } from "@/lib/storage/r2";
 import { r2PresignSchema } from "@/lib/validations/commerce";
 
@@ -11,12 +12,6 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: Request) {
   try {
-    const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
-    const sessionUser = supabaseUser ?? (await getActiveSessionUser(req));
-    if (!sessionUser) {
-      return NextResponse.json({ message: "Authentication required" }, { status: 401 });
-    }
-
     const body = await req.json();
     const parsed = r2PresignSchema.safeParse(body);
     if (!parsed.success) {
@@ -27,11 +22,21 @@ export async function POST(req: Request) {
     }
 
     const { filename, contentType, folder } = parsed.data;
-    if (folder !== "custom-artwork" && !isStaffRole(sessionUser.role)) {
-      return NextResponse.json(
-        { message: "Only staff can upload product or banner assets." },
-        { status: 403 }
-      );
+    if (folder !== "custom-artwork") {
+      const adminAuth = await getActiveAdminSession(req);
+      if (!adminAuth.user) {
+        const storeUser = await getActiveSessionUser(req);
+        return NextResponse.json(
+          { message: storeUser ? "Forbidden: Admin or Manager access required." : "Authentication required" },
+          { status: storeUser ? 403 : 401 }
+        );
+      }
+    } else {
+      const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
+      const sessionUser = supabaseUser ?? (await getActiveSessionUser(req));
+      if (!sessionUser) {
+        return NextResponse.json({ message: "Authentication required" }, { status: 401 });
+      }
     }
 
     if (!isR2Configured()) {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db/prisma";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireAdminOnly } from "@/lib/auth/admin-auth";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
 import { sendTransactionalEmail } from "@/lib/email/mailer";
@@ -54,7 +54,7 @@ const MANAGER_ONLY_STATUSES = ["CANCELLED", "REFUNDED", "ON_HOLD"];
 
 export async function GET(req: Request) {
   try {
-    const auth = await requireStaff(req);
+    const auth = await requireAdminOnly(req);
     if (auth.errorResponse) return auth.errorResponse;
 
     const { searchParams } = new URL(req.url);
@@ -104,7 +104,7 @@ export async function PUT(req: Request) {
     const csrf = validateCsrf(req);
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-    const auth = await requireStaff(req);
+    const auth = await requireAdminOnly(req);
     if (auth.errorResponse) return auth.errorResponse;
     const currentUser = auth.user;
 
@@ -125,33 +125,6 @@ export async function PUT(req: Request) {
 
     if (!existingOrder) {
       return NextResponse.json({ message: "Order not found" }, { status: 404 });
-    }
-
-    const isStaffOnly = currentUser.role === "STAFF";
-
-    // 1. Strictly reject STAFF if attempting to modify paymentStatus
-    if (isStaffOnly && paymentStatus !== undefined && paymentStatus !== null) {
-      return NextResponse.json(
-        {
-          message:
-            "Forbidden: Only managers and administrators may modify payment status or issue refunds.",
-        },
-        { status: 403 }
-      );
-    }
-
-    // 2. Check if STAFF is attempting to cancel or refund order
-    if (status && status !== existingOrder.status) {
-      if (isStaffOnly && !STAFF_ALLOWED_FULFILLMENT_STATUSES.includes(status)) {
-        return NextResponse.json(
-          {
-            message: `Forbidden: Staff members are not authorized to cancel or refund orders. Staff is only authorized to advance fulfillment statuses (${STAFF_ALLOWED_FULFILLMENT_STATUSES.join(
-              ", "
-            )}).`,
-          },
-          { status: 403 }
-        );
-      }
     }
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -197,7 +170,7 @@ export async function PUT(req: Request) {
                   previousStock: v.stock,
                   newStock: v.stock + it.quantity,
                   reason: `Order #${existingOrder.orderNumber} cancelled`,
-                  userId: currentUser.userId,
+                  adminUserId: currentUser.adminUserId,
                 },
               });
             }
@@ -229,7 +202,7 @@ export async function PUT(req: Request) {
                   previousStock: blank.available,
                   newStock: blank.available + it.quantity,
                   reason: `Order #${existingOrder.orderNumber} cancelled`,
-                  userId: currentUser.userId,
+                  adminUserId: currentUser.adminUserId,
                 },
               });
             }
@@ -238,7 +211,7 @@ export async function PUT(req: Request) {
       }
 
       // Update payment status if authorized
-      if (paymentStatus && order.payment && !isStaffOnly) {
+      if (paymentStatus && order.payment) {
         await tx.payment.update({
           where: { id: order.payment.id },
           data: { status: paymentStatus },
@@ -314,7 +287,7 @@ export async function PUT(req: Request) {
 
     // Audit log
     await createAuditLog({
-      actorId: currentUser.userId,
+      adminActorId: currentUser.adminUserId,
       actorEmail: currentUser.email,
       actorRole: currentUser.role,
       action: "UPDATE",

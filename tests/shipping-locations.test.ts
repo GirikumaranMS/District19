@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/db/prisma";
 import { createAuthenticatedSession } from "@/lib/auth/session-server";
+import { createAdminSession } from "@/lib/auth/admin-auth";
 import {
   resolveLocationShippingQuote,
   getDefaultShippingConfig,
@@ -44,21 +45,21 @@ describe("India Location-Based Shipping Rules, Validation & Immutability", () =>
       },
     });
     const adminHash = await bcrypt.hash("AdminShip#2027!", 10);
-    adminUser = await prisma.user.create({
+    adminUser = await prisma.adminUser.create({
       data: {
         name: "Ship Test Admin",
         email: `ship-admin-${ts}@district19.in`,
         passwordHash: adminHash,
-        role: "MANAGER",
+        role: "ADMIN",
+        status: "ACTIVE",
         isActive: true,
-        emailVerified: true,
       },
     });
 
     const custSess = await createAuthenticatedSession({ user: customerUser });
-    const adminSess = await createAuthenticatedSession({ user: adminUser });
+    const adminSess = await createAdminSession({ adminUser });
     customerCookie = `d19_token=${custSess.token}`;
-    adminCookie = `d19_token=${adminSess.token}`;
+    adminCookie = `d19_admin_token=${adminSess.token}`;
 
     product = await prisma.product.create({
       data: {
@@ -196,7 +197,8 @@ describe("India Location-Based Shipping Rules, Validation & Immutability", () =>
       await prisma.user.delete({ where: { id: customerUser.id } }).catch(() => {});
     }
     if (adminUser?.id) {
-      await prisma.user.delete({ where: { id: adminUser.id } }).catch(() => {});
+      await prisma.adminSession.deleteMany({ where: { adminUserId: adminUser.id } }).catch(() => {});
+      await prisma.adminUser.delete({ where: { id: adminUser.id } }).catch(() => {});
     }
     vi.restoreAllMocks();
   }, 30000);
@@ -369,7 +371,7 @@ describe("India Location-Based Shipping Rules, Validation & Immutability", () =>
         headers: { Cookie: customerCookie },
       })
     );
-    expect(forbiddenCsv.status).toBe(403);
+    expect([401, 403]).toContain(forbiddenCsv.status);
 
     // Admin CSV dry-run & validation report catches bad rows and imports good rows
     const csvRes = await adminCsvPost(

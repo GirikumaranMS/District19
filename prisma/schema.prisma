@@ -268,9 +268,11 @@ model StockMovement {
   previousStock Int
   newStock      Int
   reason        String?
-  userId        String?  // actor who triggered movement
-  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt     DateTime @default(now())
+  userId        String?    // customer/storefront actor
+  user          User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  adminUserId   String?    @map("admin_user_id")
+  adminUser     AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+  createdAt     DateTime   @default(now())
 
   @@index([itemId, createdAt])
 }
@@ -702,22 +704,25 @@ model MediaItem {
 }
 
 model AuditLog {
-  id          String   @id @default(cuid())
-  actorId     String?
-  actorEmail  String?
-  actorRole   String?
-  action      String   // CREATE, UPDATE, DELETE, STATUS_CHANGE, LOGIN, LOGOUT
-  entity      String   // Order, Product, Stock, Coupon, ContentBlock, User
-  entityId    String?
-  beforeState String?  // JSON snapshot
-  afterState  String?  // JSON snapshot
-  ipAddress   String?
-  userAgent   String?
-  createdAt   DateTime @default(now())
-  user        User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  id           String     @id @default(cuid())
+  actorId      String?
+  adminActorId String?    @map("admin_actor_id")
+  actorEmail   String?
+  actorRole    String?
+  action       String     // CREATE, UPDATE, DELETE, STATUS_CHANGE, LOGIN, LOGOUT
+  entity       String     // Order, Product, Stock, Coupon, ContentBlock, User, AdminUser
+  entityId     String?
+  beforeState  String?    // JSON snapshot
+  afterState   String?    // JSON snapshot
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime   @default(now())
+  user         User?      @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  adminActor   AdminUser? @relation(fields: [adminActorId], references: [id], onDelete: SetNull)
 
   @@index([entity, entityId])
   @@index([actorId, createdAt])
+  @@index([adminActorId, createdAt])
 }
 
 model RateLimitAttempt {
@@ -978,4 +983,163 @@ model StoreAnalyticsEvent {
   @@index([eventType, productId, createdAt])
   @@index([sessionId, createdAt])
   @@map("store_analytics_events")
+}
+
+model TechUser {
+  id                  String        @id @default(cuid())
+  name                String
+  email               String        @unique
+  role                String        @default("VIEWER") // DEVELOPER | VIEWER
+  passwordHash        String        @map("password_hash")
+  twoFactorSecret     String?       @map("two_factor_secret")
+  twoFactorEnabled    Boolean       @default(false) @map("two_factor_enabled")
+  lastTotpCounter     Int           @default(0) @map("last_totp_counter")
+  recoveryCodes       String?       @map("recovery_codes")
+  tokenVersion        Int           @default(1) @map("token_version")
+  isActive            Boolean       @default(true) @map("is_active")
+  failedLoginAttempts Int           @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime?     @map("locked_until")
+  lastLoginAt         DateTime?     @map("last_login_at")
+  lastLoginIp         String?       @map("last_login_ip")
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+  sessions            TechSession[]
+
+  @@map("tech_users")
+}
+
+model TechSession {
+  id           String    @id @default(cuid())
+  techUserId   String    @map("tech_user_id")
+  techUser     TechUser  @relation(fields: [techUserId], references: [id], onDelete: Cascade)
+  jti          String    @unique
+  userAgent    String?   @map("user_agent")
+  ipAddress    String?   @map("ip_address")
+  lastActiveAt DateTime  @default(now()) @map("last_active_at")
+  expiresAt    DateTime  @map("expires_at")
+  revokedAt    DateTime? @map("revoked_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([techUserId, revokedAt])
+  @@index([expiresAt])
+  @@map("tech_sessions")
+}
+
+model TechCheckSnapshot {
+  id          String   @id @default(cuid())
+  serviceKey  String   @unique @map("service_key")
+  status      String   // up | degraded | down | not_configured
+  latencyMs   Int?     @map("latency_ms")
+  summary     String?
+  payloadJson String   @map("payload_json")
+  checkedAt   DateTime @default(now()) @map("checked_at")
+  expiresAt   DateTime @map("expires_at")
+  checkedBy   String?  @map("checked_by")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([checkedAt])
+  @@map("tech_check_snapshots")
+}
+
+model TechIncident {
+  id               String    @id @default(cuid())
+  fingerprint      String
+  service          String
+  severity         String    @default("WARNING") // CRITICAL | WARNING | INFO
+  status           String    @default("OPEN") // OPEN | ACKNOWLEDGED | RESOLVED
+  title            String
+  message          String
+  detailsJson      String?   @map("details_json")
+  source           String    @default("internal")
+  notifiedChannels String?   @map("notified_channels")
+  acknowledgedBy   String?   @map("acknowledged_by")
+  acknowledgedAt   DateTime? @map("acknowledged_at")
+  resolvedBy       String?   @map("resolved_by")
+  resolvedAt       DateTime? @map("resolved_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([fingerprint, status])
+  @@map("tech_incidents")
+}
+
+model TechLogEntry {
+  id          String   @id @default(cuid())
+  level       String   @default("INFO") // INFO | WARN | ERROR | SECURITY
+  category    String   // auth | webhook | r2 | redis | cashfree | cron | http | uptime | system
+  message     String
+  metadataJson String? @map("metadata_json")
+  ipHash      String?  @map("ip_hash")
+  actorMasked String?  @map("actor_masked")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt, category, level])
+  @@map("tech_log_entries")
+}
+
+model AdminUser {
+  id                  String             @id @default(cuid())
+  name                String
+  email               String             @unique
+  phone               String?
+  role                String             @default("MANAGER") // ADMIN | MANAGER
+  status              String             @default("ACTIVE")  // INVITED | ACTIVE | DISABLED | DELETED
+  isActive            Boolean            @default(true) @map("is_active")
+  passwordHash        String?            @map("password_hash")
+  twoFactorSecret     String?            @map("two_factor_secret")
+  twoFactorEnabled    Boolean            @default(false) @map("two_factor_enabled")
+  lastTotpCounter     Int                @default(0) @map("last_totp_counter")
+  recoveryCodes       String?            @map("recovery_codes")
+  tokenVersion        Int                @default(1) @map("token_version")
+  failedLoginAttempts Int                @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime?          @map("locked_until")
+  lastActiveAt        DateTime           @default(now()) @map("last_active_at")
+  lastLoginAt         DateTime?          @map("last_login_at")
+  lastLoginMethod     String?            @map("last_login_method")
+  invitedByEmail      String?            @map("invited_by_email")
+  deletedAt           DateTime?          @map("deleted_at")
+  deletedByEmail      String?            @map("deleted_by_email")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+  sessions            AdminSession[]
+  inviteTokens        AdminInviteToken[]
+  auditLogs           AuditLog[]
+  stockMovements      StockMovement[]
+
+  @@index([role, status, deletedAt])
+  @@map("admin_users")
+}
+
+model AdminSession {
+  id           String    @id @default(cuid())
+  adminUserId  String    @map("admin_user_id")
+  adminUser    AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  jti          String    @unique
+  userAgent    String?   @map("user_agent")
+  ipAddress    String?   @map("ip_address")
+  loginMethod  String    @default("password") @map("login_method")
+  lastActiveAt DateTime  @default(now()) @map("last_active_at")
+  expiresAt    DateTime  @map("expires_at")
+  revokedAt    DateTime? @map("revoked_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([adminUserId, revokedAt])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+model AdminInviteToken {
+  id             String    @id @default(cuid())
+  adminUserId    String    @map("admin_user_id")
+  adminUser      AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  tokenHash      String    @unique @map("token_hash")
+  purpose        String    @default("INVITE") // INVITE | PASSWORD_RESET
+  expiresAt      DateTime  @map("expires_at")
+  usedAt         DateTime? @map("used_at")
+  createdByEmail String?   @map("created_by_email")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([adminUserId, purpose, usedAt])
+  @@map("admin_invite_tokens")
 }

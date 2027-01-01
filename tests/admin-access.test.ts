@@ -4,10 +4,10 @@ import { NextRequest } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { middleware } from "@/middleware";
 import { createAuthenticatedSession } from "@/lib/auth/session-server";
-import { POST as adminLoginPost } from "@/app/api/auth/admin-login/route";
-import { POST as logoutPost } from "@/app/api/auth/logout/route";
+import { POST as adminLoginPost } from "@/app/api/admin/auth/login/route";
+import { POST as adminLogoutPost } from "@/app/api/admin/auth/logout/route";
+import { GET as adminMeGet } from "@/app/api/admin/auth/me/route";
 import { GET as adminAnalyticsGet } from "@/app/api/admin/analytics/route";
-import { GET as meGet } from "@/app/api/auth/me/route";
 
 describe("Admin Access, Dashboard Routing, Role Guards & Rate Limiting", () => {
   const unique = Date.now();
@@ -19,7 +19,12 @@ describe("Admin Access, Dashboard Routing, Role Guards & Rate Limiting", () => {
   let adminUser: any;
   let customerCookie = "";
 
+  const testIp = "10.99.1.10";
+
   beforeAll(async () => {
+    await prisma.rateLimitAttempt.deleteMany({
+      where: { key: { in: [`admin:${customerEmail}`, `admin:${adminEmail}`, `admin_ip:${testIp}`] } },
+    });
     const hash = await bcrypt.hash(password, 10);
     customerUser = await prisma.user.create({
       data: {
@@ -31,14 +36,14 @@ describe("Admin Access, Dashboard Routing, Role Guards & Rate Limiting", () => {
         emailVerified: true,
       },
     });
-    adminUser = await prisma.user.create({
+    adminUser = await prisma.adminUser.create({
       data: {
         name: "Platform Admin",
         email: adminEmail,
         passwordHash: hash,
         role: "ADMIN",
+        status: "ACTIVE",
         isActive: true,
-        emailVerified: true,
       },
     });
 
@@ -47,13 +52,16 @@ describe("Admin Access, Dashboard Routing, Role Guards & Rate Limiting", () => {
   });
 
   afterAll(async () => {
-    const ids = [customerUser?.id, adminUser?.id].filter(Boolean);
-    if (ids.length > 0) {
-      await prisma.session.deleteMany({ where: { userId: { in: ids } } });
-      await prisma.user.deleteMany({ where: { id: { in: ids } } });
+    if (customerUser?.id) {
+      await prisma.session.deleteMany({ where: { userId: customerUser.id } });
+      await prisma.user.deleteMany({ where: { id: customerUser.id } });
+    }
+    if (adminUser?.id) {
+      await prisma.adminSession.deleteMany({ where: { adminUserId: adminUser.id } });
+      await prisma.adminUser.deleteMany({ where: { id: adminUser.id } });
     }
     await prisma.rateLimitAttempt.deleteMany({
-      where: { key: { in: [`admin:${customerEmail}`, `admin:${adminEmail}`, "admin_ip:127.0.0.1"] } },
+      where: { key: { in: [`admin:${customerEmail}`, `admin:${adminEmail}`, `admin_ip:${testIp}`] } },
     });
   });
 
@@ -79,7 +87,7 @@ describe("Admin Access, Dashboard Routing, Role Guards & Rate Limiting", () => {
     expect(apiRes.status).toBe(401);
   });
 
-  it("signed-in customer: can open /admin/login without 403, /admin redirects to /admin/login, but receives 403 on /admin/dashboard and admin APIs", async () => {
+  it("signed-in customer: can open /admin/login without 403, /admin redirects to /admin/login, but receives 403/401 on /admin/dashboard and admin APIs", async () => {
     const loginPageRes = await middleware(
       new NextRequest("http://localhost:3000/admin/login", {
         headers: { host: "localhost:3000", cookie: customerCookie },
@@ -102,33 +110,38 @@ describe("Admin Access, Dashboard Routing, Role Guards & Rate Limiting", () => {
     );
     expect(dashboardRes.status).toBe(403);
 
-    // Even if client spoofs role header, server enforces PostgreSQL role
     const apiRes = await adminAnalyticsGet(
       new Request("http://localhost:3000/api/admin/analytics", {
-        headers: { cookie: customerCookie, "x-user-role": "SUPER_ADMIN" },
+        headers: { cookie: customerCookie, "x-user-role": "ADMIN" },
       })
     );
-    expect(apiRes.status).toBe(403);
+    expect([401, 403]).toContain(apiRes.status);
   });
 
   it("rate limits admin login and returns generic error for wrong credentials or customer accounts", async () => {
-    // Customer trying to sign into admin portal gets generic error (does not leak role)
     const custAttempt = await adminLoginPost(
-      new Request("http://localhost:3000/api/auth/admin-login", {
+      new Request("http://localhost:3000/api/admin/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json", origin: "http://localhost:3000" },
+        headers: {
+          "Content-Type": "application/json",
+          origin: "http://localhost:3000",
+          "x-forwarded-for": testIp,
+        },
         body: JSON.stringify({ email: customerEmail, password }),
       })
     );
     expect(custAttempt.status).toBe(401);
     expect((await custAttempt.json()).message).toBe("Invalid credentials or insufficient access");
 
-    // Wrong password on admin account returns identical generic error and locks after 5 attempts
     for (let i = 0; i < 4; i++) {
       const bad = await adminLoginPost(
-        new Request("http://localhost:3000/api/auth/admin-login", {
+        new Request("http://localhost:3000/api/admin/auth/login", {
           method: "POST",
-          headers: { "Content-Type": "application/json", origin: "http://localhost:3000" },
+          headers: {
+            "Content-Type": "application/json",
+            origin: "http://localhost:3000",
+            "x-forwarded-for": testIp,
+          },
           body: JSON.stringify({ email: adminEmail, password: "WrongPassword123!" }),
         })
       );
@@ -137,37 +150,43 @@ describe("Admin Access, Dashboard Routing, Role Guards & Rate Limiting", () => {
     }
 
     const locked = await adminLoginPost(
-      new Request("http://localhost:3000/api/auth/admin-login", {
+      new Request("http://localhost:3000/api/admin/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json", origin: "http://localhost:3000" },
+        headers: {
+          "Content-Type": "application/json",
+          origin: "http://localhost:3000",
+          "x-forwarded-for": testIp,
+        },
         body: JSON.stringify({ email: adminEmail, password: "WrongPassword123!" }),
       })
     );
     expect(locked.status).toBe(429);
     expect((await locked.json()).code).toBe("ACCOUNT_LOCKED");
 
-    // Clear rate-limit lock before testing valid login
     await prisma.rateLimitAttempt.deleteMany({
-      where: { key: { in: [`admin:${adminEmail}`, "admin_ip:127.0.0.1"] } },
+      where: { key: { in: [`admin:${adminEmail}`, `admin_ip:${testIp}`] } },
     });
   });
 
-  it("admin: signs in via /api/auth/admin-login, redirects /admin -> /admin/dashboard, persists on refresh, and revokes on logout", async () => {
+  it("admin: signs in via /api/admin/auth/login, redirects /admin -> /admin/dashboard, persists on refresh, and revokes on logout", async () => {
     const loginRes = await adminLoginPost(
-      new Request("http://localhost:3000/api/auth/admin-login", {
+      new Request("http://localhost:3000/api/admin/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json", origin: "http://localhost:3000" },
+        headers: {
+          "Content-Type": "application/json",
+          origin: "http://localhost:3000",
+          "x-forwarded-for": testIp,
+        },
         body: JSON.stringify({ email: adminEmail, password }),
       })
     );
     expect(loginRes.status).toBe(200);
     const setCookie = loginRes.headers.get("set-cookie") || "";
-    expect(setCookie).toContain("d19_token=");
+    expect(setCookie).toContain("d19_admin_token=");
     expect(setCookie).toContain("HttpOnly");
-    const adminToken = decodeURIComponent(setCookie.match(/d19_token=([^;]+)/)![1]);
-    const adminCookie = `d19_token=${adminToken}`;
+    const adminToken = decodeURIComponent(setCookie.match(/d19_admin_token=([^;]+)/)![1]);
+    const adminCookie = `d19_admin_token=${adminToken}`;
 
-    // /admin redirects to /admin/dashboard
     const redirectRes = await middleware(
       new NextRequest("http://localhost:3000/admin", {
         headers: { host: "localhost:3000", cookie: adminCookie },
@@ -176,7 +195,6 @@ describe("Admin Access, Dashboard Routing, Role Guards & Rate Limiting", () => {
     expect(redirectRes.status).toBe(307);
     expect(redirectRes.headers.get("location")).toContain("/admin/dashboard");
 
-    // /admin/dashboard passes middleware
     const dashRes = await middleware(
       new NextRequest("http://localhost:3000/admin/dashboard", {
         headers: { host: "localhost:3000", cookie: adminCookie },
@@ -184,9 +202,8 @@ describe("Admin Access, Dashboard Routing, Role Guards & Rate Limiting", () => {
     );
     expect(dashRes.status).toBe(200);
 
-    // Persists across refresh (/api/auth/me + /api/admin/analytics)
-    const meRes = await meGet(
-      new Request("http://localhost:3000/api/auth/me", { headers: { cookie: adminCookie } })
+    const meRes = await adminMeGet(
+      new Request("http://localhost:3000/api/admin/auth/me", { headers: { cookie: adminCookie } })
     );
     expect(meRes.status).toBe(200);
     expect((await meRes.json()).user?.role).toBe("ADMIN");
@@ -196,11 +213,14 @@ describe("Admin Access, Dashboard Routing, Role Guards & Rate Limiting", () => {
     );
     expect(analyticsRes.status).toBe(200);
 
-    // Logout destroys session and blocks subsequent admin access
-    const logoutRes = await logoutPost(
-      new Request("http://localhost:3000/api/auth/logout", {
+    const logoutRes = await adminLogoutPost(
+      new Request("http://localhost:3000/api/admin/auth/logout", {
         method: "POST",
-        headers: { "Content-Type": "application/json", origin: "http://localhost:3000", cookie: adminCookie },
+        headers: {
+          "Content-Type": "application/json",
+          origin: "http://localhost:3000",
+          cookie: adminCookie,
+        },
         body: JSON.stringify({}),
       })
     );

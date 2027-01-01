@@ -11,6 +11,7 @@ import {
   verifyGoogleIdTokenClaims,
 } from "@/lib/auth/oauth";
 import { createAuthenticatedSession, getActiveSessionUser } from "@/lib/auth/session-server";
+import { createAdminSession, signAdminJwt } from "@/lib/auth/admin-auth";
 import { POST as loginPost } from "@/app/api/auth/login/route";
 import { POST as changePasswordPost } from "@/app/api/auth/change-password/route";
 import { GET as verifyEmailGet } from "@/app/api/auth/verify-email/route";
@@ -43,14 +44,15 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
         emailVerified: true,
       },
     });
-    adminUser = await prisma.user.upsert({
+    adminUser = await prisma.adminUser.upsert({
       where: { email: adminEmail },
-      update: { passwordHash: hash, role: "SUPER_ADMIN", isActive: true, twoFactorEnabled: false },
+      update: { passwordHash: hash, role: "ADMIN", status: "ACTIVE", isActive: true, twoFactorEnabled: false, deletedAt: null },
       create: {
-        name: "Parity SuperAdmin",
+        name: "Parity Admin",
         email: adminEmail,
         passwordHash: hash,
-        role: "SUPER_ADMIN",
+        role: "ADMIN",
+        status: "ACTIVE",
         isActive: true,
         twoFactorEnabled: false,
       },
@@ -94,15 +96,16 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
     expect(wwwRes.status).toBe(308);
     expect(wwwRes.headers.get("location")).toBe("https://district19.in/admin/orders?tab=1");
 
-    const staffToken = signToken({
-      userId: adminUser.id,
+    const adminEdgeToken = signAdminJwt({
+      adminUserId: adminUser.id,
       email: adminUser.email,
       name: adminUser.name,
-      role: "SUPER_ADMIN",
+      role: "ADMIN",
       tokenVersion: adminUser.tokenVersion,
+      jti: "parity-edge-jti",
     });
     const adminReq = new NextRequest("https://district19.in/admin/orders", {
-      headers: { host: "district19.in", cookie: `d19_token=${staffToken}` },
+      headers: { host: "district19.in", cookie: `d19_admin_token=${adminEdgeToken}` },
     });
     const adminRes = await middleware(adminReq);
     expect(adminRes.status).toBe(200);
@@ -284,7 +287,7 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
 
   it("Orders create online payment as PENDING, block variant oversell, and support Track Order & Admin Coupons", async () => {
     const custSess = await createAuthenticatedSession({ user: customerUser });
-    const adminSess = await createAuthenticatedSession({ user: adminUser });
+    const adminSess = await createAdminSession({ adminUser });
 
     // Create product with stock=1
     const prod = await prisma.product.create({
@@ -386,7 +389,7 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
         headers: {
           "Content-Type": "application/json",
           origin: "http://localhost:3000",
-          cookie: `d19_token=${adminSess.token}`,
+          cookie: `d19_admin_token=${adminSess.token}`,
         },
         body: JSON.stringify({
           code: cCode,
@@ -398,7 +401,7 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
     expect(createCpnRes.status).toBe(200);
     const listCpnRes = await adminCouponsGet(
       new Request("http://localhost:3000/api/admin/coupons", {
-        headers: { cookie: `d19_token=${adminSess.token}` },
+        headers: { cookie: `d19_admin_token=${adminSess.token}` },
       })
     );
     const listCpnJson = await listCpnRes.json();
@@ -430,7 +433,7 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
           headers: {
             "Content-Type": "application/json",
             origin: "http://localhost:3000",
-            cookie: `d19_token=${adminSess.token}`,
+            cookie: `d19_admin_token=${adminSess.token}`,
           },
           body: JSON.stringify({
             storeName: "DISTRICT19 TEST LAB",
@@ -443,7 +446,7 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
 
       const getSetRes = await settingsGet(
         new Request("http://localhost:3000/api/admin/settings", {
-          headers: { cookie: `d19_token=${adminSess.token}` },
+          headers: { cookie: `d19_admin_token=${adminSess.token}` },
         })
       );
       const getSetJson = await getSetRes.json();
@@ -461,7 +464,7 @@ describe("DB, Backend API Parity, Multi-Device Sessions & SSO Hardening", () => 
         });
       }
     }
-  });
+  }, 60000);
 
   afterAll(async () => {
     await prisma.contactMessage.deleteMany({

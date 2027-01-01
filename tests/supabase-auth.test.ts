@@ -30,7 +30,7 @@ vi.mock("@supabase/ssr", () => ({
 import { GET as authCallbackGet } from "@/app/auth/callback/route";
 import { GET as googleOAuthStartGet } from "@/app/api/auth/oauth/google/route";
 import { POST as loginPost } from "@/app/api/auth/login/route";
-import { isSupabaseAuthConfigured, isStaffRole } from "@/lib/auth/supabase";
+import { isSupabaseAuthConfigured } from "@/lib/auth/supabase";
 import { getAppBaseUrl } from "@/lib/auth/oauth";
 
 describe("Supabase Auth & Google OAuth Callback Flow", () => {
@@ -121,9 +121,6 @@ describe("Supabase Auth & Google OAuth Callback Flow", () => {
     expect(isSupabaseAuthConfigured()).toBe(true);
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     expect(isSupabaseAuthConfigured()).toBe(false);
-    expect(isStaffRole("SUPER_ADMIN")).toBe(true);
-    expect(isStaffRole("ADMIN")).toBe(true);
-    expect(isStaffRole("CUSTOMER")).toBe(false);
   });
 
   it("prefers the active request host over a stale AUTH_REDIRECT_URL for OAuth redirects", () => {

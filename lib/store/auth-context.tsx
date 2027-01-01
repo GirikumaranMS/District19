@@ -35,7 +35,7 @@ export interface UserProfile {
   emailVerified?: boolean;
   hasPassword?: boolean;
   lastLoginMethod?: string | null;
-  role: "SUPER_ADMIN" | "ADMIN" | "MANAGER" | "STAFF" | "CUSTOMER";
+  role: "CUSTOMER";
   phone?: string;
   avatar?: string;
   twoFactorEnabled?: boolean;
@@ -66,17 +66,6 @@ interface AuthContextType {
     success: boolean;
     message?: string;
     code?: string;
-    user?: UserProfile;
-    requires2FA?: boolean;
-  }>;
-  adminLogin: (
-    email: string,
-    password: string,
-    twoFactorCode?: string,
-    recoveryCode?: string
-  ) => Promise<{
-    success: boolean;
-    message?: string;
     user?: UserProfile;
     requires2FA?: boolean;
   }>;
@@ -265,39 +254,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const adminLogin = async (
-    email: string,
-    password: string,
-    twoFactorCode?: string,
-    recoveryCode?: string
-  ) => {
-    try {
-      const res = await fetch("/api/auth/admin-login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-district19-client": "web",
-        },
-        body: JSON.stringify({ email, password, twoFactorCode, recoveryCode }),
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.user) {
-        setUser(data.user);
-        router.refresh();
-        return { success: true, user: data.user };
-      }
-      return {
-        success: false,
-        message: data.message || "Invalid credentials or insufficient access",
-        requires2FA: data.requires2FA,
-      };
-    } catch (err: any) {
-      return { success: false, message: err.message || "Login failed" };
-    }
-  };
-
   const register = async (name: string, email: string, password: string, phone?: string) => {
     try {
       const res = await fetch("/api/auth/register", {
@@ -402,11 +358,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const isAdmin =
-    user?.role === "SUPER_ADMIN" ||
-    user?.role === "ADMIN" ||
-    user?.role === "MANAGER" ||
-    user?.role === "STAFF";
+  const isAdmin = false;
 
   return (
     <AuthContext.Provider
@@ -421,7 +373,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         consumeIntentFor,
         showToast,
         login,
-        adminLogin,
         refreshUser,
         refreshPolicy,
         startOAuthLogin,

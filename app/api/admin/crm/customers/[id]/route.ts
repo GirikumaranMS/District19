@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db/prisma";
-import { requireManager } from "@/lib/auth/guards";
+import { requireAdminOnly } from "@/lib/auth/admin-auth";
 import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
 import { getCrmSegmentRules, resolveCustomerSegment } from "@/lib/crm/segments";
@@ -23,7 +23,7 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireManager(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -284,7 +284,7 @@ export async function PATCH(
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireManager(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -319,7 +319,7 @@ export async function PATCH(
     });
 
     await createAuditLog({
-      actorId: auth.user.userId,
+      adminActorId: auth.user.adminUserId,
       actorEmail: auth.user.email,
       actorRole: auth.user.role,
       action: "UPDATE",

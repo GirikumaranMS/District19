@@ -222,6 +222,26 @@ const nextConfig = {
         ],
       },
       {
+        source: "/tech/:path*",
+        headers: [
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow",
+          },
+          ...noStoreHeaders,
+        ],
+      },
+      {
+        source: "/api/tech/:path*",
+        headers: [
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow",
+          },
+          ...noStoreHeaders,
+        ],
+      },
+      {
         source: "/:path*",
         headers: [
           {

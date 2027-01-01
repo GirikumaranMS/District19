@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import prisma from "@/lib/db/prisma";
-import { requireStaff, requireManager, requireSuperAdmin } from "@/lib/auth/guards";
+import { requireManagerAccess } from "@/lib/auth/admin-auth";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
 import { isProductSize, compareProductSizes } from "@/config/sizes";
@@ -12,7 +12,7 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    const auth = await requireStaff(req);
+    const auth = await requireManagerAccess(req);
     if (auth.errorResponse) return auth.errorResponse;
 
     const { id } = params;
@@ -45,7 +45,7 @@ export async function PUT(
     const csrf = validateCsrf(req);
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-    const auth = await requireManager(req);
+    const auth = await requireManagerAccess(req);
     if (auth.errorResponse) return auth.errorResponse;
 
     const { id } = params;
@@ -168,7 +168,7 @@ export async function PUT(
 
     // Record in AuditLog
     await createAuditLog({
-      actorId: auth.user.userId,
+      adminActorId: auth.user.adminUserId,
       actorEmail: auth.user.email,
       actorRole: auth.user.role,
       action: "UPDATE",
@@ -227,8 +227,7 @@ export async function DELETE(
     const csrf = validateCsrf(req);
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-    // Permanent product deletion strictly requires SUPER_ADMIN
-    const auth = await requireSuperAdmin(req);
+    const auth = await requireManagerAccess(req);
     if (auth.errorResponse) return auth.errorResponse;
 
     const { id } = params;
@@ -240,7 +239,7 @@ export async function DELETE(
     await prisma.product.delete({ where: { id } });
 
     await createAuditLog({
-      actorId: auth.user.userId,
+      adminActorId: auth.user.adminUserId,
       actorEmail: auth.user.email,
       actorRole: auth.user.role,
       action: "DELETE",

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { RefreshCw, Download } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { useAdminAuth } from "@/lib/store/admin-auth-context";
 import {
   AdminPageHeader,
   AdminCard,
@@ -42,7 +43,10 @@ function statusBadgeTone(status: string): "success" | "warning" | "danger" | "in
 }
 
 export default function AdminDashboardPage() {
+  const { adminUser } = useAdminAuth();
+  const isAdminRole = adminUser?.role === "ADMIN";
   const [data, setData] = useState<any>(null);
+  const [catalogData, setCatalogData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [timeRange, setTimeRange] = useState<DashboardRange>("30d");
@@ -50,24 +54,40 @@ export default function AdminDashboardPage() {
   const fetchDashboardData = useCallback(
     (range: DashboardRange = timeRange, silent = false) => {
       if (!silent) setIsRefreshing(true);
-      fetch(`/api/admin/analytics?range=${range}`, { cache: "no-store" })
-        .then((res) => {
-          if (!res.ok) throw new Error("Failed to load analytics");
-          return res.json();
-        })
-        .then((d) => setData(d))
-        .catch((err) => console.error("Admin dashboard fetch error:", err))
-        .finally(() => {
-          setLoading(false);
-          setIsRefreshing(false);
-        });
+      if (isAdminRole) {
+        fetch(`/api/admin/analytics?range=${range}`, { cache: "no-store" })
+          .then((res) => {
+            if (!res.ok) throw new Error("Failed to load analytics");
+            return res.json();
+          })
+          .then((d) => setData(d))
+          .catch((err) => console.error("Admin dashboard fetch error:", err))
+          .finally(() => {
+            setLoading(false);
+            setIsRefreshing(false);
+          });
+      } else {
+        fetch("/api/admin/dashboard", { cache: "no-store" })
+          .then((res) => {
+            if (!res.ok) throw new Error("Failed to load catalog metrics");
+            return res.json();
+          })
+          .then((d) => setCatalogData(d))
+          .catch((err) => console.error("Manager dashboard fetch error:", err))
+          .finally(() => {
+            setLoading(false);
+            setIsRefreshing(false);
+          });
+      }
     },
-    [timeRange]
+    [timeRange, isAdminRole]
   );
 
   useEffect(() => {
-    fetchDashboardData(timeRange);
-  }, [timeRange, fetchDashboardData]);
+    if (adminUser) {
+      fetchDashboardData(timeRange);
+    }
+  }, [adminUser, timeRange, fetchDashboardData]);
 
   const handleExportReport = () => {
     const orders: Array<any> = data?.recentOrders || [];
@@ -98,6 +118,152 @@ export default function AdminDashboardPage() {
       <div className="py-24 flex items-center justify-center gap-2 text-sm text-[var(--admin-text-muted)]">
         <RefreshCw className="w-4 h-4 animate-spin text-[var(--admin-accent)]" />
         <span>Loading dashboard...</span>
+      </div>
+    );
+  }
+
+  if (!isAdminRole) {
+    const cm = catalogData?.catalogMetrics || {
+      totalProducts: 0,
+      activeProducts: 0,
+      totalVariants: 0,
+      lowStockVariants: 0,
+      outOfStockVariants: 0,
+      priceCheckProductsCount: 0,
+      categoriesCount: 0,
+    };
+    const lowStockList: Array<any> = catalogData?.lowStockList || [];
+    const recentProducts: Array<any> = catalogData?.recentProducts || [];
+
+    return (
+      <div className="space-y-6">
+        <AdminPageHeader
+          title="Catalog dashboard"
+          actions={
+            <>
+              <AdminButton
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => fetchDashboardData(timeRange)}
+                isLoading={isRefreshing}
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Refresh
+              </AdminButton>
+              <Link href="/admin/products/new">
+                <AdminButton type="button" variant="primary">
+                  Add product
+                </AdminButton>
+              </Link>
+            </>
+          }
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <AdminStatCard
+            label="Active products"
+            value={cm.activeProducts ?? 0}
+            hint={`${cm.totalProducts ?? 0} total · ${cm.categoriesCount ?? 0} categories`}
+          />
+          <AdminStatCard
+            label="Total variants"
+            value={cm.totalVariants ?? 0}
+            hint="Tracked size/color SKUs"
+          />
+          <AdminStatCard
+            label="Low stock"
+            value={cm.lowStockVariants ?? 0}
+            hint={`${cm.outOfStockVariants ?? 0} out of stock`}
+          />
+          <AdminStatCard
+            label="Price check"
+            value={cm.priceCheckProductsCount ?? 0}
+            hint="Items missing price"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <AdminCard title="Low stock variants" noPadding>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr>
+                    <th className={adminThClass}>Product</th>
+                    <th className={adminThClass}>Variant</th>
+                    <th className={`${adminThClass} text-right`}>Stock</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lowStockList.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-4 py-8 text-center text-sm text-[var(--admin-text-muted)]">
+                        All variants healthy in stock.
+                      </td>
+                    </tr>
+                  ) : (
+                    lowStockList.map((v) => (
+                      <tr key={v.id} className="hover:bg-[var(--admin-surface-2)]">
+                        <td className={`${adminTdClass} font-medium`}>
+                          <Link href="/admin/inventory" className="hover:underline">
+                            {v.product?.name || "Product"}
+                          </Link>
+                        </td>
+                        <td className={`${adminTdClass} text-[var(--admin-text-muted)]`}>
+                          {v.color} / {v.size}
+                        </td>
+                        <td className={`${adminTdClass} text-right tabular-nums`}>
+                          <AdminBadge tone={v.stock <= 0 ? "danger" : "warning"}>
+                            {v.stock}
+                          </AdminBadge>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </AdminCard>
+
+          <AdminCard title="Recent catalog updates" noPadding>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr>
+                    <th className={adminThClass}>Product</th>
+                    <th className={adminThClass}>Category</th>
+                    <th className={`${adminThClass} text-right`}>Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentProducts.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-4 py-8 text-center text-sm text-[var(--admin-text-muted)]">
+                        No catalog items yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    recentProducts.map((p) => (
+                      <tr key={p.id} className="hover:bg-[var(--admin-surface-2)]">
+                        <td className={`${adminTdClass} font-medium`}>
+                          <Link href="/admin/products" className="hover:underline">
+                            {p.name}
+                          </Link>
+                        </td>
+                        <td className={`${adminTdClass} text-[var(--admin-text-muted)]`}>
+                          {p.category}
+                        </td>
+                        <td className={`${adminTdClass} text-right tabular-nums`}>
+                          {formatCurrency(p.price ?? 0)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </AdminCard>
+        </div>
       </div>
     );
   }

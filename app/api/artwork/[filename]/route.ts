@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
-import { isStaffOrAbove } from "@/lib/auth/jwt";
+import { getActiveAdminSession } from "@/lib/auth/admin-auth";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
 import { getClientSessionId } from "@/lib/auth/rate-limiter";
 import prisma from "@/lib/db/prisma";
@@ -30,7 +30,8 @@ export async function GET(
       );
     }
 
-    // 2. Resolve live active session user (checks DB active status, tokenVersion, Session revocation)
+    // 2. Resolve live active session user or admin session
+    const activeAdmin = await getActiveAdminSession(req);
     const activeUser = await getActiveSessionUser(req);
     const userPayload = activeUser ? { userId: activeUser.id, role: activeUser.role } : null;
     const clientSessionId = getClientSessionId(req);
@@ -38,8 +39,8 @@ export async function GET(
     // 3. Authorization Check
     let isAuthorized = false;
 
-    // Admin staff, managers, and superadmins always have read access to inspect customer artwork
-    if (userPayload && isStaffOrAbove(userPayload.role)) {
+    // Authenticated Admin / Manager always has read access to inspect customer artwork
+    if (activeAdmin.user) {
       isAuthorized = true;
     }
 

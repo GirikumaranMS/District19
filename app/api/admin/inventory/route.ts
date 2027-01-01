@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import prisma from "@/lib/db/prisma";
-import { requireStaff, requireManager } from "@/lib/auth/guards";
+import { requireManagerAccess } from "@/lib/auth/admin-auth";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
 import { compareProductSizes } from "@/config/sizes";
@@ -16,7 +16,7 @@ const updateStockSchema = z.object({
 
 export async function GET(req: Request) {
   try {
-    const auth = await requireStaff(req);
+    const auth = await requireManagerAccess(req);
     if (auth.errorResponse) return auth.errorResponse;
 
     const rawVariants = await prisma.productVariant.findMany({
@@ -44,7 +44,7 @@ export async function PUT(req: Request) {
     const csrf = validateCsrf(req);
     if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-    const auth = await requireManager(req);
+    const auth = await requireManagerAccess(req);
     if (auth.errorResponse) return auth.errorResponse;
 
     const parsed = updateStockSchema.safeParse(await req.json().catch(() => ({})));
@@ -83,7 +83,7 @@ export async function PUT(req: Request) {
             previousStock: previousVariant.stock,
             newStock,
             reason: reason || "Manual stock update in Admin",
-            userId: auth.user.userId,
+            adminUserId: auth.user.adminUserId,
           },
         });
       }
@@ -92,7 +92,7 @@ export async function PUT(req: Request) {
     });
 
     await createAuditLog({
-      actorId: auth.user.userId,
+      adminActorId: auth.user.adminUserId,
       actorEmail: auth.user.email,
       actorRole: auth.user.role,
       action: "UPDATE",

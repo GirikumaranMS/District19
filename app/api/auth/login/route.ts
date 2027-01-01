@@ -161,9 +161,8 @@ export async function POST(req: Request) {
     // 7. Reset Rate Limiter on successful credentials
     await resetFailedAttempts(user.email, clientIp);
 
-    // 8. Session Duration: 8 hours for Admin/Staff sessions, 7 days inactivity for customers
-    const isAdminUser = ["SUPER_ADMIN", "ADMIN", "MANAGER", "STAFF"].includes(user.role);
-    const sessionMaxAgeSeconds = isAdminUser ? 8 * 60 * 60 : 7 * 24 * 60 * 60;
+    // 8. Customer session duration: 7 days inactivity (admin panel uses isolated /api/admin/auth/login)
+    const sessionMaxAgeSeconds = 7 * 24 * 60 * 60;
 
     const used2FA = Boolean(user.twoFactorEnabled && (twoFactorCode || recoveryCode));
     const loginMethod = used2FA ? "password_2fa" : "password";

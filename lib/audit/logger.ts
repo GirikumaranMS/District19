@@ -2,9 +2,10 @@ import prisma from "@/lib/db/prisma";
 
 export interface LogAuditParams {
   actorId?: string;
+  adminActorId?: string;
   actorEmail?: string;
   actorRole?: string;
-  action: "CREATE" | "UPDATE" | "DELETE" | "STATUS_CHANGE" | "LOGIN" | "LOGOUT" | "SECURITY_LOCKOUT" | "PASSWORD_CHANGE";
+  action: "CREATE" | "UPDATE" | "DELETE" | "STATUS_CHANGE" | "LOGIN" | "LOGOUT" | "SECURITY_LOCKOUT" | "PASSWORD_CHANGE" | "INVITE" | "DISABLE" | "REACTIVATE";
   entity:
     | "Order"
     | "Product"
@@ -12,6 +13,7 @@ export interface LogAuditParams {
     | "Coupon"
     | "ContentBlock"
     | "User"
+    | "AdminUser"
     | "StoreSetting"
     | "Auth"
     | "Payment"
@@ -96,7 +98,7 @@ export async function createAuditLog(params: LogAuditParams) {
         ? JSON.stringify(cleanAfter)
         : cleanAfter || null;
 
-    // Only link actorId if it corresponds to an existing user in the User table
+    // Only link actorId if it corresponds to an existing storefront User, or adminActorId for AdminUser
     let actorIdValue: string | null = null;
     if (params.actorId && !params.actorId.startsWith("system") && params.actorId !== "guest") {
       try {
@@ -110,9 +112,24 @@ export async function createAuditLog(params: LogAuditParams) {
       } catch {}
     }
 
+    let adminActorIdValue: string | null = null;
+    const candidateAdminId = params.adminActorId || (!actorIdValue && params.actorId ? params.actorId : undefined);
+    if (candidateAdminId && !candidateAdminId.startsWith("system") && candidateAdminId !== "guest") {
+      try {
+        const adminExists = await prisma.adminUser.findUnique({
+          where: { id: candidateAdminId },
+          select: { id: true },
+        });
+        if (adminExists) {
+          adminActorIdValue = adminExists.id;
+        }
+      } catch {}
+    }
+
     const log = await prisma.auditLog.create({
       data: {
         actorId: actorIdValue,
+        adminActorId: adminActorIdValue,
         actorEmail: params.actorEmail || (params.actorId?.startsWith("system") ? params.actorId : null),
         actorRole: params.actorRole || (params.actorId?.startsWith("system") ? "SYSTEM" : null),
         action: params.action,

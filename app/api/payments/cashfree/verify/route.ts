@@ -65,10 +65,14 @@ export async function POST(req: Request) {
       );
     }
 
+    const { getActiveAdminSession, hasAdminRole } = await import("@/lib/auth/admin-auth");
+    const activeAdmin = await getActiveAdminSession(req);
+    const isAuthorizedAdmin = Boolean(activeAdmin.user && hasAdminRole(activeAdmin.user.role, "ADMIN"));
+
     if (
       order.userId &&
       authUser?.id !== order.userId &&
-      !["SUPER_ADMIN", "ADMIN", "MANAGER"].includes(authUser?.role || "")
+      !isAuthorizedAdmin
     ) {
       return NextResponse.json(
         { success: false, message: "Forbidden." },

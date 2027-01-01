@@ -5,12 +5,6 @@ import type { User } from "@prisma/client";
 import prisma from "@/lib/db/prisma";
 import { claimGuestOrdersForUser } from "@/lib/auth/claim-guest-orders";
 
-const STAFF_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MANAGER", "STAFF"]);
-
-export function isStaffRole(role: string | null | undefined): boolean {
-  return Boolean(role && STAFF_ROLES.has(role.toUpperCase()));
-}
-
 export function getSupabaseServerConfig(): { url: string | undefined; anonKey: string | undefined } {
   return {
     url: process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL,

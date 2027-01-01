@@ -4,14 +4,12 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import {
   getAuthCookieOptions,
-  isStaffOrAbove,
   signToken,
   verifyToken,
   type TokenPayload,
 } from "@/lib/auth/jwt";
 import { getClientIp } from "@/lib/auth/rate-limiter";
 
-const ADMIN_INACTIVITY_MS = 8 * 60 * 60 * 1000;
 const CUSTOMER_INACTIVITY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days inactivity timeout for customers
 
 export async function getSessionPayload(req?: Request): Promise<TokenPayload | null> {
@@ -152,7 +150,7 @@ export async function getActiveSessionUser(req?: Request) {
     return null;
   }
 
-  const maxIdleMs = isStaffOrAbove(user.role) ? ADMIN_INACTIVITY_MS : CUSTOMER_INACTIVITY_MS;
+  const maxIdleMs = CUSTOMER_INACTIVITY_MS;
   if (user.lastActiveAt && Date.now() - user.lastActiveAt.getTime() > maxIdleMs) {
     return null;
   }

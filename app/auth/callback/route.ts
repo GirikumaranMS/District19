@@ -4,7 +4,6 @@ import { sanitizeReturnUrl } from "@/lib/auth/safe-redirect";
 import { getAppBaseUrl } from "@/lib/auth/oauth";
 import {
   getSupabaseServerConfig,
-  isStaffRole,
   syncSupabaseUserRecord,
 } from "@/lib/auth/supabase";
 import { attachSessionCookie, createAuthenticatedSession } from "@/lib/auth/session-server";
@@ -111,7 +110,7 @@ export async function GET(req: Request) {
       return NextResponse.redirect(`${baseUrl}/login?oauth_error=account_disabled`);
     }
 
-    const sessionMaxAgeSeconds = isStaffRole(prismaUser.role) ? 8 * 60 * 60 : 7 * 24 * 60 * 60;
+    const sessionMaxAgeSeconds = 7 * 24 * 60 * 60;
     const { token, maxAgeSeconds } = await createAuthenticatedSession({
       user: {
         id: prismaUser.id,
@@ -137,8 +136,7 @@ export async function GET(req: Request) {
       afterState: { method: prismaUser.lastLoginMethod || "google", provider: "supabase" },
     }).catch((err) => console.warn("[auth/callback] audit log skipped:", err));
 
-    const targetRedirect =
-      isStaffRole(prismaUser.role) && nextPath === "/account" ? "/admin/dashboard" : nextPath;
+    const targetRedirect = nextPath;
 
     const res = NextResponse.redirect(`${baseUrl}${targetRedirect}`);
     for (const { name, value, options } of cookiesToSet) {

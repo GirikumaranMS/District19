@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db/prisma";
-import { requireManager } from "@/lib/auth/guards";
+import { requireManagerAccess } from "@/lib/auth/admin-auth";
 import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
 import { GARMENT_LIST } from "@/config/garments";
@@ -25,7 +25,7 @@ const upsertBlankSchema = z.object({
 });
 
 export async function GET(req: Request) {
-  const auth = await requireManager(req);
+  const auth = await requireManagerAccess(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -56,7 +56,7 @@ export async function PUT(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireManager(req);
+  const auth = await requireManagerAccess(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   const parsed = updateBlankSchema.safeParse(await req.json().catch(() => ({})));
@@ -93,7 +93,7 @@ export async function PUT(req: Request) {
           previousStock: existing.available,
           newStock: available,
           reason: reason || "Manual blank stock update",
-          userId: auth.user.userId,
+          adminUserId: auth.user.adminUserId,
         },
       });
     }
@@ -101,7 +101,7 @@ export async function PUT(req: Request) {
   });
 
   await createAuditLog({
-    actorId: auth.user.userId,
+    adminActorId: auth.user.adminUserId,
     actorEmail: auth.user.email,
     actorRole: auth.user.role,
     action: "UPDATE",
@@ -118,7 +118,7 @@ export async function POST(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireManager(req);
+  const auth = await requireManagerAccess(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   const parsed = upsertBlankSchema.safeParse(await req.json().catch(() => ({})));
@@ -192,7 +192,7 @@ export async function POST(req: Request) {
           previousStock: prevAvailable,
           newStock: available,
           reason: reason || `Set stock for ${size}`,
-          userId: auth.user.userId,
+          adminUserId: auth.user.adminUserId,
         },
       });
     }
@@ -200,7 +200,7 @@ export async function POST(req: Request) {
   });
 
   await createAuditLog({
-    actorId: auth.user.userId,
+    adminActorId: auth.user.adminUserId,
     actorEmail: auth.user.email,
     actorRole: auth.user.role,
     action: existing ? "UPDATE" : "CREATE",

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/db/prisma";
-import { isStaffOrAbove } from "@/lib/auth/jwt";
 import { requireAuth } from "@/lib/auth/guards";
 import {
   attachSessionCookie,
@@ -80,7 +79,7 @@ export async function POST(req: Request) {
     });
 
     await revokeAllUserSessions(user.id);
-    const maxAgeSeconds = isStaffOrAbove(updatedUser.role) ? 8 * 60 * 60 : 24 * 60 * 60;
+    const maxAgeSeconds = 7 * 24 * 60 * 60;
     const { token } = await createAuthenticatedSession({
       user: updatedUser,
       req,

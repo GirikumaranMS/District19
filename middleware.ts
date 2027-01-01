@@ -2,7 +2,21 @@ import { NextResponse } from "next/server";
 import type { NextFetchEvent, NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MANAGER", "STAFF"]);
+const ADMIN_ROLES = new Set(["ADMIN", "MANAGER"]);
+const ADMIN_ONLY_PREFIXES = [
+  "/admin/orders",
+  "/admin/shipping",
+  "/admin/coupons",
+  "/admin/analytics",
+  "/admin/customers",
+  "/admin/crm",
+  "/admin/feedback",
+  "/admin/cms",
+  "/admin/settings",
+  "/admin/team",
+  "/admin/audit",
+];
+const TECH_ROLES = new Set(["DEVELOPER", "VIEWER"]);
 
 function decodeBase64UrlToUint8Array(input: string): Uint8Array {
   const padded = input.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((input.length + 3) % 4);
@@ -18,6 +32,132 @@ function getEdgeSecret(): string | null {
     return null;
   }
   return raw || "district19-streetwear-super-secret-jwt-key-2026-fallback-dev";
+}
+
+function getEdgeAdminSecret(): string | null {
+  const raw =
+    process.env.ADMIN_JWT_SECRET ||
+    process.env.NEXTAUTH_SECRET ||
+    process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === "production" && (!raw || raw.trim().length < 32)) {
+    return null;
+  }
+  return raw?.trim() || "district19-admin-panel-jwt-secret-dev-only-2027-fallback";
+}
+
+async function verifyAdminJwtEdge(token: string | undefined): Promise<EdgeAuthResult> {
+  if (!token) return { status: "unauthenticated" };
+  const secret = getEdgeAdminSecret();
+  if (!secret) return { status: "unauthenticated" };
+
+  const parts = token.split(".");
+  if (parts.length !== 3) return { status: "unauthenticated" };
+  const [headerB64, payloadB64, sigB64] = parts;
+
+  try {
+    const subtle = globalThis.crypto?.subtle;
+    if (!subtle) return { status: "unauthenticated" };
+    const key = await subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+    const sigBytes = decodeBase64UrlToUint8Array(sigB64);
+    const sigCopy = new Uint8Array(sigBytes.length);
+    sigCopy.set(sigBytes);
+    const valid = await subtle.verify(
+      "HMAC",
+      key,
+      sigCopy,
+      new TextEncoder().encode(`${headerB64}.${payloadB64}`)
+    );
+    if (!valid) return { status: "unauthenticated" };
+
+    const payloadJson = new TextDecoder().decode(decodeBase64UrlToUint8Array(payloadB64));
+    const payload = JSON.parse(payloadJson) as {
+      adminUserId?: string;
+      role?: string;
+      exp?: number;
+      scope?: string;
+    };
+    if (!payload.adminUserId || payload.scope !== "district19_admin") {
+      return { status: "unauthenticated" };
+    }
+    if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) {
+      return { status: "unauthenticated" };
+    }
+    if (!payload.role || !ADMIN_ROLES.has(payload.role)) {
+      return { status: "unauthenticated" };
+    }
+    return { status: "authenticated", role: payload.role };
+  } catch {
+    return { status: "unauthenticated" };
+  }
+}
+
+function getEdgeTechSecret(): string | null {
+  const raw =
+    process.env.TECH_JWT_SECRET ||
+    process.env.NEXTAUTH_SECRET ||
+    process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === "production" && (!raw || raw.trim().length < 32)) {
+    return null;
+  }
+  return raw?.trim() || "district19-tech-console-jwt-secret-dev-only-2027-fallback";
+}
+
+async function verifyTechJwtEdge(token: string | undefined): Promise<EdgeAuthResult> {
+  if (!token) return { status: "unauthenticated" };
+  const secret = getEdgeTechSecret();
+  if (!secret) return { status: "unauthenticated" };
+
+  const parts = token.split(".");
+  if (parts.length !== 3) return { status: "unauthenticated" };
+  const [headerB64, payloadB64, sigB64] = parts;
+
+  try {
+    const subtle = globalThis.crypto?.subtle;
+    if (!subtle) return { status: "unauthenticated" };
+    const key = await subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+    const sigBytes = decodeBase64UrlToUint8Array(sigB64);
+    const sigCopy = new Uint8Array(sigBytes.length);
+    sigCopy.set(sigBytes);
+    const valid = await subtle.verify(
+      "HMAC",
+      key,
+      sigCopy,
+      new TextEncoder().encode(`${headerB64}.${payloadB64}`)
+    );
+    if (!valid) return { status: "unauthenticated" };
+
+    const payloadJson = new TextDecoder().decode(decodeBase64UrlToUint8Array(payloadB64));
+    const payload = JSON.parse(payloadJson) as {
+      techUserId?: string;
+      role?: string;
+      exp?: number;
+      scope?: string;
+    };
+    if (!payload.techUserId || payload.scope !== "district19_tech") {
+      return { status: "unauthenticated" };
+    }
+    if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) {
+      return { status: "unauthenticated" };
+    }
+    if (!payload.role || !TECH_ROLES.has(payload.role)) {
+      return { status: "unauthenticated" };
+    }
+    return { status: "authenticated", role: payload.role };
+  } catch {
+    return { status: "unauthenticated" };
+  }
 }
 
 type EdgeAuthResult =
@@ -202,6 +342,11 @@ async function runCoreMiddleware(request: NextRequest) {
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const isAdminLogin =
     pathname === "/admin/login" || pathname.startsWith("/admin/login/");
+  const isAdminInvite =
+    pathname === "/admin/invite" || pathname.startsWith("/admin/invite/");
+  const isTechRoute = pathname === "/tech" || pathname.startsWith("/tech/");
+  const isTechLogin =
+    pathname === "/tech/login" || pathname.startsWith("/tech/login/");
   const isAccountRoute =
     pathname === "/account" ||
     pathname.startsWith("/account/") ||
@@ -211,6 +356,39 @@ async function runCoreMiddleware(request: NextRequest) {
   const isRouterPrefetch =
     request.headers.get("next-router-prefetch") === "1" ||
     request.headers.get("purpose") === "prefetch";
+
+  if (isTechRoute) {
+    const techToken = request.cookies.get("d19_tech_token")?.value;
+    const techAuth = await verifyTechJwtEdge(techToken);
+
+    if (pathname === "/tech") {
+      url.search = "";
+      url.pathname =
+        techAuth.status === "authenticated" ? "/tech/overview" : "/tech/login";
+      const res = NextResponse.redirect(url);
+      res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      res.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return res;
+    }
+
+    if (!isTechLogin && techAuth.status === "unauthenticated") {
+      url.pathname = "/tech/login";
+      url.search = "";
+      const res = NextResponse.redirect(url);
+      res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      res.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return res;
+    }
+
+    if (isTechLogin && techAuth.status === "authenticated") {
+      url.pathname = "/tech/overview";
+      url.search = "";
+      const res = NextResponse.redirect(url);
+      res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      res.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return res;
+    }
+  }
 
   if (isAccountRoute && !supabaseUserPresent) {
     const token = request.cookies.get("d19_token")?.value;
@@ -230,42 +408,59 @@ async function runCoreMiddleware(request: NextRequest) {
     }
   }
 
-  if (isAdminRoute && !isAdminLogin) {
-    const token = request.cookies.get("d19_token")?.value;
-    const auth = await verifyJwtEdge(token);
+  if (isAdminRoute && !isAdminInvite) {
+    const adminToken = request.cookies.get("d19_admin_token")?.value;
+    const adminAuth = await verifyAdminJwtEdge(adminToken);
 
     if (pathname === "/admin") {
       url.search = "";
-      if (auth.status === "authenticated" && ADMIN_ROLES.has(auth.role)) {
-        url.pathname = "/admin/dashboard";
-        const res = NextResponse.redirect(url);
-        res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
-        return res;
-      }
-      if (auth.status === "authenticated" || !supabaseUserPresent) {
-        url.pathname = "/admin/login";
-        const res = NextResponse.redirect(url);
-        res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
-        return res;
-      }
-      return supabaseResponse;
-    }
-
-    if (auth.status === "unauthenticated" && !supabaseUserPresent) {
-      url.pathname = "/admin/login";
-      url.search = "";
+      url.pathname =
+        adminAuth.status === "authenticated" ? "/admin/dashboard" : "/admin/login";
       const res = NextResponse.redirect(url);
-      res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+      res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      res.headers.set("X-Robots-Tag", "noindex, nofollow");
       return res;
     }
 
-    if (auth.status === "authenticated" && !ADMIN_ROLES.has(auth.role)) {
+    if (isAdminLogin) {
+      if (adminAuth.status === "authenticated") {
+        url.pathname = "/admin/dashboard";
+        url.search = "";
+        const res = NextResponse.redirect(url);
+        res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+        res.headers.set("X-Robots-Tag", "noindex, nofollow");
+        return res;
+      }
+      supabaseResponse.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      supabaseResponse.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return supabaseResponse;
+    }
+
+    if (adminAuth.status === "unauthenticated") {
+      const storeToken = request.cookies.get("d19_token")?.value;
+      const storeAuth = await verifyJwtEdge(storeToken);
+      if (storeAuth.status === "authenticated" || supabaseUserPresent) {
+        return forbiddenHtmlResponse();
+      }
+      url.pathname = "/admin/login";
+      url.search = "";
+      const res = NextResponse.redirect(url);
+      res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      res.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return res;
+    }
+
+    if (
+      ADMIN_ONLY_PREFIXES.some((prefix) => pathname.startsWith(prefix)) &&
+      adminAuth.role !== "ADMIN"
+    ) {
       return forbiddenHtmlResponse();
     }
   }
 
   const isPrivatePersonalRoute =
     isAdminRoute ||
+    isTechRoute ||
     isAccountRoute ||
     pathname === "/cart" ||
     pathname.startsWith("/cart/") ||
@@ -283,6 +478,9 @@ async function runCoreMiddleware(request: NextRequest) {
       "no-store, no-cache, must-revalidate, private"
     );
     supabaseResponse.headers.set("Pragma", "no-cache");
+    if (isAdminRoute || isTechRoute) {
+      supabaseResponse.headers.set("X-Robots-Tag", "noindex, nofollow");
+    }
   } else {
     supabaseResponse.headers.set("Cache-Control", "no-cache");
   }

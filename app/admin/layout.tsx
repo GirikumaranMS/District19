@@ -3,26 +3,37 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Metadata } from "next";
+import { getActiveAdminSession, hasAdminRole } from "@/lib/auth/admin-auth";
 import { getActiveSessionUser } from "@/lib/auth/session-server";
-import { syncSupabaseUserToPrisma } from "@/lib/auth/supabase";
-import { isManagerOrAbove, isStaffOrAbove, isSuperAdmin } from "@/lib/auth/jwt";
 import { AdminShell } from "@/components/admin/AdminShell";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const MANAGER_ONLY_PREFIXES = [
-  "/admin/customers",
-  "/admin/crm",
+const ADMIN_ONLY_PREFIXES = [
+  "/admin/orders",
   "/admin/shipping",
   "/admin/coupons",
-  "/admin/cms",
   "/admin/analytics",
-  "/admin/media",
+  "/admin/customers",
+  "/admin/crm",
+  "/admin/feedback",
+  "/admin/cms",
+  "/admin/settings",
+  "/admin/team",
+  "/admin/audit",
 ];
 
-function AdminForbiddenView({ message, backHref, backLabel }: { message: string; backHref: string; backLabel: string }) {
+function AdminForbiddenView({
+  message,
+  backHref,
+  backLabel,
+}: {
+  message: string;
+  backHref: string;
+  backLabel: string;
+}) {
   return (
     <div className="min-h-screen flex items-center justify-center p-6 text-center bg-[#070707] text-white font-mono">
       <div className="max-w-md w-full p-8 border border-red-500/40 bg-[#0f0f0f] rounded-lg shadow-2xl space-y-4">
@@ -46,45 +57,56 @@ function AdminForbiddenView({ message, backHref, backLabel }: { message: string;
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = headers().get("x-pathname") || "";
-  const isLoginPage = pathname === "/admin/login" || pathname.startsWith("/admin/login");
+  const isPublicAdminPage =
+    pathname === "/admin/login" ||
+    pathname.startsWith("/admin/login/") ||
+    pathname === "/admin/invite" ||
+    pathname.startsWith("/admin/invite/");
 
-  if (!isLoginPage) {
-    const supabaseUser = await syncSupabaseUserToPrisma().catch(() => null);
-    const sessionUser = supabaseUser ?? (await getActiveSessionUser().catch(() => null));
-    if (!sessionUser) {
-      redirect("/admin/login");
-    }
-    if (!isStaffOrAbove(sessionUser.role)) {
-      if (pathname === "/admin") {
-        redirect("/admin/login");
-      }
+  if (isPublicAdminPage) {
+    return <AdminShell initialAdmin={null}>{children}</AdminShell>;
+  }
+
+  const { user: adminUser } = await getActiveAdminSession().catch(() => ({ user: null }));
+
+  if (!adminUser) {
+    const storeCustomer = await getActiveSessionUser().catch(() => null);
+    if (storeCustomer && pathname !== "/admin") {
       return (
         <AdminForbiddenView
-          message="This area is restricted to authorized District19 administrators. Customer accounts cannot access /admin."
+          message="This area is restricted to authorized District19 administrators and catalog managers. Customer accounts cannot access /admin."
           backHref="/"
           backLabel="Return to Storefront"
         />
       );
     }
-    if (pathname.startsWith("/admin/settings") && !isSuperAdmin(sessionUser.role)) {
-      return (
-        <AdminForbiddenView
-          message="Access to Store Settings is strictly restricted to SUPER_ADMIN role."
-          backHref="/admin/dashboard"
-          backLabel="Return to Admin Overview"
-        />
-      );
-    }
-    if (MANAGER_ONLY_PREFIXES.some((prefix) => pathname.startsWith(prefix)) && !isManagerOrAbove(sessionUser.role)) {
-      return (
-        <AdminForbiddenView
-          message="This section requires MANAGER or SUPER_ADMIN privileges."
-          backHref="/admin/dashboard"
-          backLabel="Return to Admin Overview"
-        />
-      );
-    }
+    redirect("/admin/login");
   }
 
-  return <AdminShell>{children}</AdminShell>;
+  if (
+    ADMIN_ONLY_PREFIXES.some((prefix) => pathname.startsWith(prefix)) &&
+    !hasAdminRole(adminUser.role, "ADMIN")
+  ) {
+    return (
+      <AdminForbiddenView
+        message="This section requires Admin privileges. Manager access is scoped to Catalog (Products, Categories, Variants, Sizes, Inventory, and Media Library)."
+        backHref="/admin/dashboard"
+        backLabel="Return to Dashboard"
+      />
+    );
+  }
+
+  return (
+    <AdminShell
+      initialAdmin={{
+        id: adminUser.id,
+        name: adminUser.name,
+        email: adminUser.email,
+        role: adminUser.role,
+        twoFactorEnabled: adminUser.twoFactorEnabled,
+      }}
+    >
+      {children}
+    </AdminShell>
+  );
 }

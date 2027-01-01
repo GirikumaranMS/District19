@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { requireAuth } from "@/lib/auth/guards";
+import { requireAdminOnly } from "@/lib/auth/admin-auth";
 import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
 import { adminFeedbackUpdateSchema } from "@/lib/feedback/validation";
@@ -9,7 +9,7 @@ import { invalidateFeedbackCache } from "@/lib/cache/redis";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const auth = await requireAuth(req, "ADMIN");
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -83,7 +83,7 @@ export async function PATCH(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireAuth(req, "ADMIN");
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   const body = await req.json().catch(() => null);
@@ -109,7 +109,7 @@ export async function PATCH(req: Request) {
     });
 
     await createAuditLog({
-      actorId: auth.user.userId,
+      adminActorId: auth.user.adminUserId,
       actorEmail: auth.user.email,
       actorRole: auth.user.role,
       action: "STATUS_CHANGE",
@@ -136,7 +136,7 @@ export async function DELETE(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  const auth = await requireAuth(req, "ADMIN");
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   const { searchParams } = new URL(req.url);
@@ -162,7 +162,7 @@ export async function DELETE(req: Request) {
     await prisma.customerFeedback.delete({ where: { id } });
 
     await createAuditLog({
-      actorId: auth.user.userId,
+      adminActorId: auth.user.adminUserId,
       actorEmail: auth.user.email,
       actorRole: auth.user.role,
       action: "DELETE",

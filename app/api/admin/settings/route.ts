@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireManager, requireSuperAdmin } from "@/lib/auth/guards";
+import { requireAdminOnly } from "@/lib/auth/admin-auth";
 import { createAuditLog } from "@/lib/audit/logger";
 import { validateCsrf } from "@/lib/security/csrf";
 import { getCustomerAccessPolicy, updateCustomerAccessPolicy } from "@/lib/db/policy-service";
@@ -20,7 +20,7 @@ import {
 import prisma from "@/lib/db/prisma";
 
 export async function GET(req: Request) {
-  const auth = await requireManager(req);
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   const [accessPolicy, dbStoreSettings] = await Promise.all([
@@ -72,8 +72,8 @@ export async function POST(req: Request) {
   const csrf = validateCsrf(req);
   if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
 
-  // Store settings modification is strictly SUPER_ADMIN only
-  const auth = await requireSuperAdmin(req);
+  // Store settings modification is strictly ADMIN only
+  const auth = await requireAdminOnly(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -135,7 +135,7 @@ export async function POST(req: Request) {
     const maskedSaved = maskSecretSettings(saved);
 
     await createAuditLog({
-      actorId: auth.user.userId,
+      adminActorId: auth.user.adminUserId,
       actorEmail: auth.user.email,
       actorRole: auth.user.role,
       action: "UPDATE",

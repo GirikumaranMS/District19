@@ -1,0 +1,74 @@
+name: External Website Uptime Monitor
+
+on:
+  schedule:
+    # Every 15 minutes (well within GitHub Actions free tier even on private repos)
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  uptime-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Probe https://district19.in/api/health
+        id: probe
+        shell: bash
+        run: |
+          TARGET_URL="${{ vars.SITE_HEALTH_URL || 'https://district19.in/api/health' }}"
+          UPTIME_PING_URL="${{ vars.SITE_UPTIME_PING_URL || 'https://district19.in/api/tech/uptime-ping' }}"
+
+          run_probe() {
+            local start_ms=$(date +%s%3N)
+            local code
+            code=$(curl -sS -o /tmp/health.json -w "%{http_code}" --max-time 15 "$TARGET_URL" || echo "000")
+            local end_ms=$(date +%s%3N)
+            LATENCY_MS=$((end_ms - start_ms))
+            HTTP_CODE="$code"
+          }
+
+          run_probe
+          if [ "$HTTP_CODE" != "200" ] || ! grep -q '"status":"healthy"' /tmp/health.json 2>/dev/null; then
+            sleep 10
+            run_probe
+          fi
+
+          if [ "$HTTP_CODE" = "200" ] && grep -q '"status":"healthy"' /tmp/health.json 2>/dev/null; then
+            STATUS="up"
+          else
+            STATUS="down"
+          fi
+
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+          echo "http_code=$HTTP_CODE" >> "$GITHUB_OUTPUT"
+          echo "latency_ms=$LATENCY_MS" >> "$GITHUB_OUTPUT"
+
+          if [ -n "${{ secrets.TECH_UPTIME_WEBHOOK_SECRET }}" ]; then
+            curl -sS -X POST "$UPTIME_PING_URL" \
+              -H "Content-Type: application/json" \
+              -H "x-uptime-secret: ${{ secrets.TECH_UPTIME_WEBHOOK_SECRET }}" \
+              -d "{\"status\":\"$STATUS\",\"httpStatus\":$HTTP_CODE,\"latencyMs\":$LATENCY_MS,\"source\":\"github-actions\"}" \
+              --max-time 10 || true
+          fi
+
+      - name: Send Email Alert Directly When Site Is Down
+        if: steps.probe.outputs.status == 'down' && secrets.SMTP_USER != '' && secrets.SMTP_PASS != ''
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ secrets.SMTP_HOST || 'smtp.gmail.com' }}
+          server_port: ${{ secrets.SMTP_PORT || '587' }}
+          username: ${{ secrets.SMTP_USER }}
+          password: ${{ secrets.SMTP_PASS }}
+          subject: "[CRITICAL · District19 DOWN] External Uptime Probe Failed (HTTP ${{ steps.probe.outputs.http_code }})"
+          to: ${{ secrets.ALERT_EMAIL_TO || secrets.SMTP_USER }}
+          from: District19 Uptime Monitor
+          body: |
+            External GitHub Actions uptime monitor failed to get a healthy 200 response from https://district19.in/api/health (after 2 consecutive checks).
+            HTTP Status: ${{ steps.probe.outputs.http_code }}
+            Latency: ${{ steps.probe.outputs.latency_ms }} ms
+            Time (UTC): ${{ github.event.schedule || 'manual' }}
+            Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+      - name: Fail Job on Outage
+        if: steps.probe.outputs.status == 'down'
+        run: exit 1

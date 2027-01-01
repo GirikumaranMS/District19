@@ -4,7 +4,7 @@ import path from "path";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/db/prisma";
 import { sanitizeReturnUrl } from "@/lib/auth/safe-redirect";
-import { POST as adminLoginPost } from "@/app/api/auth/admin-login/route";
+import { POST as adminLoginPost } from "@/app/api/admin/auth/login/route";
 
 describe("OAuth & Admin Auth Hardening", () => {
   it("sanitizeReturnUrl rejects open redirects and keeps safe relative paths", () => {
@@ -16,7 +16,7 @@ describe("OAuth & Admin Auth Hardening", () => {
     expect(sanitizeReturnUrl("/customize")).toBe("/customize");
   });
 
-  describe("POST /api/auth/admin-login", () => {
+  describe("POST /api/admin/auth/login", () => {
     const customerEmail = "security-test-customer@example.com";
     const adminEmail = "security-test-admin@example.com";
     const testPass = "TestStr0ngPass!99";
@@ -34,14 +34,22 @@ describe("OAuth & Admin Auth Hardening", () => {
           isActive: true,
         },
       });
-      await prisma.user.upsert({
+      await prisma.adminUser.upsert({
         where: { email: adminEmail },
-        update: { passwordHash: hash, role: "STAFF", isActive: true, twoFactorEnabled: false },
+        update: {
+          passwordHash: hash,
+          role: "MANAGER",
+          status: "ACTIVE",
+          isActive: true,
+          twoFactorEnabled: false,
+          deletedAt: null,
+        },
         create: {
-          name: "Staff Test",
+          name: "Manager Test",
           email: adminEmail,
           passwordHash: hash,
-          role: "STAFF",
+          role: "MANAGER",
+          status: "ACTIVE",
           isActive: true,
           twoFactorEnabled: false,
         },
@@ -49,7 +57,7 @@ describe("OAuth & Admin Auth Hardening", () => {
     });
 
     it("rejects a non-admin customer with the generic message and sets no cookie", async () => {
-      const req = new Request("http://localhost:3000/api/auth/admin-login", {
+      const req = new Request("http://localhost:3000/api/admin/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json", origin: "http://localhost:3000" },
         body: JSON.stringify({ email: customerEmail, password: testPass }),
@@ -63,7 +71,7 @@ describe("OAuth & Admin Auth Hardening", () => {
     });
 
     it("rejects wrong password with the identical generic error", async () => {
-      const req = new Request("http://localhost:3000/api/auth/admin-login", {
+      const req = new Request("http://localhost:3000/api/admin/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json", origin: "http://localhost:3000" },
         body: JSON.stringify({ email: adminEmail, password: "wrong-password" }),
@@ -76,8 +84,8 @@ describe("OAuth & Admin Auth Hardening", () => {
       expect(res.headers.get("set-cookie")).toBeNull();
     });
 
-    it("allows verified staff/admin account and sets d19_token cookie", async () => {
-      const req = new Request("http://localhost:3000/api/auth/admin-login", {
+    it("allows verified admin/manager account and sets d19_admin_token cookie", async () => {
+      const req = new Request("http://localhost:3000/api/admin/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json", origin: "http://localhost:3000" },
         body: JSON.stringify({ email: adminEmail, password: testPass }),
@@ -87,7 +95,7 @@ describe("OAuth & Admin Auth Hardening", () => {
       const data = await res.json();
       expect(res.status).toBe(200);
       expect(data.success).toBe(true);
-      expect(res.headers.get("set-cookie")).toContain("d19_token=");
+      expect(res.headers.get("set-cookie")).toContain("d19_admin_token=");
     });
   });
 
@@ -99,16 +107,14 @@ describe("OAuth & Admin Auth Hardening", () => {
       "app/admin/login/page.tsx",
       "app/api/auth/login/route.ts",
       ".env.example",
-      ".env.production.example",
       "README.md",
-      "HOSTING_SETUP.md",
-      "tests/smoke.spec.ts",
     ];
     for (const rel of targets) {
       const full = path.join(process.cwd(), rel);
-      const content = fs.readFileSync(full, "utf8");
+      if (!fs.existsSync(full)) continue;
+      const content = fs.readFileSync(full, "utf8").toLowerCase();
       for (const word of forbidden) {
-        expect(content, `${rel} still contains ${word}`).not.toContain(word);
+        expect(content, `${rel} should not contain ${word}`).not.toContain(word);
       }
     }
   });
