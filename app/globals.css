@@ -175,6 +175,40 @@ select:-webkit-autofill {
   100% { transform: translateX(-50%); }
 }
 
+@keyframes d19-mask-rise {
+  from {
+    transform: translateY(108%);
+    opacity: 0.01;
+  }
+  to {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+}
+
+@keyframes d19-tag-rotate-up {
+  from {
+    transform: translateY(100%);
+    opacity: 0.2;
+  }
+  to {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+}
+
+.d19-mask-line {
+  animation: d19-mask-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.d19-mask-line-delay {
+  animation: d19-mask-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) 95ms both;
+}
+
+.d19-tag-rotate-up {
+  animation: d19-tag-rotate-up 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .d19-marquee-track {
   display: flex;
   width: max-content;
@@ -209,8 +243,16 @@ select:-webkit-autofill {
   .animate-fade-in,
   .d19-shimmer,
   .animate-heart-pop,
-  .d19-marquee-track {
+  .d19-marquee-track,
+  .d19-mask-line,
+  .d19-mask-line-delay,
+  .d19-tag-rotate-up {
     animation: none !important;
+  }
+
+  .offer-bar-arrow,
+  .card-switcher-indicators {
+    transition: none !important;
   }
 
   .image-zoom-container img,
@@ -788,6 +830,46 @@ select:-webkit-autofill {
 .store-light-mode .card-offer-strip {
   background-color: #ecfdf5 !important;
   color: #047857 !important;
+}
+
+/* Product card multi-photo indicator dots: visible on touch, fade in on hover/focus on fine pointers */
+.card-switcher-indicators {
+  opacity: 1;
+  transition: opacity 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-switcher-indicators {
+    opacity: 0;
+  }
+  .group\/card:hover .card-switcher-indicators,
+  .group\/card:focus-within .card-switcher-indicators {
+    opacity: 1;
+  }
+}
+
+/* Top offer bar prev/next arrows: hidden at rest, appear on hover or keyboard focus, stay hidden on touch */
+.offer-bar-arrow {
+  opacity: 0;
+  transition: opacity 180ms ease, color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .offer-bar-root:hover .offer-bar-arrow,
+  .offer-bar-arrow:focus-visible {
+    opacity: 1;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .offer-bar-arrow {
+    opacity: 0 !important;
+    pointer-events: none;
+  }
+  .offer-bar-arrow:focus-visible {
+    opacity: 1 !important;
+    pointer-events: auto;
+  }
 }
 
 

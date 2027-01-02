@@ -2110,7 +2110,7 @@ export default function CustomizeStudioPage() {
                   Size {selectedSize} • {stockQty} in stock
                 </span>
               </div>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-4 gap-2">
                 {selectedGarment.sizes.map((s) => {
                   const isSelected = selectedSize === s.size;
                   return (

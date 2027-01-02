@@ -7,7 +7,7 @@ import {
   getGarmentWeights,
   type FabricWeightOption,
 } from "@/config/garments";
-import { PRODUCT_SIZES } from "@/config/sizes";
+import { DISPLAY_PRODUCT_SIZES } from "@/config/sizes";
 import { PRESET_COLORS } from "@/lib/customizer/colors";
 import {
   DEFAULT_PRINT_PRICING,
@@ -120,7 +120,7 @@ export async function GET() {
             const bi = COLOR_ORDER.indexOf(b.name);
             return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
           }),
-          sizes: PRODUCT_SIZES.map((sz) => {
+          sizes: DISPLAY_PRODUCT_SIZES.map((sz) => {
             const existing = g.sizes.get(sz);
             const available = existing?.available ?? 0;
             return {

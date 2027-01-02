@@ -9,8 +9,6 @@ import {
   Star,
   Scissors,
   ImageOff,
-  ChevronLeft,
-  ChevronRight,
   Tag,
   X,
 } from "lucide-react";
@@ -21,12 +19,13 @@ import {
   formatProductCardTitle,
   getDisplayPricing,
   getProductBadge,
+  getProductCardTags,
   LOW_STOCK_THRESHOLD,
   PriceHistoryEntry,
 } from "@/lib/pricing-history";
 import { Badge } from "@/components/ui/Badge";
 import { QuickAddSizeSheet, SizeOption } from "./QuickAddSizeSheet";
-import { PRODUCT_SIZES } from "@/config/sizes";
+import { EXCLUDED_DISPLAY_SIZE_SET, PRODUCT_SIZES } from "@/config/sizes";
 
 export interface ProductVariant {
   id: string;
@@ -74,6 +73,8 @@ export interface ProductCardProps {
 }
 
 const SIZE_ORDER = PRODUCT_SIZES;
+const HOVER_IMAGE_ADVANCE_MS = 1200;
+const TAG_ROTATE_INTERVAL_MS = 2600;
 
 function extractFabricMicroLabel(material?: string | null, fit?: string | null): string | null {
   const parts: string[] = [];
@@ -179,8 +180,8 @@ function CardWishlistButton({
 }
 
 /**
- * Isolated bottom "ADD TO CART" control: reveals inline 1-tap sizes (<=5 sizes)
- * or opens the size sheet (>5 sizes) so product artwork remains completely clear.
+ * Isolated bottom "ADD TO CART" control: reveals 4-per-row quick sizes
+ * or opens QuickAddSizeSheet when many variants exist.
  */
 function CardAddToCartFooter({
   productId,
@@ -244,7 +245,7 @@ function CardAddToCartFooter({
       return;
     }
 
-    if (sizes.length > 0 && sizes.length <= 5) {
+    if (sizes.length > 0 && sizes.length <= 8) {
       setPickingSize(true);
       return;
     }
@@ -254,10 +255,40 @@ function CardAddToCartFooter({
 
   return (
     <>
-      <div className="relative z-20 mt-auto pt-2">
+      <div className="relative z-20 pt-1">
         {pickingSize ? (
-          <div className="flex items-center gap-1 h-10">
-            <div className="flex flex-1 items-center gap-1 overflow-x-auto scrollbar-none">
+          <div className="space-y-1.5 rounded-[6px] border border-white/15 bg-[#161616] p-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-mono uppercase tracking-[0.06em] text-[#A3A3A3]">
+                Select size
+              </span>
+              <div className="flex items-center gap-1.5">
+                {isCustomizable && (
+                  <Link
+                    href={`/customize?product=${encodeURIComponent(slug)}`}
+                    onClick={(e) => e.stopPropagation()}
+                    title="Open Custom Studio"
+                    aria-label="Customize tee"
+                    className="h-6 px-1.5 inline-flex items-center justify-center rounded border border-amber-400/50 bg-amber-400/10 text-amber-400 hover:bg-amber-400 hover:text-[#0A0A0A] transition-colors"
+                  >
+                    <Scissors className="w-3 h-3" aria-hidden="true" />
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setPickingSize(false);
+                  }}
+                  aria-label="Cancel size selection"
+                  className="h-6 w-6 inline-flex items-center justify-center rounded border border-white/15 text-[#A3A3A3] hover:text-white"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-4 gap-1">
               {sizes.map((opt) => {
                 const disabled = opt.stock <= 0;
                 return (
@@ -273,10 +304,10 @@ function CardAddToCartFooter({
                     aria-label={
                       disabled ? `Size ${opt.size} unavailable` : `Add size ${opt.size} to cart`
                     }
-                    className={`flex-1 min-w-[32px] h-9 px-1 rounded-[6px] border text-[11px] font-bold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                    className={`h-8 rounded-[4px] border text-[11px] font-bold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                       disabled
                         ? "border-white/10 text-[#737373] line-through opacity-45 cursor-not-allowed"
-                        : "bg-[#161616] border-white/20 text-[#F5F5F5] hover:bg-amber-400 hover:border-amber-400 hover:text-[#0A0A0A]"
+                        : "bg-[#0E0E0E] border-white/20 text-[#F5F5F5] hover:bg-amber-400 hover:border-amber-400 hover:text-[#0A0A0A]"
                     }`}
                   >
                     {opt.size}
@@ -284,29 +315,6 @@ function CardAddToCartFooter({
                 );
               })}
             </div>
-            {isCustomizable && (
-              <Link
-                href={`/customize?product=${encodeURIComponent(slug)}`}
-                onClick={(e) => e.stopPropagation()}
-                title="Open Custom Studio"
-                aria-label="Customize tee"
-                className="h-9 px-2 inline-flex items-center justify-center rounded-[6px] border border-amber-400/50 bg-amber-400/10 text-amber-400 hover:bg-amber-400 hover:text-[#0A0A0A] transition-colors shrink-0"
-              >
-                <Scissors className="w-3.5 h-3.5" aria-hidden="true" />
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setPickingSize(false);
-              }}
-              aria-label="Cancel size selection"
-              className="h-9 w-8 inline-flex items-center justify-center rounded-[6px] border border-white/15 text-[#A3A3A3] hover:text-white shrink-0"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
           </div>
         ) : (
           <button
@@ -358,15 +366,27 @@ function ProductCardInner({
   onNavigate,
 }: ProductCardProps) {
   const cardRef = useRef<HTMLElement>(null);
+  const touchStartXRef = useRef<number | null>(null);
+
   const [primaryLoaded, setPrimaryLoaded] = useState(false);
   const [primaryError, setPrimaryError] = useState(false);
   const [activeImgIdx, setActiveImgIdx] = useState(0);
-  const [shouldPreloadSecondary, setShouldPreloadSecondary] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [activeTagIdx, setActiveTagIdx] = useState(0);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setPrefersReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const validPrice = Number.isFinite(product?.price) && product.price > 0;
   const displayTitle = formatProductCardTitle(product?.name || "");
 
-  // Deduplicate images by URL cleanly
   const uniqueImages = useMemo(() => {
     const seen = new Set<string>();
     const list: ProductImage[] = [];
@@ -379,28 +399,19 @@ function ProductCardInner({
     return list;
   }, [product.images]);
 
+  const hasMultipleImages = uniqueImages.length > 1;
   const safeImgIdx = uniqueImages.length > 0 ? activeImgIdx % uniqueImages.length : 0;
   const activeImage = uniqueImages[safeImgIdx];
 
+  // Auto-advance photo every 1.2s while hovered (multi-photo cards only, fine pointer)
   useEffect(() => {
-    if (uniqueImages.length <= 1 || shouldPreloadSecondary) return;
-    const node = cardRef.current;
-    if (!node || typeof IntersectionObserver === "undefined") {
-      setShouldPreloadSecondary(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setShouldPreloadSecondary(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "200px" }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [uniqueImages.length, shouldPreloadSecondary]);
+    if (!hasMultipleImages || !isHovered || prefersReducedMotion) return;
+    const timer = window.setInterval(() => {
+      setPrimaryError(false);
+      setActiveImgIdx((idx) => (idx + 1) % uniqueImages.length);
+    }, HOVER_IMAGE_ADVANCE_MS);
+    return () => window.clearInterval(timer);
+  }, [hasMultipleImages, isHovered, prefersReducedMotion, uniqueImages.length]);
 
   const pricing = useMemo(
     () =>
@@ -431,6 +442,8 @@ function ProductCardInner({
     }
     const bySize = new Map<string, SizeOption>();
     for (const v of product.variants) {
+      const normalized = v.size.toUpperCase();
+      if (EXCLUDED_DISPLAY_SIZE_SET.has(normalized)) continue;
       const existing = bySize.get(v.size);
       if (!existing) {
         bySize.set(v.size, {
@@ -485,6 +498,38 @@ function ProductCardInner({
       product.isBestSeller,
     ]
   );
+
+  const productTags = useMemo(
+    () =>
+      getProductCardTags({
+        totalStock,
+        lowStockThreshold: LOW_STOCK_THRESHOLD,
+        hasDiscount: pricing.hasDiscount,
+        discountPercent: pricing.discountPercent,
+        isLimitedDrop: product.isLimitedDrop,
+        isNew: product.isNew,
+        createdAt: product.createdAt,
+        isBestSeller: product.isBestSeller,
+      }),
+    [
+      totalStock,
+      pricing.hasDiscount,
+      pricing.discountPercent,
+      product.isLimitedDrop,
+      product.isNew,
+      product.createdAt,
+      product.isBestSeller,
+    ]
+  );
+
+  // Rotate top tag bottom-to-top when product has multiple real labels; keep static for 1 label
+  useEffect(() => {
+    if (productTags.length <= 1 || prefersReducedMotion) return;
+    const timer = window.setInterval(() => {
+      setActiveTagIdx((idx) => (idx + 1) % productTags.length);
+    }, TAG_ROTATE_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [productTags.length, prefersReducedMotion]);
 
   const reviewSummary = useMemo(() => {
     const reviews = product.reviews || [];
@@ -587,20 +632,51 @@ function ProductCardInner({
     );
   }
 
+  const activeTag = productTags.length > 0 ? productTags[activeTagIdx % productTags.length] : null;
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!hasMultipleImages) return;
+    touchStartXRef.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!hasMultipleImages || touchStartXRef.current === null) return;
+    const dx = touchStartXRef.current - e.changedTouches[0].clientX;
+    touchStartXRef.current = null;
+    if (Math.abs(dx) < 36) return;
+    e.stopPropagation();
+    setPrimaryError(false);
+    setActiveImgIdx((idx) =>
+      dx > 0
+        ? (idx + 1) % uniqueImages.length
+        : (idx - 1 + uniqueImages.length) % uniqueImages.length
+    );
+  };
+
   return (
     <article
       ref={cardRef}
       onMouseEnter={() => {
-        if (!shouldPreloadSecondary) setShouldPreloadSecondary(true);
+        if (!hasMultipleImages || typeof window === "undefined") return;
+        if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+          setIsHovered(true);
+        }
       }}
-      onFocusCapture={() => {
-        if (!shouldPreloadSecondary) setShouldPreloadSecondary(true);
+      onMouseLeave={() => {
+        if (!hasMultipleImages) return;
+        setIsHovered(false);
+        setPrimaryError(false);
+        setActiveImgIdx(0);
       }}
       className={`group/card relative flex flex-col h-full rounded-[10px] bg-[#111111] border border-white/10 hover:border-white/25 transition-[border-color,transform,box-shadow] duration-250 ease-out hover:shadow-xl motion-reduce:transition-none [&:has(.stretched-card-link:focus-visible)]:ring-2 [&:has(.stretched-card-link:focus-visible)]:ring-amber-400 [&:has(.stretched-card-link:focus-visible)]:ring-offset-2 [&:has(.stretched-card-link:focus-visible)]:ring-offset-[#0A0A0A] overflow-hidden ${className}`}
     >
       {/* Inset Tall 3:4 Image Frame */}
       <div className="p-2 pb-0">
-        <div className="relative aspect-[3/4] w-full rounded-[8px] bg-[#161616] overflow-hidden">
+        <div
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          className="relative aspect-[3/4] w-full rounded-[8px] bg-[#161616] overflow-hidden"
+        >
           {!primaryLoaded && !primaryError && activeImage?.url && (
             <div className="absolute inset-0 d19-shimmer pointer-events-none z-0" aria-hidden="true" />
           )}
@@ -627,10 +703,18 @@ function ProductCardInner({
             )}
           </div>
 
-          {/* Top-left: max 1 priority badge */}
-          {badge && (
-            <div data-store-keep-dark="true" className="absolute top-2.5 left-2.5 z-20 pointer-events-none">
-              <Badge variant={badge.tone}>{badge.label}</Badge>
+          {/* Top-left: Rotating bottom-to-top tag (static if 1, hidden if 0) */}
+          {activeTag && (
+            <div
+              data-store-keep-dark="true"
+              className="absolute top-2.5 left-2.5 z-20 pointer-events-none overflow-hidden rounded-[4px]"
+            >
+              <div
+                key={productTags.length > 1 ? `${activeTag.kind}-${activeTag.label}` : "static-tag"}
+                className={productTags.length > 1 && !prefersReducedMotion ? "d19-tag-rotate-up" : ""}
+              >
+                <Badge variant={activeTag.tone}>{activeTag.label}</Badge>
+              </div>
             </div>
           )}
 
@@ -644,73 +728,38 @@ function ProductCardInner({
             imageUrl={fallbackImgUrl}
           />
 
-          {/* Centered Left / Right Image Carousel Chevrons when 2+ images exist */}
-          {uniqueImages.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setPrimaryError(false);
-                  setActiveImgIdx((idx) => (idx - 1 + uniqueImages.length) % uniqueImages.length);
-                }}
-                aria-label="Previous product image"
-                className="card-carousel-arrow absolute left-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-[6px] flex items-center justify-center border border-white/20 backdrop-blur-sm opacity-90 lg:opacity-0 lg:group-hover/card:opacity-100 lg:focus-within:opacity-100 hover:bg-amber-400 hover:text-black hover:border-amber-400 transition-all focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-              >
-                <ChevronLeft className="w-4 h-4" strokeWidth={2.2} />
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setPrimaryError(false);
-                  setActiveImgIdx((idx) => (idx + 1) % uniqueImages.length);
-                }}
-                aria-label="Next product image"
-                className="card-carousel-arrow absolute right-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-[6px] flex items-center justify-center border border-white/20 backdrop-blur-sm opacity-90 lg:opacity-0 lg:group-hover/card:opacity-100 lg:focus-within:opacity-100 hover:bg-amber-400 hover:text-black hover:border-amber-400 transition-all focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-              >
-                <ChevronRight className="w-4 h-4" strokeWidth={2.2} />
-              </button>
-            </>
-          )}
-
-          {/* Bottom-left Rating Pill (★ 4.6 | 233) */}
-          {reviewSummary && (
+          {/* Image Switcher Bars/Dots (ONLY when 2+ photos; hover on desktop, always on touch) */}
+          {hasMultipleImages && (
             <div
-              className="card-media-pill absolute bottom-2.5 left-2.5 z-20 pointer-events-none inline-flex items-center gap-1 px-2 py-1 rounded-[5px] border border-white/15 backdrop-blur-md text-[11px] font-semibold leading-none shadow-sm"
-              aria-label={`Rated ${reviewSummary.rating} out of 5 from ${reviewSummary.count} reviews`}
+              data-testid="card-image-switcher"
+              className="card-switcher-indicators absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/55 backdrop-blur-sm"
             >
-              <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" aria-hidden="true" />
-              <span className="tabular-nums">{reviewSummary.rating}</span>
-              <span className="opacity-35">|</span>
-              <span className="tabular-nums opacity-80">{reviewSummary.count}</span>
-            </div>
-          )}
-
-          {/* Bottom-right Overlapping Color Swatch Pill (●● 5) */}
-          {variantColors.length > 0 && (
-            <div
-              className="card-media-pill absolute bottom-2.5 right-2.5 z-20 pointer-events-none inline-flex items-center gap-1.5 px-2 py-1 rounded-[5px] border border-white/15 backdrop-blur-md text-[11px] font-semibold leading-none shadow-sm"
-              aria-label={`${variantColors.length} available colors`}
-            >
-              <span className="flex items-center -space-x-1.5">
-                {variantColors.slice(0, 2).map((c) => (
-                  <span
-                    key={c.name}
-                    className="w-3.5 h-3.5 rounded-full border border-white/80 shrink-0 shadow-xs"
-                    style={{ backgroundColor: c.hex }}
+              {uniqueImages.map((img, idx) => {
+                const isActive = idx === safeImgIdx;
+                return (
+                  <button
+                    key={img.url + idx}
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setPrimaryError(false);
+                      setActiveImgIdx(idx);
+                    }}
+                    aria-label={`View photo ${idx + 1} of ${uniqueImages.length}`}
+                    aria-pressed={isActive}
+                    className={`h-1.5 rounded-full transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                      isActive ? "w-4 bg-amber-400" : "w-1.5 bg-white/60 hover:bg-white"
+                    }`}
                   />
-                ))}
-              </span>
-              <span className="tabular-nums">{variantColors.length}</span>
+                );
+              })}
             </div>
           )}
         </div>
       </div>
 
-      {/* Info Stack: Price & Offer -> Value/Spec Strip -> Title -> Full-width ADD TO CART */}
+      {/* Info Stack: Price & Offer -> Value/Spec Strip -> Title -> Bottom Rating + Colors -> ADD TO CART */}
       <div className="flex flex-col flex-1 p-3 pt-2.5 gap-1.5">
         {/* Row 1: Price, Strikethrough MRP & % OFF */}
         <div className="flex items-baseline gap-2 flex-wrap">
@@ -729,14 +778,14 @@ function ProductCardInner({
           )}
         </div>
 
-        {/* Row 2: Value / Spec Highlight Strip */}
+        {/* Row 2: Value / Spec Highlight Strip (real data only) */}
         {pricing.hasDiscount && pricing.priorPrice && pricing.priorPrice > pricing.price ? (
           <div className="card-offer-strip inline-flex items-center gap-1.5 px-2 py-1 rounded-[4px] text-[11px] font-semibold">
             <Tag className="w-3 h-3 shrink-0" aria-hidden="true" />
             <span>Save {formatCurrency(pricing.priorPrice - pricing.price)}</span>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-2 text-[11px] text-[#A3A3A3] min-h-[20px]">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#A3A3A3] min-h-[18px]">
             <span className="truncate">
               {fabricMicro || product.category?.name || "Streetwear Essential"}
             </span>
@@ -754,19 +803,60 @@ function ProductCardInner({
           </Link>
         </h3>
 
-        {/* Row 4: Full-Width Boxed ADD TO CART Button */}
-        <CardAddToCartFooter
-          productId={product.id}
-          name={displayTitle}
-          slug={product.slug}
-          price={pricing.price}
-          priorPrice={pricing.priorPrice}
-          imageUrl={fallbackImgUrl}
-          defaultColor={defaultColor}
-          sizes={sizeOptions}
-          isSoldOut={isSoldOut}
-          isCustomizable={isCustomizable}
-        />
+        {/* Row 4 (Bottom details): Rating & Color Options (real DB data only) */}
+        {(reviewSummary || variantColors.length > 0) && (
+          <div className="mt-auto pt-1.5 flex items-center justify-between gap-2 border-t border-white/10">
+            <div className="min-w-0">
+              {reviewSummary && (
+                <div
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#F5F5F5] leading-none"
+                  aria-label={`Rated ${reviewSummary.rating} out of 5 from ${reviewSummary.count} reviews`}
+                >
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" aria-hidden="true" />
+                  <span className="tabular-nums">{reviewSummary.rating}</span>
+                  <span className="text-[#A3A3A3] tabular-nums">({reviewSummary.count})</span>
+                </div>
+              )}
+            </div>
+
+            {variantColors.length > 0 && (
+              <div
+                className="inline-flex items-center gap-1.5 shrink-0"
+                aria-label={`${variantColors.length} available colors`}
+              >
+                <span className="flex items-center -space-x-1">
+                  {variantColors.slice(0, 3).map((c) => (
+                    <span
+                      key={c.name}
+                      title={c.name}
+                      className="w-3 h-3 rounded-full border border-white/60 shrink-0"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                  ))}
+                </span>
+                <span className="text-[11px] font-medium text-[#A3A3A3] tabular-nums">
+                  {variantColors.length} {variantColors.length === 1 ? "color" : "colors"}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Row 5: Full-Width Boxed ADD TO CART Button */}
+        <div className={reviewSummary || variantColors.length > 0 ? "" : "mt-auto"}>
+          <CardAddToCartFooter
+            productId={product.id}
+            name={displayTitle}
+            slug={product.slug}
+            price={pricing.price}
+            priorPrice={pricing.priorPrice}
+            imageUrl={fallbackImgUrl}
+            defaultColor={defaultColor}
+            sizes={sizeOptions}
+            isSoldOut={isSoldOut}
+            isCustomizable={isCustomizable}
+          />
+        </div>
       </div>
     </article>
   );

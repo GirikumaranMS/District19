@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Truck, Palette, CreditCard, Zap, ChevronLeft, ChevronRight } from "lucide-react";
 import { ANNOUNCEMENT_MESSAGES, type AnnouncementMessage } from "@/config/navigation";
@@ -31,6 +31,7 @@ export function AnnouncementBar() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [dbAnnouncements, setDbAnnouncements] = useState<AnnouncementMessage[] | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -111,6 +112,22 @@ export function AnnouncementBar() {
     </span>
   );
 
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (count <= 1) return;
+    touchStartXRef.current = e.touches[0].clientX;
+    setIsPaused(true);
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    setIsPaused(false);
+    if (count <= 1 || touchStartXRef.current === null) return;
+    const dx = touchStartXRef.current - e.changedTouches[0].clientX;
+    touchStartXRef.current = null;
+    if (Math.abs(dx) < 32) return;
+    if (dx > 0) goNext();
+    else goPrev();
+  };
+
   return (
     <div
       role="region"
@@ -120,21 +137,25 @@ export function AnnouncementBar() {
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
       onBlurCapture={() => setIsPaused(false)}
-      className="w-full h-[var(--bar-h)] bg-[#111111] border-b border-white/10 text-[#F5F5F5] flex items-center"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className="offer-bar-root w-full h-[var(--bar-h)] bg-[#111111] border-b border-white/10 text-[#F5F5F5] flex items-center touch-pan-y select-none"
     >
-      <div className="d19-container flex items-center justify-between gap-3 max-w-4xl mx-auto">
+      <div className="d19-container grid grid-cols-[28px_minmax(0,1fr)_28px] items-center gap-2 max-w-4xl mx-auto">
         <button
           type="button"
           onClick={goPrev}
           aria-label="Previous announcement"
-          className="w-7 h-7 inline-flex items-center justify-center rounded text-neutral-300 hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 transition-colors shrink-0"
+          className="offer-bar-arrow w-7 h-7 inline-flex items-center justify-center rounded text-neutral-300 hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 shrink-0"
         >
           <ChevronLeft className="w-4 h-4" strokeWidth={2} />
         </button>
 
         <div
-          key={current.id}
-          className="flex-1 min-w-0 flex items-center justify-center overflow-hidden motion-safe:animate-fade-in"
+          key={prefersReducedMotion ? "static-offer" : current.id}
+          className={`min-w-0 flex items-center justify-center overflow-hidden ${
+            prefersReducedMotion ? "" : "motion-safe:animate-fade-in"
+          }`}
           aria-live="polite"
         >
           {current.href ? (
@@ -153,7 +174,7 @@ export function AnnouncementBar() {
           type="button"
           onClick={goNext}
           aria-label="Next announcement"
-          className="w-7 h-7 inline-flex items-center justify-center rounded text-neutral-300 hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 transition-colors shrink-0"
+          className="offer-bar-arrow w-7 h-7 inline-flex items-center justify-center rounded text-neutral-300 hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 shrink-0"
         >
           <ChevronRight className="w-4 h-4" strokeWidth={2} />
         </button>

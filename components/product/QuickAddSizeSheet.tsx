@@ -133,7 +133,7 @@ export function QuickAddSizeSheet({
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-4 gap-2">
           {sizes.map((opt) => {
             const outOfStock = opt.stock <= 0;
             return (

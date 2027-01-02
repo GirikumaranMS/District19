@@ -202,47 +202,52 @@ export function PrintStory360() {
           data-testid="print-story-stage"
           className={
             reducedMotion
-              ? "relative w-full flex flex-col items-center justify-center px-4 sm:px-6"
-              : "sticky top-[var(--header-h)] h-[calc(100svh-var(--header-h))] w-full flex items-center justify-center px-4 sm:px-6 overflow-x-clip touch-pan-y select-none"
+              ? "relative w-full flex flex-col items-center justify-center px-4 sm:px-6 overflow-x-clip"
+              : "sticky top-[var(--header-h)] min-h-[calc(100svh-var(--header-h))] h-[calc(100svh-var(--header-h))] w-full flex items-center justify-center px-4 sm:px-6 lg:px-8 overflow-x-clip touch-pan-y select-none"
           }
         >
-          <div className="d19-container w-full grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center justify-items-center gap-3 md:gap-x-6 md:gap-y-2 lg:gap-x-8">
-            {/* Step Caption Overlay: Left empty space on desktop, directly below tee on mobile */}
+          <div className="w-full max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-[minmax(220px,1fr)_auto_minmax(120px,1fr)] items-center justify-items-center gap-3 md:gap-x-6 lg:gap-x-8 min-w-0">
+            {/* Step Caption Overlay: Left column on desktop, directly below tee on mobile */}
             <div
               data-testid="print-story-step-text"
-              className="relative z-20 order-2 md:col-start-1 md:row-start-1 md:justify-self-start w-full max-w-md md:max-w-[260px] lg:max-w-[340px] text-center md:text-left"
+              className="relative z-20 order-2 md:col-start-1 md:row-start-1 md:justify-self-start w-full max-w-[328px] sm:max-w-md md:max-w-[290px] lg:max-w-[360px] text-center md:text-left min-w-0"
               aria-live="polite"
             >
-              <div className="grid grid-cols-1 grid-rows-1 items-center">
-                {STORY_STEPS.map((step, idx) => {
-                  const isActive = idx === activeStepIndex;
-                  return (
-                    <div
-                      key={step.id}
-                      data-testid={`print-story-${step.id}`}
-                      aria-hidden={!isActive}
-                      className={`col-start-1 row-start-1 space-y-2 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
-                        isActive
-                          ? "opacity-100 translate-y-0 pointer-events-auto"
-                          : "opacity-0 translate-y-2 pointer-events-none"
-                      }`}
-                    >
-                      <h3 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-[#0A0A0A] leading-[1.12]">
-                        {step.title}
+              {(() => {
+                const activeStep = STORY_STEPS[activeStepIndex];
+                return (
+                  <div
+                    key={reducedMotion ? "static-step" : activeStep.id}
+                    data-testid={`print-story-${activeStep.id}`}
+                    className="space-y-2"
+                  >
+                    <div className="overflow-hidden">
+                      <h3
+                        className={`text-xl sm:text-3xl lg:text-4xl font-black tracking-tight text-[#0A0A0A] leading-[1.14] ${
+                          reducedMotion ? "" : "d19-mask-line"
+                        }`}
+                      >
+                        {activeStep.title}
                       </h3>
-                      <p className="text-base sm:text-lg lg:text-xl font-medium text-[#1F1F1F] leading-snug">
-                        {step.description}
+                    </div>
+                    <div className="overflow-hidden">
+                      <p
+                        className={`text-sm sm:text-lg lg:text-xl font-medium text-[#1F1F1F] leading-snug ${
+                          reducedMotion ? "" : "d19-mask-line-delay"
+                        }`}
+                      >
+                        {activeStep.description}
                       </p>
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Center Column: Large White Oversized 3D Tee */}
             <div
               data-testid="print-story-oversized-model"
-              className="relative z-10 order-1 md:col-start-2 md:row-start-1 w-[min(74vw,290px)] sm:w-[min(66vw,340px)] md:w-[min(42vw,400px)] lg:w-[min(56svh,520px)] xl:w-[min(64svh,590px)] aspect-square flex items-center justify-center shrink-0"
+              className="relative z-10 order-1 md:col-start-2 md:row-start-1 w-[min(68vw,240px)] sm:w-[min(60vw,310px)] md:w-[min(34vw,350px)] lg:w-[min(48svh,460px)] xl:w-[min(56svh,520px)] aspect-square flex items-center justify-center shrink-0"
             >
               {/* Soft Studio Floor Contact Shadow */}
               <div

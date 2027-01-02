@@ -180,7 +180,7 @@ export async function getCachedShopProducts(input: CatalogFiltersInput) {
         orderBy,
         include: {
           category: { select: { name: true, slug: true } },
-          images: { orderBy: { sortOrder: "asc" }, take: 2 },
+          images: { orderBy: { sortOrder: "asc" }, take: 8 },
           variants: {
             where: { isActive: true },
             select: {
@@ -265,7 +265,7 @@ export async function getCachedRelatedProducts(product: {
         take: 4,
         include: {
           category: { select: { name: true, slug: true } },
-          images: { orderBy: { sortOrder: "asc" }, take: 2 },
+          images: { orderBy: { sortOrder: "asc" }, take: 8 },
           variants: {
             where: { isActive: true },
             select: {

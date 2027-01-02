@@ -154,6 +154,63 @@ export function getDisplayPricing({
 }
 
 /**
+ * Returns ALL genuine active labels for a product strictly from real database flags
+ * and verified 30-day prior-price discounts. Never fabricates ratings, offers, or labels.
+ */
+export function getProductCardTags({
+  totalStock,
+  lowStockThreshold = LOW_STOCK_THRESHOLD,
+  hasDiscount,
+  discountPercent,
+  isLimitedDrop,
+  isNew,
+  createdAt,
+  isBestSeller,
+  now = new Date(),
+}: {
+  totalStock: number;
+  lowStockThreshold?: number;
+  hasDiscount: boolean;
+  discountPercent: number;
+  isLimitedDrop?: boolean;
+  isNew?: boolean;
+  createdAt?: Date | string | null;
+  isBestSeller?: boolean;
+  now?: Date;
+}): ProductBadgeInfo[] {
+  if (totalStock <= 0) {
+    return [{ label: "Sold out", tone: "soldout", kind: "soldout" }];
+  }
+
+  const tags: ProductBadgeInfo[] = [];
+
+  if (hasDiscount && discountPercent >= 1) {
+    tags.push({ label: `${discountPercent}% OFF`, tone: "discount", kind: "discount" });
+  }
+  if (totalStock <= lowStockThreshold) {
+    tags.push({ label: `Only ${totalStock} left`, tone: "outline", kind: "low-stock" });
+  }
+  if (isLimitedDrop) {
+    tags.push({ label: "Limited", tone: "outline", kind: "limited" });
+  }
+
+  const publishedAtMs = createdAt ? new Date(createdAt).getTime() : NaN;
+  const isPublishedWithin14Days =
+    Number.isFinite(publishedAtMs) &&
+    now.getTime() - publishedAtMs <= NEW_PRODUCT_WINDOW_DAYS * DAY_MS;
+
+  if (Boolean(isNew) || isPublishedWithin14Days) {
+    tags.push({ label: "New", tone: "outline", kind: "new" });
+  }
+
+  if (isBestSeller) {
+    tags.push({ label: "Bestseller", tone: "outline", kind: "bestseller" });
+  }
+
+  return tags;
+}
+
+/**
  * Selects AT MOST ONE badge in strict business priority:
  * Sold out > Low stock > Discount > Limited > New (<= 14d) > Bestseller.
  */

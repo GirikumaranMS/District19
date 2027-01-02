@@ -32,7 +32,7 @@ import { ProductGrid } from "./ProductGrid";
 import { useCart } from "@/lib/store/cart-context";
 import { useWishlist } from "@/lib/store/wishlist-context";
 import { getWeightTierLabel } from "@/config/garments";
-import { PRODUCT_SIZES } from "@/config/sizes";
+import { DISPLAY_PRODUCT_SIZES } from "@/config/sizes";
 import { trackStoreEvent } from "@/lib/analytics/client";
 
 interface ProductDetailsClientProps {
@@ -173,7 +173,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
     }
   };
 
-  const allSizes = PRODUCT_SIZES;
+  const allSizes = DISPLAY_PRODUCT_SIZES;
 
   return (
     <div className="d19-container py-8 space-y-16">
@@ -292,7 +292,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               </button>
             </div>
 
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-4 gap-2">
               {allSizes.map((sz) => {
                 const varObj = product.variants.find(
                   (v: any) => v.size === sz && v.colorName === selectedColor
