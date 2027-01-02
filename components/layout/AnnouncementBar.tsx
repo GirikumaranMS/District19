@@ -30,6 +30,7 @@ export function AnnouncementBar() {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [dbAnnouncements, setDbAnnouncements] = useState<AnnouncementMessage[] | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -41,18 +42,40 @@ export function AnnouncementBar() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/settings")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.settings?.enableAnnouncementMarquee === false) {
-          setIsEnabled(false);
-        }
-      })
-      .catch(() => undefined);
+    Promise.all([
+      fetch("/api/settings").then((res) => (res.ok ? res.json() : {})).catch(() => ({})),
+      fetch("/api/cms/announcements").then((res) => (res.ok ? res.json() : {})).catch(() => ({})),
+    ]).then(([settingsData, annData]: [any, any]) => {
+      if (settingsData?.settings?.enableAnnouncementMarquee === false) {
+        setIsEnabled(false);
+      }
+      if (Array.isArray(annData?.announcements) && annData.announcements.length > 0) {
+        setDbAnnouncements(
+          annData.announcements.map((a: any) => {
+            const lower = String(a.text || "").toLowerCase();
+            const icon: AnnouncementMessage["icon"] =
+              lower.includes("ship") || lower.includes("free")
+                ? "truck"
+                : lower.includes("studio") || lower.includes("custom") || lower.includes("design")
+                  ? "palette"
+                  : lower.includes("upi") || lower.includes("card") || lower.includes("pay")
+                    ? "credit-card"
+                    : "zap";
+            return {
+              id: a.id,
+              text: String(a.text || ""),
+              href: a.link || undefined,
+              icon,
+            };
+          })
+        );
+      }
+    });
   }, []);
 
   const threshold = policy?.FREE_SHIPPING_THRESHOLD ?? siteConfig.shipping.freeShippingThreshold;
-  const resolvedMessages = ANNOUNCEMENT_MESSAGES.map((m) =>
+  const sourceList = dbAnnouncements && dbAnnouncements.length > 0 ? dbAnnouncements : ANNOUNCEMENT_MESSAGES;
+  const resolvedMessages = sourceList.map((m) =>
     m.id === "free-shipping"
       ? { ...m, text: `FREE SHIPPING on orders starting at ₹${threshold}` }
       : m

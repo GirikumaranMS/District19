@@ -19,6 +19,11 @@ import {
   adminInputClass,
   adminTextareaClass,
 } from "@/components/admin/AdminUI";
+import {
+  AdminAnnouncementsManager,
+  AdminFaqManager,
+  AdminLookbookManager,
+} from "@/components/admin/CmsCatalogManagers";
 
 interface HeroSlide {
   id: string;
@@ -463,6 +468,10 @@ export default function AdminCMSPage() {
           )}
         </div>
       </form>
+
+      <AdminAnnouncementsManager />
+      <AdminFaqManager />
+      <AdminLookbookManager />
     </div>
   );
 }

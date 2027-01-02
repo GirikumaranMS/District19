@@ -25,7 +25,14 @@ export interface LogAuditParams {
     | "Session"
     | "CustomerFeedback"
     | "EmailNotificationJob"
-    | "ContactMessage";
+    | "ContactMessage"
+    | "FaqItem"
+    | "LookbookItem"
+    | "StockAlert"
+    | "Category"
+    | "Collection"
+    | "BulkEnquiry"
+    | "Review";
   entityId?: string;
   beforeState?: Record<string, any> | string | null;
   afterState?: Record<string, any> | string | null;

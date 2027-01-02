@@ -111,3 +111,69 @@ export async function POST(req: Request) {
     return NextResponse.json({ message: "Failed to submit review" }, { status: 500 });
   }
 }
+
+export async function PATCH(req: Request) {
+  try {
+    const csrf = validateCsrf(req);
+    if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
+
+    const auth = await requireAuth(req, "CUSTOMER");
+    if (auth.errorResponse) return auth.errorResponse;
+
+    const body = await req.json().catch(() => ({}));
+    const id = typeof body?.id === "string" ? body.id : "";
+    if (!id) {
+      return NextResponse.json({ message: "Review id is required" }, { status: 400 });
+    }
+
+    const existing = await prisma.review.findUnique({ where: { id } });
+    if (!existing || existing.userId !== auth.user.userId) {
+      return NextResponse.json({ message: "Review not found" }, { status: 404 });
+    }
+
+    const parsed = createReviewSchema.partial().safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ message: "Invalid review update" }, { status: 400 });
+    }
+
+    const updated = await prisma.review.update({
+      where: { id },
+      data: {
+        ...(parsed.data.rating !== undefined ? { rating: parsed.data.rating } : {}),
+        ...(parsed.data.title !== undefined ? { title: parsed.data.title || null } : {}),
+        ...(parsed.data.comment !== undefined ? { comment: parsed.data.comment } : {}),
+      },
+    });
+    await invalidateCatalogCaches();
+    return NextResponse.json({ success: true, review: updated });
+  } catch {
+    return NextResponse.json({ message: "Failed to update review" }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    const csrf = validateCsrf(req);
+    if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
+
+    const auth = await requireAuth(req, "CUSTOMER");
+    if (auth.errorResponse) return auth.errorResponse;
+
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get("id");
+    if (!id) {
+      return NextResponse.json({ message: "Review id is required" }, { status: 400 });
+    }
+
+    const existing = await prisma.review.findUnique({ where: { id } });
+    if (!existing || existing.userId !== auth.user.userId) {
+      return NextResponse.json({ message: "Review not found" }, { status: 404 });
+    }
+
+    await prisma.review.delete({ where: { id } });
+    await invalidateCatalogCaches();
+    return NextResponse.json({ success: true });
+  } catch {
+    return NextResponse.json({ message: "Failed to delete review" }, { status: 500 });
+  }
+}

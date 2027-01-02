@@ -35,6 +35,7 @@ import {
   adminThClass,
   adminTdClass,
 } from "@/components/admin/AdminUI";
+import { CatalogTaxonomyModal } from "@/components/admin/CatalogTaxonomyModal";
 
 interface ProductImageForm {
   id?: string;
@@ -67,6 +68,7 @@ export default function AdminProductsPage() {
   // Modals state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isTaxonomyOpen, setIsTaxonomyOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
 
@@ -368,11 +370,16 @@ export default function AdminProductsPage() {
       <AdminPageHeader
         title="Products"
         actions={
-          <Link href="/admin/products/new">
-            <AdminButton type="button" variant="primary">
-              <Plus className="w-4 h-4" /> Add product
+          <div className="flex flex-wrap items-center gap-2">
+            <AdminButton type="button" variant="secondary" onClick={() => setIsTaxonomyOpen(true)}>
+              <Layers className="w-4 h-4" /> Categories & collections
             </AdminButton>
-          </Link>
+            <Link href="/admin/products/new">
+              <AdminButton type="button" variant="primary">
+                <Plus className="w-4 h-4" /> Add product
+              </AdminButton>
+            </Link>
+          </div>
         }
       />
 
@@ -1238,6 +1245,12 @@ export default function AdminProductsPage() {
           </Button>
         </form>
       </Modal>
+
+      <CatalogTaxonomyModal
+        isOpen={isTaxonomyOpen}
+        onClose={() => setIsTaxonomyOpen(false)}
+        onChanged={() => void fetchData()}
+      />
     </div>
   );
 }

@@ -19,6 +19,7 @@ const ADMIN_ONLY_PREFIXES = [
   "/admin/customers",
   "/admin/crm",
   "/admin/messages",
+  "/admin/enquiries",
   "/admin/feedback",
   "/admin/cms",
   "/admin/emails",

@@ -1,18 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, HelpCircle, ArrowRight } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { Reveal } from "@/components/ui/Reveal";
 
-interface FaqItem {
+export interface FaqEntry {
   id: string;
   question: string;
   answer: string;
+  category?: string;
 }
 
-const FAQS: FaqItem[] = [
+const FALLBACK_FAQS: FaqEntry[] = [
   {
     id: "garment-spec",
     question: "What garments and fabrics does District19 offer?",
@@ -28,25 +29,30 @@ const FAQS: FaqItem[] = [
   {
     id: "shipping-timeline",
     question: "How long does PAN-India shipping take to deliver?",
-    answer:
-      `${siteConfig.shipping.dispatchLabel} pan-India via ${siteConfig.shipping.defaultCarrier}. Free shipping starts at ₹${siteConfig.shipping.freeShippingThreshold}. Live AWB tracking is provided once shipped.`,
-  },
-  {
-    id: "returns-cancellation",
-    question: "What is your policy regarding returns, cancellations, and defects?",
-    answer:
-      `${siteConfig.policies.noReturnsNotice} ${siteConfig.policies.cancellationAndDefectsNotice}`,
-  },
-  {
-    id: "artwork-upload-specs",
-    question: "What file formats can I upload for custom artwork?",
-    answer:
-      "We accept high-resolution PNG, JPEG, and WebP files up to 10MB. For best printing fidelity, we recommend uploading PNG artwork at 300 DPI with a transparent background.",
+    answer: `${siteConfig.shipping.dispatchLabel} pan-India via ${siteConfig.shipping.defaultCarrier}. Free shipping starts at ₹${siteConfig.shipping.freeShippingThreshold}. Live AWB tracking is provided once shipped.`,
   },
 ];
 
-export function SeoFaqBlock() {
-  const [openId, setOpenId] = useState<string | null>("garment-spec");
+export function SeoFaqBlock({ initialFaqs }: { initialFaqs?: FaqEntry[] }) {
+  const [faqs, setFaqs] = useState<FaqEntry[]>(
+    initialFaqs && initialFaqs.length > 0 ? initialFaqs : FALLBACK_FAQS
+  );
+  const [openId, setOpenId] = useState<string | null>(
+    (initialFaqs && initialFaqs[0]?.id) || FALLBACK_FAQS[0]?.id || null
+  );
+
+  useEffect(() => {
+    if (initialFaqs && initialFaqs.length > 0) return;
+    fetch("/api/faqs?home=1")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.faqs) && data.faqs.length > 0) {
+          setFaqs(data.faqs);
+          setOpenId((prev) => prev || data.faqs[0].id);
+        }
+      })
+      .catch(() => {});
+  }, [initialFaqs]);
 
   const toggleFaq = (id: string) => {
     setOpenId((prev) => (prev === id ? null : id));
@@ -55,7 +61,6 @@ export function SeoFaqBlock() {
   return (
     <section id="faq" className="py-20 bg-[#080808] border-b border-[#1A1A1A]">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        {/* Header */}
         <Reveal>
           <div className="text-center space-y-3">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono font-bold tracking-widest uppercase">
@@ -71,10 +76,9 @@ export function SeoFaqBlock() {
           </div>
         </Reveal>
 
-        {/* Accordion */}
         <Reveal delay={100}>
           <div className="space-y-3">
-            {FAQS.map((faq) => {
+            {faqs.map((faq) => {
               const isOpen = openId === faq.id;
               return (
                 <div
@@ -88,23 +92,20 @@ export function SeoFaqBlock() {
                   <button
                     onClick={() => toggleFaq(faq.id)}
                     aria-expanded={isOpen}
-                    className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 focus:outline-none"
+                    className="w-full p-5 sm:p-6 flex items-center justify-between text-left gap-4"
                   >
-                    <span className="text-sm sm:text-base font-bold text-white uppercase font-mono tracking-tight">
+                    <span className="text-sm sm:text-base font-bold uppercase tracking-tight text-white">
                       {faq.question}
                     </span>
-                    <div
-                      className={`p-1.5 rounded bg-[#181818] border border-[#2a2a2a] text-neutral-400 transition-transform duration-200 flex-shrink-0 ${
-                        isOpen ? "rotate-180 text-amber-400 border-amber-500/40" : ""
+                    <ChevronDown
+                      className={`w-5 h-5 text-neutral-400 shrink-0 transition-transform duration-200 ${
+                        isOpen ? "rotate-180 text-amber-400" : ""
                       }`}
-                    >
-                      <ChevronDown className="w-4 h-4" />
-                    </div>
+                    />
                   </button>
-
                   {isOpen && (
-                    <div className="px-5 sm:px-6 pb-6 pt-1 text-xs sm:text-sm text-neutral-300 font-sans leading-relaxed border-t border-[#1C1C1C] animate-fade-in">
-                      {faq.answer}
+                    <div className="px-5 sm:px-6 pb-5 sm:pb-6 pt-0 text-xs sm:text-sm text-neutral-300 leading-relaxed font-sans border-t border-[#1E1E1E] mt-1 pt-4 animate-fade-in">
+                      <p>{faq.answer}</p>
                     </div>
                   )}
                 </div>
@@ -113,23 +114,14 @@ export function SeoFaqBlock() {
           </div>
         </Reveal>
 
-        {/* Bottom Callout */}
-        <Reveal>
-          <div className="p-6 bg-[#0E0E0E] border border-[#222] rounded-sm flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-            <div className="space-y-1">
-              <div className="text-xs font-bold text-white uppercase font-mono">
-                Have a question not listed here?
-              </div>
-              <div className="text-[11px] font-mono text-neutral-400">
-                Our direct support desk is available {siteConfig.contact.businessHours}.
-              </div>
-            </div>
+        <Reveal delay={200}>
+          <div className="text-center pt-4">
             <Link
-              href="/contact"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#181818] hover:bg-amber-500 hover:text-black border border-[#333] hover:border-amber-400 text-white text-xs font-mono font-bold uppercase rounded-sm transition-colors"
+              href="/faq"
+              className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-widest text-amber-400 hover:text-amber-300 transition-colors"
             >
-              <span>CONTACT SUPPORT</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>View Full Knowledge Base &amp; Policies</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </Reveal>

@@ -47,3 +47,24 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ message: "Bulk enquiry not found" }, { status: 404 });
   }
 }
+
+export async function DELETE(req: Request) {
+  const csrf = validateCsrf(req);
+  if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
+
+  const auth = await requireAdminOnly(req);
+  if (auth.errorResponse) return auth.errorResponse;
+
+  const { searchParams } = new URL(req.url);
+  const id = searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ message: "Enquiry id is required" }, { status: 400 });
+  }
+
+  try {
+    await prisma.bulkEnquiry.delete({ where: { id } });
+    return NextResponse.json({ success: true });
+  } catch {
+    return NextResponse.json({ message: "Bulk enquiry not found" }, { status: 404 });
+  }
+}

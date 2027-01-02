@@ -9,6 +9,8 @@ import { KnowYourPrint } from "@/components/home/KnowYourPrint";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { SeoFaqBlock } from "@/components/home/SeoFaqBlock";
 import { Lookbook } from "@/components/home/Lookbook";
+import { LOOKBOOK, type LookbookShot } from "@/config/lookbook";
+import { getActiveFaqs, getActiveLookbook } from "@/lib/cms/content-service";
 
 // Revalidate every 60s
 export const revalidate = 60;
@@ -37,11 +39,39 @@ export default async function HomePage() {
   let products: any[] = [];
   let reviews: any[] = [];
   let customSlides: any[] | undefined = undefined;
+  let homeFaqs: Array<{ id: string; question: string; answer: string; category?: string }> = [];
+  let lookbookShots: LookbookShot[] = LOOKBOOK;
+
   try {
-    const { value } = await getCachedHomePageData();
+    const [{ value }, dbFaqs, dbLookbook] = await Promise.all([
+      getCachedHomePageData(),
+      getActiveFaqs(true).catch(() => []),
+      getActiveLookbook().catch(() => []),
+    ]);
     products = value.products;
     reviews = value.reviews;
     customSlides = value.customSlides;
+    if (dbFaqs.length > 0) {
+      homeFaqs = dbFaqs;
+    }
+    if (dbLookbook.length > 0) {
+      lookbookShots = dbLookbook.map((item) => {
+        const preset = LOOKBOOK.find((l) => l.id === (item.overlayId || item.slug));
+        return {
+          id: item.overlayId || item.slug || item.id,
+          image: item.imageUrl,
+          width: item.layout === "wide" ? 1600 : 1200,
+          height: item.layout === "wide" ? 760 : 1200,
+          layout: (item.layout as LookbookShot["layout"]) || "square",
+          title: item.title,
+          caption: item.caption,
+          alt: preset?.alt || `${item.title} — ${item.caption}`,
+          href: item.href,
+          ctaLabel: preset?.ctaLabel || "Customize this look",
+          swatches: preset?.swatches,
+        };
+      });
+    }
   } catch (error) {
     console.error("Error fetching homepage data:", error);
   }
@@ -96,10 +126,10 @@ export default async function HomePage() {
       <HowItWorks />
 
       {/* 7. SEO FAQ block */}
-      <SeoFaqBlock />
+      <SeoFaqBlock initialFaqs={homeFaqs} />
 
       {/* 8. Lookbook: studio renders + Custom Studio / Instagram CTA */}
-      <Lookbook />
+      <Lookbook shots={lookbookShots} />
     </div>
   );
 }

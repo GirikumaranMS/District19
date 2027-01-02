@@ -91,3 +91,38 @@ export async function DELETE(req: Request) {
 
   return NextResponse.json({ deleted: true });
 }
+
+export async function PATCH(req: Request) {
+  const csrf = validateCsrf(req);
+  if (!csrf.isValid && csrf.errorResponse) return csrf.errorResponse;
+
+  const user = await getActiveSessionUser(req);
+  if (!user) {
+    return NextResponse.json({ message: "Authentication required" }, { status: 401 });
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const draftKey = typeof body?.draftKey === "string" ? body.draftKey.trim() : "";
+  if (!draftKey) {
+    return NextResponse.json({ message: "draftKey is required" }, { status: 400 });
+  }
+
+  const existing = await prisma.studioDraft.findUnique({
+    where: { userId_draftKey: { userId: user.id, draftKey } },
+  });
+  if (!existing) {
+    return NextResponse.json({ message: "Studio draft not found" }, { status: 404 });
+  }
+
+  const draft = await prisma.studioDraft.update({
+    where: { userId_draftKey: { userId: user.id, draftKey } },
+    data: {
+      ...(typeof body.garmentSlug === "string" ? { garmentSlug: body.garmentSlug.slice(0, 80) } : {}),
+      ...(typeof body.colorName === "string" ? { colorName: body.colorName.slice(0, 40) } : {}),
+      ...(typeof body.size === "string" ? { size: body.size.slice(0, 12) } : {}),
+      ...(typeof body.designJson === "string" ? { designJson: body.designJson.slice(0, 40000) } : {}),
+    },
+  });
+
+  return NextResponse.json({ draft });
+}

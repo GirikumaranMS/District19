@@ -1193,3 +1193,53 @@ model EmailNotificationJob {
   @@index([type, createdAt])
   @@map("email_notification_jobs")
 }
+
+model FaqItem {
+  id         String   @id @default(cuid())
+  question   String
+  answer     String
+  category   String   @default("GENERAL") // GENERAL, GARMENTS, CUSTOM_STUDIO, SHIPPING, PAYMENTS, RETURNS
+  sortOrder  Int      @default(0) @map("sort_order")
+  showOnHome Boolean  @default(true) @map("show_on_home")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, showOnHome, sortOrder])
+  @@map("faq_items")
+}
+
+model LookbookItem {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  caption   String
+  imageUrl  String   @map("image_url")
+  href      String   @default("/shop")
+  layout    String   @default("square") // hero, square, wide
+  overlayId String?  @map("overlay_id")
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, sortOrder])
+  @@map("lookbook_items")
+}
+
+model StockAlert {
+  id         String    @id @default(cuid())
+  productId  String?   @map("product_id")
+  garment    String
+  color      String    @default("Default")
+  size       String
+  email      String
+  status     String    @default("PENDING") // PENDING, NOTIFIED, CANCELLED
+  notifiedAt DateTime? @map("notified_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([email, size])
+  @@map("stock_alerts")
+}

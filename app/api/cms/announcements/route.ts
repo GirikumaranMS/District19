@@ -3,15 +3,31 @@ import prisma from "@/lib/db/prisma";
 import { requireAdminOnly } from "@/lib/auth/admin-auth";
 import { validateCsrf } from "@/lib/security/csrf";
 import { createAuditLog } from "@/lib/audit/logger";
+import { ensureAnnouncementsSeeded } from "@/lib/cms/content-service";
 
-export async function GET() {
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request) {
   try {
+    await ensureAnnouncementsSeeded().catch(() => {});
+    const { searchParams } = new URL(req.url);
+    const includeAll = searchParams.get("all") === "1";
+
+    if (includeAll) {
+      const auth = await requireAdminOnly(req);
+      if (auth.errorResponse) return auth.errorResponse;
+      const announcements = await prisma.announcement.findMany({
+        orderBy: [{ priority: "desc" }, { createdAt: "desc" }],
+      });
+      return NextResponse.json({ announcements });
+    }
+
     const announcements = await prisma.announcement.findMany({
       where: { isActive: true },
-      orderBy: { priority: "desc" },
+      orderBy: [{ priority: "desc" }, { createdAt: "desc" }],
     });
     return NextResponse.json({ announcements });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ announcements: [] });
   }
 }
@@ -26,16 +42,16 @@ export async function POST(req: Request) {
 
     const { text, link, isActive, priority } = await req.json();
 
-    if (!text) {
+    if (!text || !String(text).trim()) {
       return NextResponse.json({ message: "Announcement text is required" }, { status: 400 });
     }
 
     const announcement = await prisma.announcement.create({
       data: {
-        text,
-        link: link || "/shop",
-        isActive: isActive !== undefined ? isActive : true,
-        priority: priority || 0,
+        text: String(text).trim().slice(0, 300),
+        link: link ? String(link).trim().slice(0, 300) : "/shop",
+        isActive: isActive !== undefined ? Boolean(isActive) : true,
+        priority: Number.isFinite(Number(priority)) ? Number(priority) : 0,
       },
     });
 
@@ -51,7 +67,7 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({ success: true, announcement });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ message: "Failed to create announcement" }, { status: 500 });
   }
 }

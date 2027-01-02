@@ -89,6 +89,7 @@ const NAV_GROUPS: NavGroup[] = [
       { name: "Customers", href: "/admin/customers", icon: Users, minRole: "ADMIN", groupLabel: "CRM" },
       { name: "Follow-ups", href: "/admin/crm/follow-ups", icon: CalendarClock, minRole: "ADMIN", groupLabel: "CRM" },
       { name: "Queries", href: "/admin/messages", icon: Inbox, minRole: "ADMIN", groupLabel: "CRM" },
+      { name: "Enquiries & alerts", href: "/admin/enquiries", icon: Bell, minRole: "ADMIN", groupLabel: "CRM" },
       { name: "Feedback", href: "/admin/feedback", icon: MessageSquare, minRole: "ADMIN", groupLabel: "CRM" },
     ],
   },

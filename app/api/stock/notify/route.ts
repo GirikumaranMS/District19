@@ -57,20 +57,21 @@ export async function POST(req: Request) {
       );
     }
 
-    // 4. Save subscriber in database
+    // 4. Save dedicated stock alert + keep subscriber active in database
     await prisma.newsletterSubscriber.upsert({
       where: { email: rawEmail },
       update: { isActive: true },
       create: { email: rawEmail },
     });
 
-    await prisma.contactMessage.create({
+    const alert = await prisma.stockAlert.create({
       data: {
-        fullName: "Back-In-Stock Notification Request",
+        productId: typeof body.productId === "string" ? body.productId : null,
+        garment,
+        color,
+        size,
         email: rawEmail,
-        subject: `RESTOCK ALERT: ${garment} - Size ${size} (${color})`,
-        message: `Customer requested back-in-stock alert for: ${garment}, Size: ${size}, Color: ${color}`,
-        status: "UNREAD",
+        status: "PENDING",
       },
     });
 
@@ -78,8 +79,8 @@ export async function POST(req: Request) {
     const domain = rawEmail.split("@")[1] || "unknown";
     await createAuditLog({
       action: "CREATE",
-      entity: "Notification",
-      entityId: size,
+      entity: "StockAlert",
+      entityId: alert.id,
       ipAddress: ip,
       userAgent: req.headers.get("user-agent") || undefined,
       afterState: { garment, size, color, emailDomain: domain },
