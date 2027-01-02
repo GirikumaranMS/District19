@@ -194,7 +194,7 @@ export function PrintStory360() {
         }
         style={{
           background:
-            "radial-gradient(ellipse 75% 65% at 50% 45%, #D8D8D8 0%, #CACACA 55%, #BCBCBC 100%)",
+            "radial-gradient(ellipse 70% 65% at 68% 48%, #DEDEDE 0%, #CACACA 55%, #BCBCBC 100%)",
         }}
       >
         <div
@@ -202,15 +202,15 @@ export function PrintStory360() {
           data-testid="print-story-stage"
           className={
             reducedMotion
-              ? "relative w-full flex flex-col items-center justify-center px-4 sm:px-6 overflow-x-clip"
-              : "sticky top-[var(--header-h)] min-h-[calc(100svh-var(--header-h))] h-[calc(100svh-var(--header-h))] w-full flex items-center justify-center px-4 sm:px-6 lg:px-8 overflow-x-clip touch-pan-y select-none"
+              ? "relative w-full flex flex-col items-center justify-center px-4 sm:px-8 lg:px-14 overflow-x-clip"
+              : "sticky top-[var(--header-h)] min-h-[calc(100svh-var(--header-h))] h-[calc(100svh-var(--header-h))] w-full flex items-center justify-center px-4 sm:px-8 lg:px-14 overflow-x-clip touch-pan-y select-none"
           }
         >
-          <div className="w-full max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-[minmax(220px,1fr)_auto_minmax(120px,1fr)] items-center justify-items-center gap-3 md:gap-x-6 lg:gap-x-8 min-w-0">
-            {/* Step Caption Overlay: Left column on desktop, directly below tee on mobile */}
+          <div className="w-full max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-12 items-center gap-3 md:gap-x-8 min-w-0">
+            {/* Step Caption: Left column on desktop, directly below tee on mobile */}
             <div
               data-testid="print-story-step-text"
-              className="relative z-20 order-2 md:col-start-1 md:row-start-1 md:justify-self-start w-full max-w-[328px] sm:max-w-md md:max-w-[290px] lg:max-w-[360px] text-center md:text-left min-w-0"
+              className="relative z-20 order-2 md:order-1 md:col-start-1 md:col-span-5 md:row-start-1 md:row-span-2 md:justify-self-start w-full max-w-[340px] sm:max-w-md md:max-w-lg mx-auto md:mx-0 text-center md:text-left min-w-0"
               aria-live="polite"
             >
               {(() => {
@@ -219,11 +219,11 @@ export function PrintStory360() {
                   <div
                     key={reducedMotion ? "static-step" : activeStep.id}
                     data-testid={`print-story-${activeStep.id}`}
-                    className="space-y-2"
+                    className="space-y-2.5"
                   >
                     <div className="overflow-hidden">
                       <h3
-                        className={`text-xl sm:text-3xl lg:text-4xl font-black tracking-tight text-[#0A0A0A] leading-[1.14] ${
+                        className={`text-xl sm:text-3xl lg:text-[42px] font-black tracking-tight text-[#0A0A0A] leading-[1.12] ${
                           reducedMotion ? "" : "d19-mask-line"
                         }`}
                       >
@@ -244,10 +244,10 @@ export function PrintStory360() {
               })()}
             </div>
 
-            {/* Center Column: Large White Oversized 3D Tee */}
+            {/* Right Column: Larger White Oversized 3D Tee */}
             <div
               data-testid="print-story-oversized-model"
-              className="relative z-10 order-1 md:col-start-2 md:row-start-1 w-[min(68vw,240px)] sm:w-[min(60vw,310px)] md:w-[min(34vw,350px)] lg:w-[min(48svh,460px)] xl:w-[min(56svh,520px)] aspect-square flex items-center justify-center shrink-0"
+              className="relative z-10 order-1 md:order-2 md:col-start-6 md:col-span-7 md:row-start-1 md:justify-self-end mx-auto md:mx-0 w-[min(76vw,310px)] sm:w-[min(64vw,360px)] md:w-[min(46vw,480px)] lg:w-[min(64svh,580px)] xl:w-[min(70svh,640px)] aspect-square flex items-center justify-center shrink-0"
             >
               {/* Soft Studio Floor Contact Shadow */}
               <div
@@ -272,8 +272,8 @@ export function PrintStory360() {
               />
             </div>
 
-            {/* Minimal Footer Controls: Thin Progress Line + "SCROLL TO TURN" Hint */}
-            <div className="relative z-20 order-3 md:col-start-2 md:row-start-2 flex flex-col items-center">
+            {/* Minimal Footer Controls centered under the 3D Tee on the right */}
+            <div className="relative z-20 order-3 md:col-start-6 md:col-span-7 md:row-start-2 md:justify-self-end w-full md:w-[min(46vw,480px)] lg:w-[min(64svh,580px)] xl:w-[min(70svh,640px)] flex flex-col items-center">
               {!reducedMotion ? (
                 <div className="mt-1 flex flex-col items-center gap-3">
                   <div
@@ -338,9 +338,6 @@ export function PrintStory360() {
                 </div>
               )}
             </div>
-
-            {/* Right Spacer so centered 3D Tee stays dead-center on desktop */}
-            <div className="hidden md:block md:col-start-3 md:row-start-1" aria-hidden="true" />
           </div>
         </div>
       </div>
