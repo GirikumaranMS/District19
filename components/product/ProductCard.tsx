@@ -372,7 +372,7 @@ function ProductCardInner({
   const [primaryError, setPrimaryError] = useState(false);
   const [activeImgIdx, setActiveImgIdx] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
-  const [activeTagIdx, setActiveTagIdx] = useState(0);
+  const [tagCycle, setTagCycle] = useState(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -522,11 +522,11 @@ function ProductCardInner({
     ]
   );
 
-  // Rotate top tag bottom-to-top when product has multiple real labels; keep static for 1 label
+  // Rotate top tag bottom-to-top for all cards with 1+ real tags
   useEffect(() => {
-    if (productTags.length <= 1 || prefersReducedMotion) return;
+    if (productTags.length === 0 || prefersReducedMotion) return;
     const timer = window.setInterval(() => {
-      setActiveTagIdx((idx) => (idx + 1) % productTags.length);
+      setTagCycle((c) => c + 1);
     }, TAG_ROTATE_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, [productTags.length, prefersReducedMotion]);
@@ -632,7 +632,7 @@ function ProductCardInner({
     );
   }
 
-  const activeTag = productTags.length > 0 ? productTags[activeTagIdx % productTags.length] : null;
+  const activeTag = productTags.length > 0 ? productTags[tagCycle % productTags.length] : null;
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (!hasMultipleImages) return;
@@ -703,15 +703,15 @@ function ProductCardInner({
             )}
           </div>
 
-          {/* Top-left: Rotating bottom-to-top tag (static if 1, hidden if 0) */}
+          {/* Top-left: Rotating bottom-to-top tag for every active tag (hidden if 0) */}
           {activeTag && (
             <div
               data-store-keep-dark="true"
               className="absolute top-2.5 left-2.5 z-20 pointer-events-none overflow-hidden rounded-[4px]"
             >
               <div
-                key={productTags.length > 1 ? `${activeTag.kind}-${activeTag.label}` : "static-tag"}
-                className={productTags.length > 1 && !prefersReducedMotion ? "d19-tag-rotate-up" : ""}
+                key={`${activeTag.kind}-${activeTag.label}-${tagCycle}`}
+                className={!prefersReducedMotion ? "d19-tag-rotate-up" : ""}
               >
                 <Badge variant={activeTag.tone}>{activeTag.label}</Badge>
               </div>
@@ -732,7 +732,9 @@ function ProductCardInner({
           {hasMultipleImages && (
             <div
               data-testid="card-image-switcher"
-              className="card-switcher-indicators absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/55 backdrop-blur-sm"
+              className={`card-switcher-indicators absolute ${
+                reviewSummary || variantColors.length > 0 ? "bottom-10" : "bottom-2.5"
+              } left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/55 backdrop-blur-sm`}
             >
               {uniqueImages.map((img, idx) => {
                 const isActive = idx === safeImgIdx;
@@ -756,10 +758,44 @@ function ProductCardInner({
               })}
             </div>
           )}
+
+          {/* Bottom-left of photo: Rating pill (real reviews only) */}
+          {reviewSummary && (
+            <div
+              data-store-keep-dark="true"
+              className="absolute bottom-2.5 left-2.5 z-20 pointer-events-none inline-flex items-center gap-1 px-2 py-1 rounded-[4px] bg-white/88 backdrop-blur-sm text-[11px] font-semibold text-neutral-900 shadow-sm leading-none"
+              aria-label={`Rated ${reviewSummary.rating} out of 5 from ${reviewSummary.count} reviews`}
+            >
+              <Star className="w-3 h-3 fill-amber-500 text-amber-500 shrink-0" aria-hidden="true" />
+              <span className="tabular-nums">{reviewSummary.rating}</span>
+              <span className="text-neutral-300" aria-hidden="true">|</span>
+              <span className="tabular-nums text-neutral-700">{reviewSummary.count}</span>
+            </div>
+          )}
+
+          {/* Bottom-right of photo: Color swatches + count pill (real variants only) */}
+          {variantColors.length > 0 && (
+            <div
+              data-store-keep-dark="true"
+              className="absolute bottom-2.5 right-2.5 z-20 pointer-events-none inline-flex items-center gap-1.5 px-2 py-1 rounded-[4px] bg-white/88 backdrop-blur-sm text-[11px] font-semibold text-neutral-900 shadow-sm leading-none"
+              aria-label={`${variantColors.length} available colors`}
+            >
+              <span className="flex items-center -space-x-1.5">
+                {variantColors.slice(0, 2).map((c) => (
+                  <span
+                    key={c.name}
+                    className="w-3 h-3 rounded-full border border-white shrink-0"
+                    style={{ backgroundColor: c.hex }}
+                  />
+                ))}
+              </span>
+              <span className="tabular-nums">{variantColors.length}</span>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Info Stack: Price & Offer -> Value/Spec Strip -> Title -> Bottom Rating + Colors -> ADD TO CART */}
+      {/* Info Stack: Price & Offer -> Value/Spec Strip -> Title -> ADD TO CART */}
       <div className="flex flex-col flex-1 p-3 pt-2.5 gap-1.5">
         {/* Row 1: Price, Strikethrough MRP & % OFF */}
         <div className="flex items-baseline gap-2 flex-wrap">
@@ -803,47 +839,8 @@ function ProductCardInner({
           </Link>
         </h3>
 
-        {/* Row 4 (Bottom details): Rating & Color Options (real DB data only) */}
-        {(reviewSummary || variantColors.length > 0) && (
-          <div className="mt-auto pt-1.5 flex items-center justify-between gap-2 border-t border-white/10">
-            <div className="min-w-0">
-              {reviewSummary && (
-                <div
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#F5F5F5] leading-none"
-                  aria-label={`Rated ${reviewSummary.rating} out of 5 from ${reviewSummary.count} reviews`}
-                >
-                  <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" aria-hidden="true" />
-                  <span className="tabular-nums">{reviewSummary.rating}</span>
-                  <span className="text-[#A3A3A3] tabular-nums">({reviewSummary.count})</span>
-                </div>
-              )}
-            </div>
-
-            {variantColors.length > 0 && (
-              <div
-                className="inline-flex items-center gap-1.5 shrink-0"
-                aria-label={`${variantColors.length} available colors`}
-              >
-                <span className="flex items-center -space-x-1">
-                  {variantColors.slice(0, 3).map((c) => (
-                    <span
-                      key={c.name}
-                      title={c.name}
-                      className="w-3 h-3 rounded-full border border-white/60 shrink-0"
-                      style={{ backgroundColor: c.hex }}
-                    />
-                  ))}
-                </span>
-                <span className="text-[11px] font-medium text-[#A3A3A3] tabular-nums">
-                  {variantColors.length} {variantColors.length === 1 ? "color" : "colors"}
-                </span>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Row 5: Full-Width Boxed ADD TO CART Button */}
-        <div className={reviewSummary || variantColors.length > 0 ? "" : "mt-auto"}>
+        {/* Row 4: Full-Width Boxed ADD TO CART Button */}
+        <div className="mt-auto">
           <CardAddToCartFooter
             productId={product.id}
             name={displayTitle}
