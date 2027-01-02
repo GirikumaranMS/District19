@@ -44,7 +44,7 @@ function SignupView() {
 
   if (isLoading || (user && !redirectBlocked)) {
     return (
-      <div className="w-full max-w-[440px] rounded-[6px] border border-white/10 bg-[#101010] p-8 text-center">
+      <div className="w-full max-w-[440px] rounded-2xl border border-white/10 bg-[#101010] p-8 text-center">
         <div className="text-xs font-mono uppercase tracking-widest text-[#A3A3A3]">
           {user ? "Restored session — redirecting..." : "Checking District19 session..."}
         </div>

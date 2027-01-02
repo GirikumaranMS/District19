@@ -31,7 +31,7 @@ export function CommunityReviews({ reviews = [] }: CommunityReviewsProps) {
         <Reveal>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#222] pb-6">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono font-bold tracking-widest uppercase">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono font-bold tracking-widest uppercase">
                 <ShieldCheck className="w-3 h-3" />
                 <span>VERIFIED CUSTOMER TESTIMONIALS</span>
               </div>
@@ -70,7 +70,7 @@ export function CommunityReviews({ reviews = [] }: CommunityReviewsProps) {
           </Reveal>
         ) : (
           <Reveal>
-            <div className="p-8 sm:p-12 bg-[#0E0E0E] border border-[#222] rounded-sm text-center space-y-5 max-w-2xl mx-auto shadow-2xl">
+            <div className="p-8 sm:p-12 bg-[#0E0E0E] border border-[#222] rounded-2xl text-center space-y-5 max-w-2xl mx-auto shadow-2xl">
               <div className="w-14 h-14 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-400">
                 <MessageSquare className="w-6 h-6" />
               </div>
@@ -86,11 +86,11 @@ export function CommunityReviews({ reviews = [] }: CommunityReviewsProps) {
 
               {/* Steps & Direct Action */}
               <div className="grid grid-cols-2 gap-3 max-w-md mx-auto pt-2 font-mono text-[11px]">
-                <div className="p-3 bg-[#141414] border border-[#262626] rounded text-left">
+                <div className="p-3 bg-[#141414] border border-[#262626] rounded-xl text-left">
                   <div className="text-amber-400 font-bold">01 / ORDER</div>
                   <div className="text-neutral-400 mt-1">Get your custom tee or blank drop.</div>
                 </div>
-                <div className="p-3 bg-[#141414] border border-[#262626] rounded text-left">
+                <div className="p-3 bg-[#141414] border border-[#262626] rounded-xl text-left">
                   <div className="text-amber-400 font-bold">02 / TAG US</div>
                   <div className="text-neutral-400 mt-1">Tag {siteConfig.social.instagramHandle} on Instagram.</div>
                 </div>

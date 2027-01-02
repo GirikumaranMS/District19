@@ -47,7 +47,7 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = "md" }: Mod
       {/* Modal Container */}
       <div
         className={cn(
-          "relative w-full bg-[var(--admin-surface,#121212)] border border-[var(--admin-border,#2A2A2A)] text-[var(--admin-text,#F5F5F5)] rounded-[12px] shadow-2xl p-6 z-10 max-h-[90vh] overflow-y-auto animate-fade-in",
+          "relative w-full bg-[var(--admin-surface,#121212)] border border-[var(--admin-border,#2A2A2A)] text-[var(--admin-text,#F5F5F5)] rounded-2xl shadow-2xl p-6 z-10 max-h-[90vh] overflow-y-auto animate-fade-in",
           maxWidthClasses[maxWidth]
         )}
       >
@@ -60,7 +60,7 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = "md" }: Mod
           )}
           <button
             onClick={onClose}
-            className="p-2 rounded-[8px] text-[var(--admin-text-muted,#A3A3A3)] hover:text-[var(--admin-text,#F5F5F5)] hover:bg-[var(--admin-surface-2,#1A1A1A)] transition-colors ml-auto"
+            className="p-2 rounded-full text-[var(--admin-text-muted,#A3A3A3)] hover:text-[var(--admin-text,#F5F5F5)] hover:bg-[var(--admin-surface-2,#1A1A1A)] transition-colors ml-auto"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />

@@ -258,12 +258,12 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                 <button
                   key={color.name}
                   onClick={() => setSelectedColor(color.name)}
-                  className={`relative p-0.5 border transition-all ${
+                  className={`relative p-1 rounded-full border transition-all ${
                     selectedColor === color.name ? "border-white ring-1 ring-white" : "border-[#333] hover:border-neutral-500"
                   }`}
                   title={color.name}
                 >
-                  <div className="w-8 h-8 flex items-center justify-center" style={{ backgroundColor: color.hex }}>
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ backgroundColor: color.hex }}>
                     {selectedColor === color.name && (
                       <Check
                         className={`w-4 h-4 ${
@@ -306,7 +306,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                     key={sz}
                     disabled={!isSzAvailable}
                     onClick={() => setSelectedSize(sz)}
-                    className={`py-2.5 sm:py-3 px-0 text-[11px] sm:text-xs font-mono font-bold uppercase border transition-all whitespace-nowrap text-center ${
+                    className={`py-2.5 sm:py-3 px-0 rounded-full text-[11px] sm:text-xs font-mono font-bold uppercase border transition-all whitespace-nowrap text-center ${
                       selectedSize === sz
                         ? "bg-white text-black border-white"
                         : isSzAvailable
@@ -342,7 +342,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
           <div className="space-y-3 pt-2">
             <div className="flex gap-3">
               {/* Quantity Selector */}
-              <div className="flex items-center border border-[#2a2a2a] bg-[#141414] px-2">
+              <div className="flex items-center rounded-full border border-[#2a2a2a] bg-[#141414] px-2">
                 <button
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
                   className="p-2 text-neutral-400 hover:text-white transition-colors"
@@ -398,7 +398,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                     isBestSeller: product.isBestSeller,
                   })
                 }
-                className="p-3 bg-[#141414] border border-[#2a2a2a] hover:border-white text-white transition-colors"
+                className="w-11 h-11 inline-flex items-center justify-center rounded-full bg-[#141414] border border-[#2a2a2a] hover:border-white text-white transition-colors shrink-0"
                 aria-label="Save to wishlist"
               >
                 <Heart className={`w-5 h-5 ${isLiked ? "fill-red-500 text-red-500" : ""}`} />
@@ -422,7 +422,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Chat with District19 on WhatsApp, opens in a new tab"
-              className="w-full min-h-[44px] py-3 px-4 bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/50 text-[#25D366] text-xs font-mono font-bold uppercase flex items-center justify-center gap-2 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              className="w-full min-h-[44px] py-3 px-4 bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/50 text-[#25D366] text-xs font-mono font-bold uppercase flex items-center justify-center gap-2 transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               <WhatsAppIcon variant="solid" size={16} />
               <span>ORDER / CHAT ON WHATSAPP APP</span>
@@ -430,7 +430,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
 
             <InstagramDmLink
               aria-label="DM District19 on Instagram, opens in a new tab"
-              className="w-full min-h-[44px] py-3 px-4 bg-[#141414] hover:bg-[#1E1E1E] border border-white/20 hover:border-amber-400 text-white text-xs font-mono font-bold uppercase flex items-center justify-center gap-2 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              className="w-full min-h-[44px] py-3 px-4 bg-[#141414] hover:bg-[#1E1E1E] border border-white/20 hover:border-amber-400 text-white text-xs font-mono font-bold uppercase flex items-center justify-center gap-2 transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               <InstagramGlyph className="w-4 h-4" />
               <span>DM ON INSTAGRAM</span>

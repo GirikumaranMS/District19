@@ -25,7 +25,7 @@ export function WishlistClient({ initialItems }: WishlistClientProps) {
       />
 
       {displayItems.length === 0 ? (
-        <div className="text-center py-20 bg-[#111111] border border-white/10 rounded-[8px] p-8 space-y-4 max-w-xl mx-auto">
+        <div className="text-center py-20 bg-[#111111] border border-white/10 rounded-2xl p-8 space-y-4 max-w-xl mx-auto">
           <div className="w-16 h-16 rounded-full bg-[#161616] border border-white/10 flex items-center justify-center mx-auto text-[#A3A3A3]">
             <Heart className="w-8 h-8" strokeWidth={1.75} />
           </div>

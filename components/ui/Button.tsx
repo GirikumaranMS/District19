@@ -8,7 +8,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const BUTTON_BASE =
-  "group/btn inline-flex items-center justify-center gap-2 rounded-[4px] font-sans text-[13px] font-medium uppercase tracking-[0.06em] transition-[background-color,border-color,color,transform,opacity] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A] disabled:opacity-50 disabled:pointer-events-none select-none active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 [&_.btn-arrow]:transition-transform [&_.btn-arrow]:duration-150 [&_.btn-arrow]:ease-out hover:[&_.btn-arrow]:translate-x-1 motion-reduce:hover:[&_.btn-arrow]:translate-x-0";
+  "group/btn inline-flex items-center justify-center gap-2 rounded-full font-sans text-[13px] font-medium uppercase tracking-[0.06em] transition-[background-color,border-color,color,transform,opacity] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A] disabled:opacity-50 disabled:pointer-events-none select-none active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 [&_.btn-arrow]:transition-transform [&_.btn-arrow]:duration-150 [&_.btn-arrow]:ease-out hover:[&_.btn-arrow]:translate-x-1 motion-reduce:hover:[&_.btn-arrow]:translate-x-0";
 
 const BUTTON_VARIANTS: Record<NonNullable<ButtonProps["variant"]>, string> = {
   primary: "bg-amber-400 text-[#0A0A0A] hover:bg-amber-300 border border-amber-400 hover:border-amber-300",

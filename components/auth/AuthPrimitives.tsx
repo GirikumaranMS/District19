@@ -33,7 +33,7 @@ export function AuthCard({
   return (
     <div
       className={cn(
-        "w-full max-w-[440px] bg-[#0F0F0F] border border-white/15 rounded-[8px] p-6 sm:p-8 space-y-6 shadow-2xl relative z-10 font-sans selection:bg-amber-400 selection:text-black",
+        "w-full max-w-[440px] bg-[#0F0F0F] border border-white/15 rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl relative z-10 font-sans selection:bg-amber-400 selection:text-black",
         className
       )}
     >
@@ -50,7 +50,7 @@ export function AuthCard({
           />
         </div>
 
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[4px] bg-amber-400/10 border border-amber-400/35 text-amber-400 text-[11px] font-mono font-semibold tracking-widest uppercase">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/35 text-amber-400 text-[11px] font-mono font-semibold tracking-widest uppercase">
           <ShieldCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{badgeLabel}</span>
         </div>
@@ -66,7 +66,7 @@ export function AuthCard({
         <div
           role="status"
           aria-live="polite"
-          className="p-3 rounded-[4px] bg-emerald-950/60 border border-emerald-700/80 text-emerald-200 text-xs font-sans flex items-start gap-2"
+          className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-700/80 text-emerald-200 text-xs font-sans flex items-start gap-2"
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{success}</span>
@@ -77,7 +77,7 @@ export function AuthCard({
         <div
           role="alert"
           aria-live="assertive"
-          className="p-3 rounded-[4px] bg-red-950/70 border border-red-800 text-red-200 text-xs font-sans flex items-start gap-2"
+          className="p-3 rounded-xl bg-red-950/70 border border-red-800 text-red-200 text-xs font-sans flex items-start gap-2"
         >
           <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{error}</span>
@@ -128,7 +128,7 @@ export const AuthField = React.forwardRef<HTMLInputElement, AuthFieldProps>(
           aria-invalid={error ? "true" : undefined}
           aria-describedby={error ? errId : undefined}
           className={cn(
-            "w-full h-11 rounded-[4px] bg-[#141414] border border-white/15 px-3.5 text-sm text-[#F5F5F5] placeholder-[#737373] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus:border-amber-400 transition-colors disabled:opacity-50",
+            "w-full h-11 rounded-xl bg-[#141414] border border-white/15 px-3.5 text-sm text-[#F5F5F5] placeholder-[#737373] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus:border-amber-400 transition-colors disabled:opacity-50",
             error && "border-red-500 focus:border-red-500 focus-visible:ring-red-400",
             className
           )}
@@ -179,7 +179,7 @@ export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldPro
             aria-invalid={error ? "true" : undefined}
             aria-describedby={error ? errId : undefined}
             className={cn(
-              "w-full h-11 rounded-[4px] bg-[#141414] border border-white/15 pl-3.5 pr-12 text-sm text-[#F5F5F5] placeholder-[#737373] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus:border-amber-400 transition-colors disabled:opacity-50",
+              "w-full h-11 rounded-xl bg-[#141414] border border-white/15 pl-3.5 pr-12 text-sm text-[#F5F5F5] placeholder-[#737373] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus:border-amber-400 transition-colors disabled:opacity-50",
               error && "border-red-500 focus:border-red-500 focus-visible:ring-red-400",
               className
             )}
@@ -190,7 +190,7 @@ export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldPro
             onClick={() => setVisible((v) => !v)}
             aria-label={visible ? "Hide password" : "Show password"}
             aria-pressed={visible}
-            className="absolute right-0 top-0 h-11 w-11 inline-flex items-center justify-center text-[#A3A3A3] hover:text-[#F5F5F5] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-[4px] transition-colors"
+            className="absolute right-0 top-0 h-11 w-11 inline-flex items-center justify-center text-[#A3A3A3] hover:text-[#F5F5F5] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-full transition-colors"
           >
             {visible ? (
               <EyeOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
@@ -256,7 +256,7 @@ export function SocialButton({
       type={type}
       disabled={disabled || isLoading}
       className={cn(
-        "w-full h-11 px-4 rounded-[4px] font-sans text-sm font-semibold inline-flex items-center justify-center gap-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F0F0F] disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.99] bg-white text-[#1F1F1F] border border-[#DADCE0] hover:bg-[#F7F8F8]",
+        "w-full h-11 px-4 rounded-full font-sans text-sm font-semibold inline-flex items-center justify-center gap-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F0F0F] disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.99] bg-white text-[#1F1F1F] border border-[#DADCE0] hover:bg-[#F7F8F8]",
         className
       )}
       {...props}

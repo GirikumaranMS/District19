@@ -194,7 +194,7 @@ function LookbookTile({ shot, index }: { shot: LookbookShot; index: number }) {
     <Reveal delay={staggerDelay(index, 60, 4)} className={TILE_SPAN[shot.layout]}>
       <article
         data-store-keep-dark="true"
-        className="group relative h-full min-h-[260px] overflow-hidden rounded-[8px] border border-white/10 bg-[#111111] transition-all duration-300 ease-out hover:border-[#FBBF24] motion-safe:hover:scale-[1.02] focus-within:ring-2 focus-within:ring-[#FBBF24] focus-within:ring-offset-2 focus-within:ring-offset-[#0A0A0A]"
+        className="group relative h-full min-h-[260px] overflow-hidden rounded-2xl border border-white/10 bg-[#111111] transition-all duration-300 ease-out hover:border-[#FBBF24] motion-safe:hover:scale-[1.02] focus-within:ring-2 focus-within:ring-[#FBBF24] focus-within:ring-offset-2 focus-within:ring-offset-[#0A0A0A]"
       >
         {/* Blank Oversized Boxy Tee + Separate Overlay Layer inside 8% padded stage */}
         <div
@@ -273,7 +273,7 @@ function LookbookTile({ shot, index }: { shot: LookbookShot; index: number }) {
                     href={swatch.href}
                     aria-label={`Customize in ${swatch.label}`}
                     title={`Customize in ${swatch.label}`}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#0A0A0A]/85 border border-white/20 hover:border-[#FBBF24] text-[11px] font-mono text-[#F5F5F5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0A0A0A]/85 border border-white/20 hover:border-[#FBBF24] text-[11px] font-mono text-[#F5F5F5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
                   >
                     <span
                       aria-hidden="true"
@@ -321,7 +321,7 @@ export function Lookbook({ shots = LOOKBOOK }: { shots?: LookbookShot[] }) {
 
         {/* Closing CTA Band */}
         <Reveal delay={180}>
-          <div className="rounded-[8px] border border-[#FBBF24]/25 bg-[#111111] px-5 py-5 sm:px-7 sm:py-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="rounded-2xl border border-[#FBBF24]/25 bg-[#111111] px-5 py-5 sm:px-7 sm:py-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
               <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-[#F5F5F5]">
                 Your art. Our blank.

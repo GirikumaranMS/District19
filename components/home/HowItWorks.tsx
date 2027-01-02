@@ -63,13 +63,13 @@ export function HowItWorks() {
             const showConnector = idx < steps.length - 1;
             return (
               <Reveal key={item.step} delay={staggerDelay(idx)} className="relative h-full flex">
-                <article className="relative w-full h-full p-6 bg-[#111111] border border-white/10 hover:border-[#FBBF24]/50 rounded-[8px] flex flex-col justify-between gap-5 transition-colors duration-200 group">
+                <article className="relative w-full h-full p-6 bg-[#111111] border border-white/10 hover:border-[#FBBF24]/50 rounded-2xl flex flex-col justify-between gap-5 transition-colors duration-200 group">
                   <div className="space-y-4">
                     <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
                       <span className="text-2xl font-mono font-black text-[#FBBF24] tabular-nums">
                         {item.step}
                       </span>
-                      <div className="p-2 bg-[#161616] border border-white/10 rounded-[4px] group-hover:border-[#FBBF24]/45 text-[#F5F5F5] group-hover:text-[#FBBF24] transition-colors">
+                      <div className="p-2.5 bg-[#161616] border border-white/10 rounded-full group-hover:border-[#FBBF24]/45 text-[#F5F5F5] group-hover:text-[#FBBF24] transition-colors">
                         <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                       </div>
                     </div>
@@ -104,9 +104,9 @@ export function HowItWorks() {
 
           {/* Card 4: Direct Desk */}
           <Reveal delay={staggerDelay(3)} className="h-full flex">
-            <article className="w-full h-full p-6 bg-[#111111] border border-[#FBBF24]/40 rounded-[8px] flex flex-col justify-between gap-5">
+            <article className="w-full h-full p-6 bg-[#111111] border border-[#FBBF24]/40 rounded-2xl flex flex-col justify-between gap-5">
               <div className="space-y-3">
-                <div className="inline-flex items-center px-2.5 py-1 bg-[#FBBF24]/10 border border-[#FBBF24]/35 text-[#FBBF24] text-[10px] font-mono font-bold tracking-widest uppercase rounded-[4px]">
+                <div className="inline-flex items-center px-3 py-1 bg-[#FBBF24]/10 border border-[#FBBF24]/35 text-[#FBBF24] text-[10px] font-mono font-bold tracking-widest uppercase rounded-full">
                   DIRECT DESK
                 </div>
 
@@ -125,9 +125,9 @@ export function HowItWorks() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Chat with District19 on WhatsApp, opens in a new tab"
-                  className="group w-full min-h-16 flex items-center gap-3 px-3.5 bg-[#0F7A43] hover:bg-[#13894D] text-white font-sans rounded-[8px] transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111111]"
+                  className="group w-full min-h-16 flex items-center gap-3 px-3.5 bg-[#0F7A43] hover:bg-[#13894D] text-white font-sans rounded-2xl transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111111]"
                 >
-                  <span className="w-10 h-10 shrink-0 rounded-[6px] bg-white/10 flex items-center justify-center">
+                  <span className="w-10 h-10 shrink-0 rounded-full bg-white/10 flex items-center justify-center">
                     <WhatsAppIcon variant="solid" size={22} />
                   </span>
                   <span className="min-w-0 flex-1 text-left">
@@ -139,10 +139,10 @@ export function HowItWorks() {
 
                 <InstagramDmLink
                   aria-label={`DM ${siteConfig.social.instagramHandle} on Instagram, opens in a new tab`}
-                  className="group w-full min-h-16 flex items-center gap-3 px-3.5 bg-[#151515] hover:bg-[#1d1d1d] border border-[#454545] hover:border-white/40 text-[#F5F5F5] font-sans rounded-[8px] transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111111]"
+                  className="group w-full min-h-16 flex items-center gap-3 px-3.5 bg-[#151515] hover:bg-[#1d1d1d] border border-[#454545] hover:border-white/40 text-[#F5F5F5] font-sans rounded-2xl transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111111]"
                 >
-                  <span className="w-10 h-10 shrink-0 rounded-[6px] bg-gradient-to-br from-[#F9CE34] via-[#EE2A7B] to-[#6228D7] p-px flex items-center justify-center">
-                    <span className="w-full h-full rounded-[5px] bg-[#151515] flex items-center justify-center">
+                  <span className="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-[#F9CE34] via-[#EE2A7B] to-[#6228D7] p-px flex items-center justify-center">
+                    <span className="w-full h-full rounded-full bg-[#151515] flex items-center justify-center">
                       <InstagramGlyph className="w-5 h-5 text-white" />
                     </span>
                   </span>

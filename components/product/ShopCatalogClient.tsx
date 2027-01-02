@@ -115,7 +115,7 @@ export function ShopCatalogClient({
       <div className="flex flex-wrap items-center justify-between gap-4 pb-2">
         <button
           onClick={() => setIsMobileFilterOpen(true)}
-          className="lg:hidden px-4 py-2.5 bg-[#141414] border border-[#2a2a2a] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2"
+          className="lg:hidden px-4 py-2.5 rounded-full bg-[#141414] border border-[#2a2a2a] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2"
         >
           <SlidersHorizontal className="w-4 h-4" />
           <span>FILTER & SORT</span>
@@ -144,7 +144,7 @@ export function ShopCatalogClient({
               aria-label="Sort products"
               value={filters.sort}
               onChange={(e) => navigateWithFilters({ sort: e.target.value })}
-              className="appearance-none bg-[#141414] border border-[#2a2a2a] rounded-[4px] text-white text-xs uppercase font-bold tracking-wider px-4 py-2.5 pr-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer"
+              className="appearance-none bg-[#141414] border border-[#2a2a2a] rounded-full text-white text-xs uppercase font-bold tracking-wider px-4 py-2.5 pr-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer"
             >
               <option value="featured">Featured</option>
               <option value="newest">Newest Drops</option>
@@ -164,7 +164,7 @@ export function ShopCatalogClient({
             Active Filters:
           </span>
           {filters.category !== "all" && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
               <span>Category: {filters.category}</span>
               <button onClick={() => navigateWithFilters({ category: "all" })}>
                 <X className="w-3 h-3 text-neutral-400 hover:text-white" />
@@ -172,7 +172,7 @@ export function ShopCatalogClient({
             </span>
           )}
           {filters.tag !== "all" && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
               <span>Tag: {filters.tag}</span>
               <button onClick={() => navigateWithFilters({ tag: "all" })}>
                 <X className="w-3 h-3 text-neutral-400 hover:text-white" />
@@ -180,7 +180,7 @@ export function ShopCatalogClient({
             </span>
           )}
           {filters.size !== "all" && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
               <span>Size: {filters.size}</span>
               <button onClick={() => navigateWithFilters({ size: "all" })}>
                 <X className="w-3 h-3 text-neutral-400 hover:text-white" />
@@ -188,7 +188,7 @@ export function ShopCatalogClient({
             </span>
           )}
           {filters.color !== "all" && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
               <span>Color: {filters.color}</span>
               <button onClick={() => navigateWithFilters({ color: "all" })}>
                 <X className="w-3 h-3 text-neutral-400 hover:text-white" />
@@ -196,7 +196,7 @@ export function ShopCatalogClient({
             </span>
           )}
           {filters.price !== "all" && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
               <span>
                 Price: {SHOP_PRICE_RANGES.find((p) => p.value === filters.price)?.label}
               </span>
@@ -206,7 +206,7 @@ export function ShopCatalogClient({
             </span>
           )}
           {filters.q && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181818] border border-[#333] text-[11px] font-mono text-white">
               <span>Search: {filters.q}</span>
               <button onClick={() => navigateWithFilters({ q: "" })}>
                 <X className="w-3 h-3 text-neutral-400 hover:text-white" />
@@ -224,7 +224,7 @@ export function ShopCatalogClient({
 
       {/* Main Grid & Desktop Sidebar */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <aside className="hidden lg:block lg:col-span-3 space-y-8 p-6 bg-[#0E0E0E] border border-[#222222] sticky top-24">
+        <aside className="hidden lg:block lg:col-span-3 space-y-8 p-6 rounded-2xl bg-[#0E0E0E] border border-[#222222] sticky top-24">
           <div className="space-y-3">
             <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-white">
               Category
@@ -328,7 +328,7 @@ export function ShopCatalogClient({
               ))}
             </div>
           ) : products.length === 0 ? (
-            <div className="border border-[#222] bg-[#0E0E0E] px-6 py-12 text-center rounded-sm">
+            <div className="border border-[#222] bg-[#0E0E0E] px-6 py-12 text-center rounded-2xl">
               <h2 className="text-sm font-bold uppercase tracking-wide text-white">
                 {hasActiveFilters ? "No products match these filters" : "No products published yet"}
               </h2>
@@ -392,7 +392,7 @@ export function ShopCatalogClient({
             className="fixed inset-0 bg-black/80 backdrop-blur-sm"
             onClick={() => setIsMobileFilterOpen(false)}
           />
-          <div className="relative w-full max-w-sm bg-[#0E0E0E] h-full p-6 flex flex-col justify-between z-10 overflow-y-auto animate-fade-in border-r border-[#222]">
+          <div className="relative w-full max-w-sm bg-[#0E0E0E] h-full p-6 flex flex-col justify-between z-10 overflow-y-auto animate-fade-in border-r border-[#222] rounded-r-2xl">
             <div className="space-y-6">
               <div className="flex items-center justify-between pb-4 border-b border-[#222]">
                 <h3 className="text-sm font-black uppercase text-white">FILTERS & SORT</h3>
@@ -408,7 +408,7 @@ export function ShopCatalogClient({
                     <button
                       key={cat.value}
                       onClick={() => navigateWithFilters({ category: cat.value })}
-                      className={`p-2 text-xs uppercase font-bold border ${
+                      className={`p-2 rounded-full text-xs uppercase font-bold border ${
                         filters.category === cat.value
                           ? "bg-white text-black border-white"
                           : "bg-[#141414] text-neutral-300 border-[#222]"
@@ -427,7 +427,7 @@ export function ShopCatalogClient({
                     <button
                       key={sz}
                       onClick={() => navigateWithFilters({ size: sz })}
-                      className={`p-2 text-xs font-mono font-bold uppercase border ${
+                      className={`p-2 rounded-full text-xs font-mono font-bold uppercase border ${
                         filters.size === sz
                           ? "bg-white text-black border-white"
                           : "bg-[#141414] text-neutral-300 border-[#222]"
@@ -446,7 +446,7 @@ export function ShopCatalogClient({
                     <button
                       key={c.name}
                       onClick={() => navigateWithFilters({ color: c.name })}
-                      className={`p-2 text-xs uppercase font-bold border ${
+                      className={`p-2 rounded-full text-xs uppercase font-bold border ${
                         filters.color === c.name
                           ? "bg-white text-black border-white"
                           : "bg-[#141414] text-neutral-300 border-[#222]"
@@ -465,7 +465,7 @@ export function ShopCatalogClient({
                     <button
                       key={p.value}
                       onClick={() => navigateWithFilters({ price: p.value })}
-                      className={`p-2 text-xs uppercase font-bold border ${
+                      className={`p-2 rounded-full text-xs uppercase font-bold border ${
                         filters.price === p.value
                           ? "bg-white text-black border-white"
                           : "bg-[#141414] text-neutral-300 border-[#222]"

@@ -20,10 +20,10 @@ export function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
             Relaxed Oversized Streetwear Fit
           </p>
           {/* Unit Toggle */}
-          <div className="flex items-center bg-[#181818] border border-[#2a2a2a] p-0.5">
+          <div className="flex items-center rounded-full bg-[#181818] border border-[#2a2a2a] p-0.5">
             <button
               onClick={() => setUnit("inches")}
-              className={`px-3 py-1 text-xs font-mono font-bold transition-colors ${
+              className={`px-3 py-1 rounded-full text-xs font-mono font-bold transition-colors ${
                 unit === "inches" ? "bg-white text-black" : "text-neutral-400 hover:text-white"
               }`}
             >
@@ -31,7 +31,7 @@ export function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
             </button>
             <button
               onClick={() => setUnit("cm")}
-              className={`px-3 py-1 text-xs font-mono font-bold transition-colors ${
+              className={`px-3 py-1 rounded-full text-xs font-mono font-bold transition-colors ${
                 unit === "cm" ? "bg-white text-black" : "text-neutral-400 hover:text-white"
               }`}
             >
@@ -41,7 +41,7 @@ export function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto border border-[#262626]">
+        <div className="overflow-x-auto rounded-2xl border border-[#262626]">
           <table className="w-full text-left text-xs font-mono">
             <thead className="bg-[#181818] text-white border-b border-[#262626]">
               <tr>
@@ -65,7 +65,7 @@ export function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
         </div>
 
         {/* Measurement Tips */}
-        <div className="bg-[#141414] border border-[#222222] p-4 space-y-2 text-xs">
+        <div className="rounded-2xl bg-[#141414] border border-[#222222] p-4 space-y-2 text-xs">
           <h5 className="font-bold uppercase tracking-wider text-white">How to Measure for Streetwear Fit:</h5>
           <ul className="space-y-1 text-neutral-400 list-disc list-inside">
             <li><strong>Chest:</strong> Measure around the fullest part of your chest, keeping tape horizontal.</li>

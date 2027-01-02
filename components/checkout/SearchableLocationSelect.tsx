@@ -103,8 +103,8 @@ export function SearchableLocationSelect({
         }}
         className={`w-full min-h-[42px] border px-3 py-2 text-sm text-left flex items-center justify-between gap-2 transition-colors focus:outline-none ${
           isLight
-            ? `bg-white rounded-md ${open ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-300 hover:border-neutral-400"}`
-            : `bg-[#141414] rounded-sm ${open ? "border-amber-400" : "border-[#2a2a2a] hover:border-[#3c3c3c]"}`
+            ? `bg-white rounded-xl ${open ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-300 hover:border-neutral-400"}`
+            : `bg-[#141414] rounded-xl ${open ? "border-amber-400" : "border-[#2a2a2a] hover:border-[#3c3c3c]"}`
         } ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
       >
         <span
@@ -139,8 +139,8 @@ export function SearchableLocationSelect({
           aria-label={label}
           className={`absolute left-0 right-0 top-full mt-1 z-40 border shadow-2xl overflow-hidden ${
             isLight
-              ? "bg-white border-neutral-300 rounded-md"
-              : "bg-[#121212] border-[#333] rounded-sm"
+              ? "bg-white border-neutral-300 rounded-xl"
+              : "bg-[#121212] border-[#333] rounded-xl"
           }`}
         >
           <div

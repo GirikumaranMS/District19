@@ -140,7 +140,7 @@ export function AuthModal({
           touchStartYRef.current = null;
           if (delta > 90) onClose(false);
         }}
-        className="relative z-10 w-full sm:max-w-[440px] max-h-[92vh] overflow-y-auto bg-[#0F0F0F] border border-white/15 rounded-t-2xl sm:rounded-[8px] shadow-2xl p-5 sm:p-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-5 text-[#F5F5F5] motion-safe:animate-fade-in"
+        className="relative z-10 w-full sm:max-w-[440px] max-h-[92vh] overflow-y-auto bg-[#0F0F0F] border border-white/15 rounded-t-3xl sm:rounded-2xl shadow-2xl p-5 sm:p-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-5 text-[#F5F5F5] motion-safe:animate-fade-in"
       >
         <div className="sm:hidden flex justify-center -mt-1 pb-1" aria-hidden="true">
           <div className="w-10 h-1 rounded-full bg-neutral-700" />
@@ -148,7 +148,7 @@ export function AuthModal({
 
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-amber-400/10 border border-amber-400/35 text-[10px] font-mono uppercase tracking-[0.12em] text-amber-400">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/35 text-[10px] font-mono uppercase tracking-[0.12em] text-amber-400">
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
               <span>DISTRICT19 MEMBER ACCESS</span>
             </div>
@@ -177,7 +177,7 @@ export function AuthModal({
           <div
             role="alert"
             aria-live="assertive"
-            className="p-3 rounded-[4px] bg-red-950/70 border border-red-800 text-red-200 text-xs"
+            className="p-3 rounded-xl bg-red-950/70 border border-red-800 text-red-200 text-xs"
           >
             {error}
           </div>

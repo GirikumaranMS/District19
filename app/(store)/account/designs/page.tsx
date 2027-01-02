@@ -97,9 +97,9 @@ export default function SavedDesignsPage() {
           {drafts.map((draft) => (
             <div
               key={draft.id}
-              className="flex gap-4 p-4 bg-[#141414] border border-[#242424] rounded-sm"
+              className="flex gap-4 p-4 bg-[#141414] border border-[#242424] rounded-2xl"
             >
-              <div className="relative w-20 aspect-[4/5] bg-[#1a1a1a] border border-[#262626] overflow-hidden flex-shrink-0">
+              <div className="relative w-20 aspect-[4/5] rounded-xl bg-[#1a1a1a] border border-[#262626] overflow-hidden flex-shrink-0">
                 <Image
                   src={draft.previewUrl || "/images/logo.png"}
                   alt={draft.garmentSlug}

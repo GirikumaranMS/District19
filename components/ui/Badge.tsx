@@ -34,7 +34,7 @@ export function Badge({ className, variant = "default", children, ...props }: Ba
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-[4px] px-2 py-1 text-[11px] font-mono uppercase tracking-[0.06em] border leading-none",
+        "inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-mono uppercase tracking-[0.06em] border leading-none",
         variants[variant],
         className
       )}

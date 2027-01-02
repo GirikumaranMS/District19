@@ -277,7 +277,7 @@ export function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
               type="button"
               onClick={onClose}
               aria-label="Close search"
-              className="min-h-[36px] px-3 py-1.5 bg-[#161616] hover:bg-[#242424] text-[#F5F5F5] text-[11px] font-mono uppercase font-bold tracking-widest transition-colors border border-white/15 rounded-[4px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+              className="min-h-[36px] px-3.5 py-1.5 bg-[#161616] hover:bg-[#242424] text-[#F5F5F5] text-[11px] font-mono uppercase font-bold tracking-widest transition-colors border border-white/15 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
             >
               ESC
             </button>
@@ -294,7 +294,7 @@ export function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
               placeholder="Search oversized boxy tees, heavyweight GSM, graphics..."
               aria-label="Search District19 products"
               autoComplete="off"
-              className="w-full bg-[#111111] border border-white/15 rounded-[4px] pl-12 pr-11 py-3.5 text-[#F5F5F5] text-sm sm:text-base tracking-wide placeholder-[#A3A3A3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus:border-[#FBBF24] transition-colors"
+              className="w-full bg-[#111111] border border-white/15 rounded-full pl-12 pr-11 py-3.5 text-[#F5F5F5] text-sm sm:text-base tracking-wide placeholder-[#A3A3A3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus:border-[#FBBF24] transition-colors"
             />
             {query && (
               <button
@@ -330,7 +330,7 @@ export function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
                       setQuery(term);
                       inputRef.current?.focus();
                     }}
-                    className={`min-h-[38px] px-3.5 py-2 text-xs uppercase tracking-wider font-bold border rounded-[4px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${
+                    className={`min-h-[38px] px-4 py-2 text-xs uppercase tracking-wider font-bold border rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${
                       activeIdx === idx
                         ? "bg-[#FBBF24] text-[#0A0A0A] border-[#FBBF24]"
                         : "bg-[#141414] hover:border-[#FBBF24] text-[#F5F5F5] border-white/15"
@@ -352,9 +352,9 @@ export function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
                     key={cat.href}
                     href={cat.href}
                     onClick={onClose}
-                    className="group flex items-center gap-3 p-3 bg-[#111111] hover:bg-[#161616] hover:border-[#FBBF24] border border-white/10 rounded-[6px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+                    className="group flex items-center gap-3 p-3 bg-[#111111] hover:bg-[#161616] hover:border-[#FBBF24] border border-white/10 rounded-2xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
                   >
-                    <div className="relative w-11 h-12 rounded-[4px] bg-[#1D1D22] border border-white/10 overflow-hidden shrink-0 p-1">
+                    <div className="relative w-11 h-12 rounded-xl bg-[#1D1D22] border border-white/10 overflow-hidden shrink-0 p-1">
                       <Image
                         src={cat.thumb}
                         alt={`${cat.title} boxy tee silhouette`}
@@ -407,7 +407,7 @@ export function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
                         setQuery(term);
                         inputRef.current?.focus();
                       }}
-                      className="px-3 py-1.5 bg-[#111111] hover:border-[#FBBF24] border border-white/10 rounded-[4px] text-xs font-mono text-[#D4D4D4] hover:text-[#F5F5F5] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+                      className="px-3.5 py-1.5 bg-[#111111] hover:border-[#FBBF24] border border-white/10 rounded-full text-xs font-mono text-[#D4D4D4] hover:text-[#F5F5F5] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
                     >
                       {term}
                     </button>
@@ -442,9 +442,9 @@ export function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
                       key={item.id}
                       href={`/product/${item.slug}`}
                       onClick={onClose}
-                      className="group p-2.5 bg-[#111111] hover:bg-[#161616] border border-white/10 hover:border-[#FBBF24] rounded-[6px] space-y-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+                      className="group p-2.5 bg-[#111111] hover:bg-[#161616] border border-white/10 hover:border-[#FBBF24] rounded-2xl space-y-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
                     >
-                      <div className="relative aspect-[4/5] w-full bg-[#0A0A0A] rounded-[4px] overflow-hidden border border-white/5">
+                      <div className="relative aspect-[4/5] w-full bg-[#0A0A0A] rounded-xl overflow-hidden border border-white/5">
                         <Image
                           src={item.images?.[0]?.url || "/images/tee-boxy/front.webp"}
                           alt={item.name}
@@ -504,13 +504,13 @@ export function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
                 <div
                   role="group"
                   aria-label="Search result layout"
-                  className="inline-flex items-center p-0.5 rounded-[5px] bg-[#121212] border border-white/10"
+                  className="inline-flex items-center p-0.5 rounded-full bg-[#121212] border border-white/10"
                 >
                   <button
                     type="button"
                     onClick={() => setViewStyle("showcase")}
                     aria-pressed={viewStyle === "showcase"}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] text-[11px] font-mono uppercase tracking-wider transition-colors ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono uppercase tracking-wider transition-colors ${
                       viewStyle === "showcase"
                         ? "bg-[#FBBF24] text-[#0A0A0A] font-bold"
                         : "text-[#A3A3A3] hover:text-white"
@@ -523,7 +523,7 @@ export function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
                     type="button"
                     onClick={() => setViewStyle("list")}
                     aria-pressed={viewStyle === "list"}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] text-[11px] font-mono uppercase tracking-wider transition-colors ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono uppercase tracking-wider transition-colors ${
                       viewStyle === "list"
                         ? "bg-[#FBBF24] text-[#0A0A0A] font-bold"
                         : "text-[#A3A3A3] hover:text-white"

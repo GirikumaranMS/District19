@@ -116,13 +116,13 @@ function SearchPageContent() {
         <div
           role="group"
           aria-label="Search results layout"
-          className="inline-flex items-center self-start sm:self-auto p-1 rounded-[6px] bg-[#111111] border border-white/10"
+          className="inline-flex items-center self-start sm:self-auto p-1 rounded-full bg-[#111111] border border-white/10"
         >
           <button
             type="button"
             onClick={() => setViewStyle("showcase")}
             aria-pressed={viewStyle === "showcase"}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-xs font-mono uppercase tracking-wider transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-mono uppercase tracking-wider transition-colors ${
               viewStyle === "showcase"
                 ? "bg-[#FBBF24] text-[#0A0A0A] font-bold"
                 : "text-[#A3A3A3] hover:text-white"
@@ -135,7 +135,7 @@ function SearchPageContent() {
             type="button"
             onClick={() => setViewStyle("list")}
             aria-pressed={viewStyle === "list"}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-xs font-mono uppercase tracking-wider transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-mono uppercase tracking-wider transition-colors ${
               viewStyle === "list"
                 ? "bg-[#FBBF24] text-[#0A0A0A] font-bold"
                 : "text-[#A3A3A3] hover:text-white"
@@ -155,7 +155,7 @@ function SearchPageContent() {
           </span>
         </div>
       ) : products.length === 0 ? (
-        <div className="text-center py-20 bg-[#0E0E0E] border border-[#222222] rounded-[8px] p-8 space-y-3 max-w-xl mx-auto">
+        <div className="text-center py-20 bg-[#0E0E0E] border border-[#222222] rounded-2xl p-8 space-y-3 max-w-xl mx-auto">
           <h3 className="text-lg font-black uppercase text-white">NO PIECES MATCHED YOUR QUERY</h3>
           <p className="text-xs text-neutral-400">
             Try searching for keywords like &quot;Oversized&quot;, &quot;Heavyweight&quot;,

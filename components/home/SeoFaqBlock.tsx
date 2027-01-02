@@ -63,7 +63,7 @@ export function SeoFaqBlock({ initialFaqs }: { initialFaqs?: FaqEntry[] }) {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <Reveal>
           <div className="text-center space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono font-bold tracking-widest uppercase">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono font-bold tracking-widest uppercase">
               <HelpCircle className="w-3.5 h-3.5" />
               <span>KNOWLEDGE BASE & FAQ</span>
             </div>
@@ -83,7 +83,7 @@ export function SeoFaqBlock({ initialFaqs }: { initialFaqs?: FaqEntry[] }) {
               return (
                 <div
                   key={faq.id}
-                  className={`border rounded-sm transition-all duration-200 overflow-hidden ${
+                  className={`border rounded-2xl transition-all duration-200 overflow-hidden ${
                     isOpen
                       ? "bg-[#111111] border-amber-500/50 shadow-lg"
                       : "bg-[#0C0C0C] border-[#222] hover:border-[#333]"

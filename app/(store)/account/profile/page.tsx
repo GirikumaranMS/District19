@@ -631,7 +631,7 @@ export default function AccountProfilePage() {
       </div>
 
       {/* Saved Checkout Details */}
-      <div className="bg-[#0D0D0D] border border-[#222] rounded-sm p-6 md:p-8 space-y-5">
+      <div className="bg-[#0D0D0D] border border-[#222] rounded-2xl p-6 md:p-8 space-y-5">
         <div className="border-b border-[#222] pb-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-amber-400/10 flex items-center justify-center text-amber-400">
@@ -671,7 +671,7 @@ export default function AccountProfilePage() {
             {savedAddresses.map((addr) => (
               <div
                 key={addr.id}
-                className="p-4 bg-[#141414] border border-[#242424] flex items-start justify-between gap-4 text-xs"
+                className="p-4 rounded-xl bg-[#141414] border border-[#242424] flex items-start justify-between gap-4 text-xs"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -679,7 +679,7 @@ export default function AccountProfilePage() {
                       {addr.fullName}
                     </span>
                     {addr.isDefault && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 bg-amber-400/15 text-amber-300 border border-amber-400/40">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/40">
                         DEFAULT
                       </span>
                     )}
@@ -697,7 +697,7 @@ export default function AccountProfilePage() {
                   type="button"
                   disabled={removingAddressId === addr.id}
                   onClick={() => handleRemoveSavedAddress(addr.id)}
-                  className="px-2.5 py-1.5 text-[11px] font-bold uppercase border border-neutral-700 text-neutral-300 hover:text-red-300 hover:border-red-500/60 flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-full text-[11px] font-bold uppercase border border-neutral-700 text-neutral-300 hover:text-red-300 hover:border-red-500/60 flex items-center gap-1.5 shrink-0 disabled:opacity-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{removingAddressId === addr.id ? "Removing..." : "Remove"}</span>

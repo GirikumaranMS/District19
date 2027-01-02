@@ -68,7 +68,7 @@ function splitName(full: string): { firstName: string; lastName: string } {
 }
 
 const lightInputClass =
-  "w-full h-11 rounded-md border border-neutral-300 bg-white px-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 transition-colors";
+  "w-full h-11 rounded-xl border border-neutral-300 bg-white px-3.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 transition-colors";
 
 const lightLabelClass = "block text-xs font-medium text-neutral-600 mb-1.5";
 
@@ -833,7 +833,7 @@ export default function CheckoutPage() {
   if (mustLoginToCheckout) {
     return (
       <div className="min-h-[70vh] bg-white flex items-center justify-center px-4 py-12 text-neutral-900">
-        <div className="w-full max-w-md bg-white border border-neutral-200 rounded-xl p-7 text-center space-y-5 shadow-sm">
+        <div className="w-full max-w-md bg-white border border-neutral-200 rounded-2xl p-7 text-center space-y-5 shadow-sm">
           <div className="w-12 h-12 rounded-full bg-amber-400/15 border border-amber-400 flex items-center justify-center mx-auto text-amber-600">
             <Lock className="w-5 h-5" />
           </div>
@@ -919,7 +919,7 @@ export default function CheckoutPage() {
             {errorMessage && (
               <div
                 role="alert"
-                className="p-3.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs flex items-start gap-2.5"
+                className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs flex items-start gap-2.5"
               >
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{errorMessage}</span>
@@ -1298,7 +1298,7 @@ export default function CheckoutPage() {
                       key={m.id}
                       type="button"
                       onClick={() => setFormData((prev) => ({ ...prev, paymentMethod: m.id }))}
-                      className={`py-2 px-2.5 rounded-md border text-xs font-medium transition-colors ${
+                      className={`py-2 px-3 rounded-full border text-xs font-medium transition-colors ${
                         formData.paymentMethod === m.id
                           ? "border-neutral-900 bg-neutral-900 text-white"
                           : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50"
@@ -1333,14 +1333,14 @@ export default function CheckoutPage() {
                       type="button"
                       onClick={handleApplyCoupon}
                       disabled={couponLoading}
-                      className="h-11 px-5 rounded-md bg-neutral-900 hover:bg-black text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                      className="h-11 px-5 rounded-full bg-neutral-900 hover:bg-black text-white text-xs font-semibold transition-colors disabled:opacity-50"
                     >
                       {couponLoading ? "Applying..." : "Apply"}
                     </button>
                   </div>
 
                   {appliedCoupon && (
-                    <div className="flex items-center justify-between px-3 py-2 rounded-md bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+                    <div className="flex items-center justify-between px-3.5 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
                       <span className="inline-flex items-center gap-1.5 font-medium">
                         <Tag className="w-3.5 h-3.5" />
                         <span>
@@ -1388,7 +1388,7 @@ export default function CheckoutPage() {
             {/* Billing Address Section */}
             <section className="space-y-3">
               <h2 className="text-base font-semibold text-neutral-950">Billing address</h2>
-              <div className="rounded-lg border border-neutral-300 overflow-hidden divide-y divide-neutral-200">
+              <div className="rounded-2xl border border-neutral-300 overflow-hidden divide-y divide-neutral-200">
                 <label className="flex items-center gap-3 p-4 cursor-pointer bg-white hover:bg-neutral-50">
                   <input
                     type="radio"
@@ -1413,7 +1413,7 @@ export default function CheckoutPage() {
               </div>
 
               {!billingSameAsShipping && (
-                <div className="p-4 rounded-lg border border-neutral-200 bg-neutral-50 space-y-3">
+                <div className="p-4 rounded-2xl border border-neutral-200 bg-neutral-50 space-y-3">
                   <input
                     type="text"
                     placeholder="Billing full name"
@@ -1473,7 +1473,7 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={isSubmitting || isLocationBlocked || shippingQuote.loading}
-              className="w-full h-12 rounded-lg bg-[#18181B] hover:bg-black text-white font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full h-12 rounded-full bg-[#18181B] hover:bg-black text-white font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
                 <>
@@ -1493,7 +1493,7 @@ export default function CheckoutPage() {
             <div className="space-y-4 max-h-80 overflow-y-auto pr-1">
               {items.map((it) => (
                 <div key={it.id} className="flex items-start gap-3.5">
-                  <div className="relative w-14 h-16 rounded-md bg-white border border-neutral-200 overflow-hidden shrink-0">
+                  <div className="relative w-14 h-16 rounded-xl bg-white border border-neutral-200 overflow-hidden shrink-0">
                     <Image
                       src={it.imageUrl || "/images/tee-boxy/front.webp"}
                       alt={it.name}

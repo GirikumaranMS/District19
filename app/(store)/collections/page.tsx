@@ -39,8 +39,8 @@ export default async function CollectionsPage() {
       </div>
 
       {collections.length === 0 ? (
-        <div className="text-center py-20 bg-[#0E0E0E] border border-[#222222] p-8 max-w-2xl mx-auto rounded-sm space-y-4">
-          <span className="text-[10px] font-mono tracking-widest uppercase text-neutral-400 bg-[#1A1A1A] px-2.5 py-1 border border-[#333]">
+        <div className="text-center py-20 bg-[#0E0E0E] border border-[#222222] p-8 max-w-2xl mx-auto rounded-2xl space-y-4">
+          <span className="inline-block text-[10px] font-mono tracking-widest uppercase text-neutral-400 bg-[#1A1A1A] px-3 py-1 rounded-full border border-[#333]">
             CAPSULE ARCHIVE
           </span>
           <h4 className="text-lg font-black uppercase tracking-tight text-white">
@@ -52,7 +52,7 @@ export default async function CollectionsPage() {
           <div className="pt-2">
             <Link
               href="/customize"
-              className="inline-flex items-center gap-2 px-6 py-2.5 bg-white text-black font-bold text-xs uppercase tracking-widest hover:bg-neutral-200 transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest hover:bg-neutral-200 transition-colors"
             >
               <span>ENTER CUSTOM STUDIO</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -65,7 +65,7 @@ export default async function CollectionsPage() {
             <Link
               key={col.slug}
               href={`/collections/${col.slug}`}
-              className="group relative aspect-[16/10] bg-[#141414] border border-[#262626] hover:border-neutral-400 transition-colors overflow-hidden flex flex-col justify-end p-8"
+              className="group relative aspect-[16/10] rounded-2xl bg-[#141414] border border-[#262626] hover:border-neutral-400 transition-colors overflow-hidden flex flex-col justify-end p-8"
             >
               {col.bannerImage && (
                 <Image

@@ -197,9 +197,9 @@ export function CartDrawer() {
               return (
                 <div
                   key={item.id}
-                  className="flex gap-3.5 p-3 bg-[#141414] border border-[#222222] hover:border-[#333333] transition-colors rounded-sm"
+                  className="flex gap-3.5 p-3 bg-[#141414] border border-[#222222] hover:border-[#333333] transition-colors rounded-2xl"
                 >
-                  <div className="relative w-20 aspect-[4/5] bg-[#1a1a1a] flex-shrink-0 overflow-hidden rounded-sm">
+                  <div className="relative w-20 aspect-[4/5] bg-[#1a1a1a] flex-shrink-0 overflow-hidden rounded-xl">
                     <Image
                       src={thumbUrl}
                       alt={item.name}
@@ -231,11 +231,11 @@ export function CartDrawer() {
                       </div>
 
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-neutral-400">
-                        <span className="bg-[#222222] px-1.5 py-0.5 text-neutral-200 rounded-sm">
+                        <span className="bg-[#222222] px-2 py-0.5 text-neutral-200 rounded-full">
                           {item.size}
                         </span>
                         {(item.gsm || item.customDesign?.gsm) && (
-                          <span className="bg-[#222222] px-1.5 py-0.5 text-neutral-200 rounded-sm">
+                          <span className="bg-[#222222] px-2 py-0.5 text-neutral-200 rounded-full">
                             {item.gsm || item.customDesign?.gsm} GSM
                             {item.priceSnapshot?.weightLabel ? ` · ${item.priceSnapshot.weightLabel}` : ""}
                           </span>
@@ -251,7 +251,7 @@ export function CartDrawer() {
                           <span className="truncate">{item.color}</span>
                         </span>
                         {item.isCustom && (
-                          <span className="px-1.5 py-0.5 bg-amber-950 text-amber-300 border border-amber-800 text-[9px] font-bold rounded-sm">
+                          <span className="px-2 py-0.5 bg-amber-950 text-amber-300 border border-amber-800 text-[9px] font-bold rounded-full">
                             CUSTOM
                           </span>
                         )}
@@ -293,7 +293,7 @@ export function CartDrawer() {
                     </div>
 
                     <div className="flex items-center justify-between pt-1">
-                      <div className="flex items-center border border-[#2a2a2a] bg-[#0d0d0d] rounded-sm">
+                      <div className="flex items-center border border-[#2a2a2a] bg-[#0d0d0d] rounded-full">
                         <button
                           type="button"
                           onClick={() => void updateQuantity(item.id, item.quantity - 1)}
@@ -339,7 +339,7 @@ export function CartDrawer() {
                   placeholder="PROMO CODE (e.g. WELCOME10)"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
-                  className="flex-1 min-w-0 min-h-[40px] bg-[#181818] border border-[#2a2a2a] px-3 py-2 text-xs uppercase font-mono tracking-wider text-white placeholder-neutral-500 focus:outline-none focus:border-amber-400"
+                  className="flex-1 min-w-0 min-h-[40px] rounded-full bg-[#181818] border border-[#2a2a2a] px-4 py-2 text-xs uppercase font-mono tracking-wider text-white placeholder-neutral-500 focus:outline-none focus:border-amber-400"
                 />
                 <Button
                   type="submit"
@@ -352,7 +352,7 @@ export function CartDrawer() {
                 </Button>
               </form>
             ) : (
-              <div className="flex items-center justify-between p-2.5 bg-[#181818] border border-emerald-800/40 text-xs">
+              <div className="flex items-center justify-between p-2.5 rounded-full bg-[#181818] border border-emerald-800/40 text-xs">
                 <div className="flex items-center gap-2 text-emerald-400 font-mono font-bold truncate">
                   <Tag className="w-3.5 h-3.5 flex-shrink-0" />
                   <span className="truncate">

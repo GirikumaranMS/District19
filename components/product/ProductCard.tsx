@@ -255,9 +255,9 @@ function CardAddToCartFooter({
 
   return (
     <>
-      <div className="relative z-20 pt-1">
+        <div className="relative z-20 pt-1">
         {pickingSize ? (
-          <div className="space-y-1.5 rounded-[6px] border border-white/15 bg-[#161616] p-2">
+          <div className="space-y-1.5 rounded-xl border border-white/15 bg-[#161616] p-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-mono uppercase tracking-[0.06em] text-[#A3A3A3]">
                 Select size
@@ -304,7 +304,7 @@ function CardAddToCartFooter({
                     aria-label={
                       disabled ? `Size ${opt.size} unavailable` : `Add size ${opt.size} to cart`
                     }
-                    className={`h-8 rounded-[4px] border text-[11px] font-bold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                    className={`h-8 rounded-full border text-[11px] font-bold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                       disabled
                         ? "border-white/10 text-[#737373] line-through opacity-45 cursor-not-allowed"
                         : "bg-[#0E0E0E] border-white/20 text-[#F5F5F5] hover:bg-amber-400 hover:border-amber-400 hover:text-[#0A0A0A]"
@@ -321,7 +321,7 @@ function CardAddToCartFooter({
             type="button"
             disabled={isSoldOut}
             onClick={handlePrimaryClick}
-            className={`w-full h-10 rounded-[6px] border text-[12px] font-bold uppercase tracking-[0.06em] transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 active:scale-[0.98] motion-reduce:transition-none ${
+            className={`w-full h-10 rounded-full border text-[12px] font-bold uppercase tracking-[0.06em] transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 active:scale-[0.98] motion-reduce:transition-none ${
               isSoldOut
                 ? "border-white/10 bg-[#161616] text-[#737373] cursor-not-allowed opacity-70"
                 : addedSize
@@ -562,10 +562,10 @@ function ProductCardInner({
     return (
       <article
         ref={cardRef}
-        className={`group/card relative flex items-center gap-3.5 p-2.5 rounded-[8px] bg-[#111111] border border-white/10 hover:border-white/25 transition-[border-color,transform] duration-250 ease-out active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 [&:has(.stretched-card-link:focus-visible)]:ring-2 [&:has(.stretched-card-link:focus-visible)]:ring-amber-400 [&:has(.stretched-card-link:focus-visible)]:ring-offset-2 [&:has(.stretched-card-link:focus-visible)]:ring-offset-[#0A0A0A] ${className}`}
+        className={`group/card relative flex items-center gap-3.5 p-2.5 rounded-2xl bg-[#111111] border border-white/10 hover:border-white/25 transition-[border-color,transform] duration-250 ease-out active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 [&:has(.stretched-card-link:focus-visible)]:ring-2 [&:has(.stretched-card-link:focus-visible)]:ring-amber-400 [&:has(.stretched-card-link:focus-visible)]:ring-offset-2 [&:has(.stretched-card-link:focus-visible)]:ring-offset-[#0A0A0A] ${className}`}
       >
         <div
-          className={`relative w-16 aspect-[3/4] shrink-0 rounded-[4px] bg-[#161616] overflow-hidden ${
+          className={`relative w-16 aspect-[3/4] shrink-0 rounded-xl bg-[#161616] overflow-hidden ${
             isSoldOut ? "opacity-60 grayscale-[50%]" : ""
           }`}
         >
@@ -668,14 +668,14 @@ function ProductCardInner({
         setPrimaryError(false);
         setActiveImgIdx(0);
       }}
-      className={`group/card relative flex flex-col h-full rounded-[10px] bg-[#111111] border border-white/10 hover:border-white/25 transition-[border-color,transform,box-shadow] duration-250 ease-out hover:shadow-xl motion-reduce:transition-none [&:has(.stretched-card-link:focus-visible)]:ring-2 [&:has(.stretched-card-link:focus-visible)]:ring-amber-400 [&:has(.stretched-card-link:focus-visible)]:ring-offset-2 [&:has(.stretched-card-link:focus-visible)]:ring-offset-[#0A0A0A] overflow-hidden ${className}`}
+      className={`group/card relative flex flex-col h-full rounded-2xl bg-[#111111] border border-white/10 hover:border-white/25 transition-[border-color,transform,box-shadow] duration-250 ease-out hover:shadow-xl motion-reduce:transition-none [&:has(.stretched-card-link:focus-visible)]:ring-2 [&:has(.stretched-card-link:focus-visible)]:ring-amber-400 [&:has(.stretched-card-link:focus-visible)]:ring-offset-2 [&:has(.stretched-card-link:focus-visible)]:ring-offset-[#0A0A0A] overflow-hidden ${className}`}
     >
       {/* Inset Tall 3:4 Image Frame */}
       <div className="p-2 pb-0">
         <div
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className="relative aspect-[3/4] w-full rounded-[8px] bg-[#161616] overflow-hidden"
+          className="relative aspect-[3/4] w-full rounded-xl bg-[#161616] overflow-hidden"
         >
           {!primaryLoaded && !primaryError && activeImage?.url && (
             <div className="absolute inset-0 d19-shimmer pointer-events-none z-0" aria-hidden="true" />
@@ -707,7 +707,7 @@ function ProductCardInner({
           {activeTag && (
             <div
               data-store-keep-dark="true"
-              className="absolute top-2.5 left-2.5 z-20 pointer-events-none overflow-hidden rounded-[4px]"
+              className="absolute top-2.5 left-2.5 z-20 pointer-events-none overflow-hidden rounded-full"
             >
               <div
                 key={`${activeTag.kind}-${activeTag.label}-${tagCycle}`}
@@ -763,7 +763,7 @@ function ProductCardInner({
           {reviewSummary && (
             <div
               data-store-keep-dark="true"
-              className="absolute bottom-2.5 left-2.5 z-20 pointer-events-none inline-flex items-center gap-1 px-2 py-1 rounded-[4px] bg-white/88 backdrop-blur-sm text-[11px] font-semibold text-neutral-900 shadow-sm leading-none"
+              className="absolute bottom-2.5 left-2.5 z-20 pointer-events-none inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/88 backdrop-blur-sm text-[11px] font-semibold text-neutral-900 shadow-sm leading-none"
               aria-label={`Rated ${reviewSummary.rating} out of 5 from ${reviewSummary.count} reviews`}
             >
               <Star className="w-3 h-3 fill-amber-500 text-amber-500 shrink-0" aria-hidden="true" />
@@ -777,7 +777,7 @@ function ProductCardInner({
           {variantColors.length > 0 && (
             <div
               data-store-keep-dark="true"
-              className="absolute bottom-2.5 right-2.5 z-20 pointer-events-none inline-flex items-center gap-1.5 px-2 py-1 rounded-[4px] bg-white/88 backdrop-blur-sm text-[11px] font-semibold text-neutral-900 shadow-sm leading-none"
+              className="absolute bottom-2.5 right-2.5 z-20 pointer-events-none inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/88 backdrop-blur-sm text-[11px] font-semibold text-neutral-900 shadow-sm leading-none"
               aria-label={`${variantColors.length} available colors`}
             >
               <span className="flex items-center -space-x-1.5">
@@ -816,7 +816,7 @@ function ProductCardInner({
 
         {/* Row 2: Value / Spec Highlight Strip (real data only) */}
         {pricing.hasDiscount && pricing.priorPrice && pricing.priorPrice > pricing.price ? (
-          <div className="card-offer-strip inline-flex items-center gap-1.5 px-2 py-1 rounded-[4px] text-[11px] font-semibold">
+          <div className="card-offer-strip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold">
             <Tag className="w-3 h-3 shrink-0" aria-hidden="true" />
             <span>Save {formatCurrency(pricing.priorPrice - pricing.price)}</span>
           </div>

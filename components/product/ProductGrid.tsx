@@ -20,8 +20,8 @@ export function ProductGrid({
 }: ProductGridProps) {
   if (products.length === 0) {
     return (
-      <div className="text-center py-20 bg-[#0E0E0E] border border-[#222222] p-8 max-w-2xl mx-auto rounded-sm space-y-4">
-        <span className="text-[10px] font-mono tracking-widest uppercase text-neutral-400 bg-[#1A1A1A] px-2.5 py-1 border border-[#333]">
+      <div className="text-center py-20 bg-[#0E0E0E] border border-[#222222] p-8 max-w-2xl mx-auto rounded-2xl space-y-4">
+        <span className="inline-block text-[10px] font-mono tracking-widest uppercase text-neutral-400 bg-[#1A1A1A] px-3 py-1 rounded-full border border-[#333]">
           CATALOG UPDATE IN PROGRESS
         </span>
         <h4 className="text-lg font-black uppercase tracking-tight text-white">

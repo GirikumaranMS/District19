@@ -102,7 +102,7 @@ export function QuickAddSizeSheet({
     >
       <div
         ref={sheetRef}
-        className="w-full max-w-md bg-[#111111] border-t border-white/15 rounded-t-[12px] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl"
+        className="w-full max-w-md bg-[#111111] border-t border-white/15 rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl"
       >
         <div className="w-10 h-1 bg-white/20 rounded-full mx-auto" aria-hidden="true" />
 
@@ -127,7 +127,7 @@ export function QuickAddSizeSheet({
             type="button"
             onClick={onClose}
             aria-label="Close size picker"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-[4px] bg-[#161616] text-[#A3A3A3] hover:text-[#F5F5F5] border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-[#161616] text-[#A3A3A3] hover:text-[#F5F5F5] border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
             <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
@@ -146,7 +146,7 @@ export function QuickAddSizeSheet({
                   onClose();
                 }}
                 aria-label={outOfStock ? `Size ${opt.size} sold out` : `Add size ${opt.size} to bag`}
-                className={`min-h-[44px] rounded-[4px] border text-[13px] font-mono uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                className={`min-h-[44px] rounded-full border text-[13px] font-mono uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                   outOfStock
                     ? "border-white/10 bg-[#0A0A0A] text-[#737373] line-through cursor-not-allowed opacity-60"
                     : "border-white/15 bg-[#161616] text-[#F5F5F5] hover:border-amber-400 hover:bg-amber-400 hover:text-[#0A0A0A]"

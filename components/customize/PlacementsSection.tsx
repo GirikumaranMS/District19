@@ -238,7 +238,7 @@ export function PlacementsSection({
                               onSelectSize(s.size);
                             }
                           }}
-                          className={`py-2 rounded-lg border text-xs font-bold transition-all ${
+                          className={`py-2 rounded-full border text-xs font-bold transition-all ${
                             isSel
                               ? "bg-black text-white border-black shadow-sm"
                               : s.inStock

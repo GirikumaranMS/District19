@@ -139,14 +139,14 @@ export function SearchProductCard({
   if (viewStyle === "list") {
     return (
       <article
-        className={`group relative flex items-center gap-3.5 sm:gap-5 p-3 sm:p-4 rounded-[8px] border transition-all duration-200 ${
+        className={`group relative flex items-center gap-3.5 sm:gap-5 p-3 sm:p-4 rounded-2xl border transition-all duration-200 ${
           isHighlighted
             ? "bg-[#171717] border-[#FBBF24] ring-1 ring-[#FBBF24]/50"
             : "bg-[#111111] border-white/10 hover:border-white/30 hover:bg-[#151515]"
         }`}
       >
         <div
-          className={`relative w-20 sm:w-24 aspect-[4/5] shrink-0 rounded-[6px] bg-[#181818] border border-white/10 overflow-hidden ${
+          className={`relative w-20 sm:w-24 aspect-[4/5] shrink-0 rounded-xl bg-[#181818] border border-white/10 overflow-hidden ${
             isSoldOut ? "opacity-60 grayscale-[45%]" : ""
           }`}
         >
@@ -174,7 +174,7 @@ export function SearchProductCard({
             <span className="text-[11px] font-mono text-[#A3A3A3] hidden sm:inline">• {specLine}</span>
             {badge && (
               <span
-                className={`px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider rounded-[3px] border whitespace-nowrap ${
+                className={`px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider rounded-full border whitespace-nowrap ${
                   BADGE_CLASSES[badge.tone] || BADGE_CLASSES.subtle
                 }`}
               >
@@ -252,7 +252,7 @@ export function SearchProductCard({
   // Distinct Search Showcase Card style (dark editorial split card with spec strip & clear non-wrapping badges)
   return (
     <article
-      className={`group relative flex flex-col h-full rounded-[10px] border overflow-hidden transition-all duration-200 ${
+      className={`group relative flex flex-col h-full rounded-2xl border overflow-hidden transition-all duration-200 ${
         isHighlighted
           ? "bg-[#171717] border-[#FBBF24] ring-1 ring-[#FBBF24]/60 shadow-lg shadow-[#FBBF24]/10"
           : "bg-[#111111] border-white/12 hover:border-[#FBBF24]/70 hover:bg-[#151515]"
@@ -280,7 +280,7 @@ export function SearchProductCard({
         {/* Non-wrapping top-left status badge */}
         {badge && (
           <span
-            className={`absolute top-2.5 left-2.5 z-20 px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider rounded-[3px] border whitespace-nowrap pointer-events-none ${
+            className={`absolute top-2.5 left-2.5 z-20 px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider rounded-full border whitespace-nowrap pointer-events-none ${
               BADGE_CLASSES[badge.tone] || BADGE_CLASSES.subtle
             }`}
           >
@@ -299,7 +299,7 @@ export function SearchProductCard({
         </button>
 
         {/* Subtle bottom-left category chip */}
-        <span className="absolute bottom-2.5 left-2.5 z-20 px-2 py-0.5 rounded-[3px] bg-[#0A0A0A]/85 backdrop-blur-sm border border-white/10 text-[10px] font-mono uppercase tracking-[0.08em] text-[#D4D4D4] whitespace-nowrap pointer-events-none">
+        <span className="absolute bottom-2.5 left-2.5 z-20 px-2.5 py-0.5 rounded-full bg-[#0A0A0A]/85 backdrop-blur-sm border border-white/10 text-[10px] font-mono uppercase tracking-[0.08em] text-[#D4D4D4] whitespace-nowrap pointer-events-none">
           {product.category?.name || "Streetwear"}
         </span>
       </div>

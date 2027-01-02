@@ -215,7 +215,7 @@ export function HeroSlider({ slides = DEFAULT_SLIDES }: HeroSliderProps) {
         <div className="space-y-3 sm:space-y-4 animate-fade-in">
           <div className="max-w-3xl space-y-2.5 sm:space-y-3.5">
             {/* Kicker Badge (text-only) */}
-            <div className="inline-flex items-center px-3 py-1 bg-[#0A0A0A]/75 backdrop-blur-md border border-amber-400/40 text-amber-400 text-[11px] font-mono font-semibold uppercase tracking-[0.08em] rounded-[4px]">
+            <div className="inline-flex items-center px-3.5 py-1 bg-[#0A0A0A]/75 backdrop-blur-md border border-amber-400/40 text-amber-400 text-[11px] font-mono font-semibold uppercase tracking-[0.08em] rounded-full">
               <span>{currentSlide.kicker}</span>
             </div>
 

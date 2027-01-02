@@ -125,7 +125,7 @@ export function ReviewSection({ productId, initialReviews }: ReviewSectionProps)
       </div>
 
       {/* Ratings Overview Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 p-6 bg-[#121212] border border-[#222222]">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 p-6 rounded-2xl bg-[#121212] border border-[#222222]">
         {/* Score Card */}
         <div className="flex flex-col items-center justify-center text-center space-y-2 border-b md:border-b-0 md:border-r border-[#222222] pb-6 md:pb-0 md:pr-6">
           <div className="text-5xl font-black font-mono text-white tracking-tighter">
@@ -156,9 +156,9 @@ export function ReviewSection({ productId, initialReviews }: ReviewSectionProps)
                 <span>{item.stars}</span>
                 <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
               </span>
-              <div className="flex-1 h-2 bg-[#222222] overflow-hidden">
+              <div className="flex-1 h-2 rounded-full bg-[#222222] overflow-hidden">
                 <div
-                  className="h-full bg-amber-400 transition-all duration-500"
+                  className="h-full rounded-full bg-amber-400 transition-all duration-500"
                   style={{ width: `${item.percent}%` }}
                 />
               </div>
@@ -173,7 +173,7 @@ export function ReviewSection({ productId, initialReviews }: ReviewSectionProps)
         {reviews.map((rev) => (
           <div
             key={rev.id}
-            className="p-6 bg-[#111111] border border-[#222222] space-y-3 hover:border-[#333] transition-colors"
+            className="p-6 rounded-2xl bg-[#111111] border border-[#222222] space-y-3 hover:border-[#333] transition-colors"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -182,7 +182,7 @@ export function ReviewSection({ productId, initialReviews }: ReviewSectionProps)
                     {rev.userName}
                   </span>
                   {rev.isVerifiedPurchase && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-400 bg-emerald-950/60 px-2 py-0.5 border border-emerald-800">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-400 bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-800">
                       <ShieldCheck className="w-3 h-3" />
                       <span>Verified Purchase</span>
                     </span>
@@ -239,7 +239,7 @@ export function ReviewSection({ productId, initialReviews }: ReviewSectionProps)
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             {submitError && (
-              <div className="p-3 bg-red-950/60 border border-red-800 text-red-400 text-xs font-mono">
+              <div className="p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-400 text-xs font-mono">
                 {submitError}
               </div>
             )}
@@ -295,7 +295,7 @@ export function ReviewSection({ productId, initialReviews }: ReviewSectionProps)
                 placeholder="Share your experience regarding the fabric weight, collar feel, sizing, and streetwear styling..."
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                className="w-full bg-[#141414] border border-[#2a2a2a] p-3 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-white transition-colors"
+                className="w-full rounded-xl bg-[#141414] border border-[#2a2a2a] p-3 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-white transition-colors"
               />
             </div>
 

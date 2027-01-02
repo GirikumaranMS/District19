@@ -2164,7 +2164,7 @@ export default function CustomizeStudioPage() {
                           setSelectedSize(s.size);
                         }
                       }}
-                      className={`flex-1 py-3 rounded-xl border text-xs font-bold transition-all relative ${
+                      className={`flex-1 py-2.5 rounded-full border text-xs font-bold transition-all relative ${
                         isSelected
                           ? "bg-black text-white border-black shadow-sm"
                           : s.inStock
@@ -2181,7 +2181,7 @@ export default function CustomizeStudioPage() {
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-neutral-100">
                 <span className="text-xs font-bold text-neutral-700">Quantity</span>
-                <div className="flex items-center border border-neutral-300 rounded-xl overflow-hidden bg-white">
+                <div className="flex items-center border border-neutral-300 rounded-full overflow-hidden bg-white px-1">
                   <button
                     type="button"
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
@@ -2293,7 +2293,7 @@ export default function CustomizeStudioPage() {
                   isLoading={isAdding}
                   disabled={isAdding}
                   data-testid="customize-place-order-btn"
-                  className="w-full flex items-center justify-center gap-2 text-xs font-bold tracking-wider bg-black hover:bg-neutral-800 disabled:bg-neutral-300 disabled:text-neutral-600 text-white uppercase py-4 rounded-xl shadow-md transition-all"
+                  className="w-full flex items-center justify-center gap-2 text-xs font-bold tracking-wider bg-black hover:bg-neutral-800 disabled:bg-neutral-300 disabled:text-neutral-600 text-white uppercase py-4 rounded-full shadow-md transition-all"
                 >
                   {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShoppingBag className="w-4 h-4" />}
                   <span>
@@ -2307,7 +2307,7 @@ export default function CustomizeStudioPage() {
                 <button
                   type="button"
                   onClick={openPreview360}
-                  className="w-full flex items-center justify-center gap-2 py-3 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors"
+                  className="w-full flex items-center justify-center gap-2 py-3 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-full transition-colors"
                 >
                   <Rotate3d className="w-4 h-4" />
                   <span>SEE IT IN 360°</span>
@@ -2317,14 +2317,14 @@ export default function CustomizeStudioPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Submit proof via WhatsApp, opens in a new tab"
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3.5 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3.5 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-full transition-colors"
                 >
                   <WhatsAppIcon variant="solid" size={16} className="text-emerald-600" />
                   <span>SUBMIT PROOF VIA WHATSAPP</span>
                 </a>
                 <InstagramDmLink
                   aria-label="DM District19 on Instagram, opens in a new tab"
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-full transition-colors"
                 >
                   <InstagramGlyph className="w-4 h-4 text-neutral-900" />
                   <span>DM ON INSTAGRAM</span>

@@ -91,7 +91,7 @@ export default function FullCartPage() {
       </div>
 
       {/* Free Shipping Alert Bar */}
-      <div className="p-4 bg-[#141414] border border-[#222222] space-y-2">
+      <div className="p-4 rounded-2xl bg-[#141414] border border-[#222222] space-y-2">
         <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider">
           {amountNeededForFreeShipping > 0 ? (
             <span>
@@ -119,7 +119,7 @@ export default function FullCartPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Cart Items List */}
         <div className="lg:col-span-8 space-y-4">
-          <div className="divide-y divide-[#222222] border border-[#222222] bg-[#0E0E0E]">
+          <div className="divide-y divide-[#222222] rounded-2xl border border-[#222222] bg-[#0E0E0E] overflow-hidden">
             {items.map((item) => (
               <div
                 key={item.id}
@@ -127,7 +127,7 @@ export default function FullCartPage() {
               >
                 {/* Image + Title */}
                 <div className="flex gap-4 items-center flex-1">
-                  <div className="relative w-20 sm:w-24 aspect-[4/5] bg-[#181818] overflow-hidden flex-shrink-0 border border-[#222]">
+                  <div className="relative w-20 sm:w-24 aspect-[4/5] rounded-xl bg-[#181818] overflow-hidden flex-shrink-0 border border-[#222]">
                     <Image
                       src={item.imageUrl || "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=400&q=80"}
                       alt={item.name}
@@ -192,7 +192,7 @@ export default function FullCartPage() {
                 {/* Quantity & Total Price */}
                 <div className="flex items-center justify-between w-full sm:w-auto gap-6 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#222]">
                   {/* Quantity */}
-                  <div className="flex items-center border border-[#2a2a2a] bg-[#141414]">
+                  <div className="flex items-center rounded-full border border-[#2a2a2a] bg-[#141414] px-1">
                     <button
                       onClick={() => updateQuantity(item.id, item.quantity - 1)}
                       className="p-2 text-neutral-400 hover:text-white transition-colors"
@@ -244,7 +244,7 @@ export default function FullCartPage() {
         </div>
 
         {/* Right Column: Order Summary (4 cols) */}
-        <div className="lg:col-span-4 p-6 bg-[#0E0E0E] border border-[#222222] space-y-6 sticky top-24">
+        <div className="lg:col-span-4 p-6 rounded-2xl bg-[#0E0E0E] border border-[#222222] space-y-6 sticky top-24">
           <h3 className="text-sm font-mono font-bold uppercase tracking-widest text-white border-b border-[#222] pb-3">
             Order Summary
           </h3>
@@ -261,7 +261,7 @@ export default function FullCartPage() {
                   placeholder="e.g. WELCOME10"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
-                  className="flex-1 bg-[#141414] border border-[#2a2a2a] px-3 py-2.5 text-xs font-mono uppercase text-white placeholder-neutral-500 focus:outline-none focus:border-white"
+                  className="flex-1 rounded-full bg-[#141414] border border-[#2a2a2a] px-4 py-2.5 text-xs font-mono uppercase text-white placeholder-neutral-500 focus:outline-none focus:border-white"
                 />
                 <Button
                   type="submit"
@@ -274,7 +274,7 @@ export default function FullCartPage() {
                 </Button>
               </form>
             ) : (
-              <div className="flex items-center justify-between p-3 bg-[#141414] border border-emerald-800/40 text-xs">
+              <div className="flex items-center justify-between p-3 rounded-full bg-[#141414] border border-emerald-800/40 text-xs">
                 <div className="flex items-center gap-2 text-emerald-400 font-mono font-bold">
                   <Tag className="w-3.5 h-3.5" />
                   <span>{appliedCoupon.code} (-{formatCurrency(discount)})</span>
