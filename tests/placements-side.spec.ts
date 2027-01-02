@@ -25,11 +25,11 @@ test.describe("Custom Studio 04 PRINTS (Back uncheck bug & SIDE sleeves)", () =>
     await expect(printsSection.locator("span", { hasText: /^BACK$/ })).toBeVisible();
     await expect(printsSection.locator("span", { hasText: /^SIDE$/ })).toBeVisible();
 
-    // Check pricing labels for Chest print and Brand logo ("Included")
+    // Check pricing labels for Chest print and Brand logo (no "Included" text)
     const chestBtn = printsSection.getByRole("button", { name: /Chest print/i });
     const brandBtn = printsSection.getByRole("button", { name: /Brand logo/i });
-    await expect(chestBtn).toContainText("Included");
-    await expect(brandBtn).toContainText("Included");
+    await expect(chestBtn).not.toContainText("Included");
+    await expect(brandBtn).not.toContainText("Included");
 
     // Loop through tee, hoodie, sweatshirt:
     for (const garmentName of ["Oversized Tee", "Oversized Hoodie", "Oversized Sweatshirt"]) {

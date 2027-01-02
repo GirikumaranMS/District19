@@ -156,7 +156,6 @@ export const siteConfig: SiteConfig = {
       back: { name: "Back Print", price: 0, included: true, dimensions: "Custom" },
     },
     tickLines: [
-      "Front print included",
       "Dispatch in 7–10 days",
       `Free shipping starting at ₹${FREE_SHIPPING_THRESHOLD}`,
     ],

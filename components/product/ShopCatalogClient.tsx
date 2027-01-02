@@ -493,22 +493,22 @@ export function ShopCatalogClient({
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="Scroll back to top"
-          className="lg:hidden fixed bottom-20 left-3 z-40 w-10 h-10 rounded-full bg-[#161616]/95 border border-white/20 text-white shadow-xl backdrop-blur-md flex items-center justify-center active:scale-95 transition-transform"
+          className="lg:hidden fixed bottom-16 left-3 z-40 w-10 h-10 rounded-full bg-[#161616] border border-white/20 text-white shadow-xl flex items-center justify-center active:scale-95 transition-transform"
         >
           <ArrowUp className="w-4 h-4" />
         </button>
       )}
 
-      {/* Mobile Sticky Bottom Pill: FILTERS | SORT BY */}
+      {/* Mobile Sticky Bottom Bar (attached flush to bottom, crisp edges): FILTERS | SORT BY */}
       <div
         data-testid="mobile-shop-bottom-bar"
-        className="lg:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[400px]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 w-full rounded-none"
       >
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center rounded-full bg-[#141414]/95 border border-white/20 shadow-2xl backdrop-blur-md px-2 py-1.5">
+        <div className="grid grid-cols-2 items-center rounded-none bg-[#141414] border-t border-white/15 shadow-[0_-6px_24px_rgba(0,0,0,0.18)] pb-[env(safe-area-inset-bottom)]">
           <button
             type="button"
             onClick={() => setIsMobileFilterOpen(true)}
-            className="flex items-center justify-center gap-2 py-2 px-3 rounded-full text-xs font-extrabold uppercase tracking-wider text-white active:bg-white/10"
+            className="flex items-center justify-center gap-2 py-3.5 px-3 rounded-none border-r border-white/15 text-xs font-extrabold uppercase tracking-wider text-white active:bg-white/10"
           >
             <SlidersHorizontal className="w-4 h-4 text-amber-400" />
             <span>FILTERS</span>
@@ -519,18 +519,16 @@ export function ShopCatalogClient({
             )}
           </button>
 
-          <div className="w-px h-6 bg-white/15" aria-hidden="true" />
-
           <button
             type="button"
             onClick={() => setIsMobileSortOpen(true)}
-            className="flex flex-col items-center justify-center py-1 px-3 rounded-full text-white active:bg-white/10"
+            className="flex flex-col items-center justify-center py-2 px-3 rounded-none text-white active:bg-white/10"
           >
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider">
               <ArrowUpDown className="w-3.5 h-3.5 text-amber-400" />
               <span>SORT BY</span>
             </span>
-            <span className="text-[10px] text-neutral-400 truncate max-w-[130px]">
+            <span className="text-[10px] text-neutral-400 truncate max-w-[140px]">
               {activeSortLabel}
             </span>
           </button>

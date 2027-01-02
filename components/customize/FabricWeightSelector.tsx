@@ -31,7 +31,7 @@ function buildWeightAriaLabel(
     return `${gsm} GSM, ${tier}, unavailable`;
   }
   if (isDefault) {
-    return `${gsm} GSM, ${tier}, included`;
+    return `${gsm} GSM, ${tier}, +0 rupees`;
   }
   if (priceDelta < 0) {
     return `${gsm} GSM, ${tier}, minus ${Math.abs(priceDelta)} rupees`;

@@ -536,7 +536,7 @@ export function validateGarmentsConfig(
 }
 
 export function formatWeightPriceDelta(priceDelta: number, isDefault: boolean): string {
-  if (isDefault) return "Included";
+  if (isDefault) return "+₹0";
   if (priceDelta < 0) return `-₹${Math.abs(priceDelta)}`;
   return `+₹${priceDelta}`;
 }

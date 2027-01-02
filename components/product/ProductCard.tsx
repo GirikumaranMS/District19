@@ -76,21 +76,13 @@ const SIZE_ORDER = PRODUCT_SIZES;
 const HOVER_IMAGE_ADVANCE_MS = 1200;
 const TAG_ROTATE_INTERVAL_MS = 2600;
 
-function extractFabricMicroLabel(material?: string | null, fit?: string | null): string | null {
-  const parts: string[] = [];
-  if (material) {
-    const gsmMatch = material.match(/(\d{3}\s*GSM)/i);
-    if (gsmMatch) {
-      parts.push(gsmMatch[1].toUpperCase().replace(/\s+/, " "));
-    }
-  }
-  if (fit) {
-    if (/oversized/i.test(fit)) parts.push("Oversized");
-    else if (/boxy/i.test(fit)) parts.push("Boxy fit");
-    else if (/regular/i.test(fit)) parts.push("Regular fit");
-    else if (/relaxed/i.test(fit)) parts.push("Relaxed fit");
-  }
-  return parts.length > 0 ? parts.join(" · ") : null;
+function extractFabricMicroLabel(_material?: string | null, fit?: string | null): string | null {
+  if (!fit) return null;
+  if (/oversized/i.test(fit)) return "Oversized";
+  if (/boxy/i.test(fit)) return "Boxy fit";
+  if (/regular/i.test(fit)) return "Regular fit";
+  if (/relaxed/i.test(fit)) return "Relaxed fit";
+  return null;
 }
 
 /**
@@ -385,7 +377,10 @@ function ProductCardInner({
   }, []);
 
   const validPrice = Number.isFinite(product?.price) && product.price > 0;
-  const displayTitle = formatProductCardTitle(product?.name || "");
+  const displayTitle = formatProductCardTitle(product?.name || "")
+    .replace(/\s*\(?\b\d{3}\s*GSM\b\)?/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 
   const uniqueImages = useMemo(() => {
     const seen = new Set<string>();
@@ -763,7 +758,7 @@ function ProductCardInner({
           {reviewSummary && (
             <div
               data-store-keep-dark="true"
-              className="absolute bottom-2.5 left-2.5 z-20 pointer-events-none inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/88 backdrop-blur-sm text-[11px] font-semibold text-neutral-900 shadow-sm leading-none"
+              className="absolute bottom-2.5 left-2.5 z-20 pointer-events-none inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 border border-black/10 backdrop-blur-sm text-[11px] font-semibold text-neutral-900 shadow-sm leading-none"
               aria-label={`Rated ${reviewSummary.rating} out of 5 from ${reviewSummary.count} reviews`}
             >
               <Star className="w-3 h-3 fill-amber-500 text-amber-500 shrink-0" aria-hidden="true" />
@@ -777,7 +772,7 @@ function ProductCardInner({
           {variantColors.length > 0 && (
             <div
               data-store-keep-dark="true"
-              className="absolute bottom-2.5 right-2.5 z-20 pointer-events-none inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/88 backdrop-blur-sm text-[11px] font-semibold text-neutral-900 shadow-sm leading-none"
+              className="absolute bottom-2.5 right-2.5 z-20 pointer-events-none inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 border border-black/10 backdrop-blur-sm text-[11px] font-semibold text-neutral-900 shadow-sm leading-none"
               aria-label={`${variantColors.length} available colors`}
             >
               <span className="flex items-center -space-x-1.5">

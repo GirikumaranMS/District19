@@ -25,10 +25,20 @@ export function compareProductSizes(a: string, b: string): number {
 }
 
 export interface SizeGuideMeasurement {
-  size: ProductSize;
+  size: string;
   chestIn: number | null;
   frontLengthIn: number | null;
   acrossShoulderIn: number | null;
+}
+
+export interface SizeChartConfig {
+  title: string;
+  subtitle: string;
+  showFitComparison: boolean;
+  regularFitLabel: string;
+  oversizedFitLabel: string;
+  fitTip: string;
+  rows: SizeGuideMeasurement[];
 }
 
 export const SIZE_GUIDE_MEASUREMENTS: readonly SizeGuideMeasurement[] = [
@@ -41,8 +51,19 @@ export const SIZE_GUIDE_MEASUREMENTS: readonly SizeGuideMeasurement[] = [
   { size: "3XL", chestIn: null, frontLengthIn: null, acrossShoulderIn: null },
 ];
 
+export const DEFAULT_SIZE_CHART: SizeChartConfig = {
+  title: "OVERSIZED T-SHIRT",
+  subtitle: "Relaxed Oversized Streetwear Fit",
+  showFitComparison: true,
+  regularFitLabel: "REGULAR FIT",
+  oversizedFitLabel: "OVERSIZED FIT",
+  fitTip:
+    "Our oversized tees feature an intentional dropped shoulder and wider sleeve cut. Order your usual size for streetwear drape, or size down for a regular fit.",
+  rows: SIZE_GUIDE_MEASUREMENTS.map((r) => ({ ...r })),
+};
+
 export function formatSizeMeasurement(inches: number | null, unit: "inches" | "cm"): string {
-  if (inches === null) return "Awaiting measurements";
+  if (inches === null || Number.isNaN(inches)) return "—";
   if (unit === "inches") return `${inches}\"`;
-  return `${(inches * 2.54).toFixed(1)} cm`;
+  return `${Math.round(inches * 2.54)}`;
 }

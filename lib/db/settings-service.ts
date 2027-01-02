@@ -2,12 +2,20 @@ import prisma from "@/lib/db/prisma";
 import { getPrimaryWeightBadgeText } from "@/config/garments";
 import siteConfig from "@/config/site";
 import { encryptSecret, decryptSecret } from "@/lib/security/encryption";
+import { DEFAULT_SIZE_CHART, type SizeChartConfig } from "@/config/sizes";
+import { PRESET_COLORS } from "@/lib/customizer/colors";
 import {
   CACHE_KEYS,
   CACHE_TTLS,
   cacheGetOrSet,
   invalidateSettingsCaches,
 } from "@/lib/cache/redis";
+
+export interface CustomizerColorSetting {
+  name: string;
+  hex: string;
+  enabled: boolean;
+}
 
 export interface StoreSettingsData {
   // General Store Info
@@ -83,6 +91,10 @@ export interface StoreSettingsData {
   googleAnalyticsId: string;
   googleTagManagerId: string;
   tiktokPixelId: string;
+
+  // Admin-configured Size Chart & Custom Studio Blank Colours
+  sizeChart: SizeChartConfig;
+  customizerColors: CustomizerColorSetting[];
 }
 
 export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
@@ -156,6 +168,13 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
   googleAnalyticsId: "",
   googleTagManagerId: "",
   tiktokPixelId: "",
+
+  sizeChart: DEFAULT_SIZE_CHART,
+  customizerColors: PRESET_COLORS.map((c) => ({
+    name: c.name,
+    hex: c.hex,
+    enabled: true,
+  })),
 };
 
 const SETTINGS_MASTER_KEY = "district19_store_settings_master";
@@ -349,6 +368,13 @@ export async function getPublicStoreSettings() {
         googleAnalyticsId: full.googleAnalyticsId,
         googleTagManagerId: full.googleTagManagerId,
         tiktokPixelId: full.tiktokPixelId,
+
+        // Size Chart & Studio Colours
+        sizeChart: full.sizeChart ?? DEFAULT_SIZE_CHART,
+        customizerColors:
+          Array.isArray(full.customizerColors) && full.customizerColors.length > 0
+            ? full.customizerColors
+            : DEFAULT_STORE_SETTINGS.customizerColors,
       };
     }
   );

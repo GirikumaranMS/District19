@@ -824,7 +824,7 @@ export default function CheckoutPage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-[60vh] bg-white flex items-center justify-center text-neutral-700 text-sm">
+      <div className="d19-checkout-theme min-h-[60vh] bg-white flex items-center justify-center text-neutral-700 text-sm">
         Preparing checkout...
       </div>
     );
@@ -832,7 +832,7 @@ export default function CheckoutPage() {
 
   if (mustLoginToCheckout) {
     return (
-      <div className="min-h-[70vh] bg-white flex items-center justify-center px-4 py-12 text-neutral-900">
+      <div className="d19-checkout-theme min-h-[70vh] bg-white flex items-center justify-center px-4 py-12 text-neutral-900">
         <div className="w-full max-w-md bg-white border border-neutral-200 rounded-2xl p-7 text-center space-y-5 shadow-sm">
           <div className="w-12 h-12 rounded-full bg-amber-400/15 border border-amber-400 flex items-center justify-center mx-auto text-amber-600">
             <Lock className="w-5 h-5" />
@@ -866,7 +866,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900">
+    <div className="d19-checkout-theme min-h-screen bg-white text-neutral-900">
       <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12">
         {/* Left Column: Checkout Form (White background) */}
         <div className="lg:col-span-7 px-4 sm:px-8 lg:pr-12 py-8 sm:py-10 bg-white">

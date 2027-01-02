@@ -31,19 +31,14 @@ const BADGE_CLASSES: Record<string, string> = {
   subtle: "bg-[#181818]/95 text-[#D4D4D4] border-white/15",
 };
 
-function getCompactSpec(material?: string | null, fit?: string | null): string {
-  const parts: string[] = [];
-  if (material) {
-    const gsm = material.match(/(\d{3}\s*GSM)/i);
-    if (gsm) parts.push(gsm[1].toUpperCase().replace(/\s+/, " "));
-  }
+function getCompactSpec(_material?: string | null, fit?: string | null): string {
   if (fit) {
-    if (/oversized/i.test(fit)) parts.push("Oversized");
-    else if (/boxy/i.test(fit)) parts.push("Boxy Cut");
-    else if (/relaxed/i.test(fit)) parts.push("Relaxed");
-    else if (/regular/i.test(fit)) parts.push("Regular Fit");
+    if (/oversized/i.test(fit)) return "Oversized";
+    if (/boxy/i.test(fit)) return "Boxy Cut";
+    if (/relaxed/i.test(fit)) return "Relaxed";
+    if (/regular/i.test(fit)) return "Regular Fit";
   }
-  return parts.join(" · ") || "Heavyweight Streetwear";
+  return "Streetwear";
 }
 
 export function SearchProductCard({
@@ -55,7 +50,10 @@ export function SearchProductCard({
   const { toggleWishlist, isInWishlist } = useWishlist();
   const [imgError, setImgError] = useState(false);
 
-  const title = formatProductCardTitle(product.name);
+  const title = formatProductCardTitle(product.name)
+    .replace(/\s*\(?\b\d{3}\s*GSM\b\)?/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
   const imageUrl = product.images?.[0]?.url || "";
   const liked = isInWishlist(product.id);
 

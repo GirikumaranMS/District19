@@ -75,7 +75,7 @@ export function WhatsAppWidget() {
       data-testid="whatsapp-floating"
       data-visible={(!shouldHide).toString()}
       className={`fixed ${
-        hasBottomMobileBar ? "bottom-20 lg:bottom-5" : "bottom-4 sm:bottom-5"
+        hasBottomMobileBar ? "bottom-16 lg:bottom-5" : "bottom-4 sm:bottom-5"
       } right-3 sm:right-5 z-50 flex flex-col items-center gap-2 transition-[transform,opacity] duration-250 ease-out motion-reduce:transition-none ${
         shouldHide ? "translate-y-4 opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
       }`}

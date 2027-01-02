@@ -23,6 +23,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useCart } from "@/lib/store/cart-context";
+import { useStoreTheme } from "@/lib/store/store-theme-context";
 import { siteConfig, getWhatsAppLink } from "@/config/site";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
@@ -197,7 +198,8 @@ export default function CustomizeStudioPage() {
     printMethods: [],
   });
 
-  // Product selection
+  // Theme & Product selection
+  const { isLight: isStoreLight } = useStoreTheme();
   const [selectedGarment, setSelectedGarment] = useState<DBGarment | null>(null);
   const [selectedColor, setSelectedColor] = useState<StudioColorOption | null>(null);
   const [isColorPopoverOpen, setIsColorPopoverOpen] = useState(false);
@@ -1422,7 +1424,7 @@ export default function CustomizeStudioPage() {
   const textValue = selectedArt?.kind === "text" ? selectedArt.text : "";
 
   return (
-    <div className="min-h-screen bg-[#FBFBFB] text-neutral-900 pt-4 sm:pt-6 pb-24 lg:pb-16 font-sans selection:bg-black selection:text-white">
+    <div className="d19-studio-theme min-h-screen bg-[#FBFBFB] text-neutral-900 pt-4 sm:pt-6 pb-24 lg:pb-16 font-sans selection:bg-black selection:text-white">
       <div className="d19-container">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
           {/* ================================================================= */}
@@ -1511,6 +1513,7 @@ export default function CustomizeStudioPage() {
                       aria-pressed={showPrintArea}
                     >
                       <div
+                        data-studio-keep="true"
                         className={`w-3 h-3 bg-white rounded-full transition-transform ${
                           showPrintArea ? "translate-x-4" : "translate-x-0"
                         }`}
@@ -1522,7 +1525,10 @@ export default function CustomizeStudioPage() {
               </div>
 
               {/* Stage */}
-              <div className="relative w-full max-w-[360px] xl:max-w-[420px] mx-auto aspect-[4/5] my-2 sm:my-3">
+              <div
+                data-studio-canvas="true"
+                className="relative w-full max-w-[360px] xl:max-w-[420px] mx-auto aspect-[4/5] my-2 sm:my-3"
+              >
                 <GarmentMockup
                   kind={garmentKind}
                   colorHex={selectedColor?.hex || "#222222"}
@@ -1540,7 +1546,7 @@ export default function CustomizeStudioPage() {
                   controlled360Angle={controlled360Angle}
                   designVersion={designVersion}
                   model360Url={selectedGarment.views?.model360 ?? registryGarment.views.model360}
-                  surface="light"
+                  surface={isStoreLight ? "light" : "dark"}
                   apiRef={stageApiRef}
                   imageOverlay={
                     viewMode !== "360" ? (
@@ -1565,32 +1571,35 @@ export default function CustomizeStudioPage() {
                       onClick={() => togglePlacement("back")}
                       className="bg-black text-white text-[11px] font-bold uppercase tracking-wide px-4 py-2 rounded-full shadow-md flex items-center gap-1.5"
                     >
-                      <Plus className="w-3.5 h-3.5" /> Add a back print · {backPrintPrice > 0 ? `+₹${backPrintPrice}` : "Included"}
+                      <Plus className="w-3.5 h-3.5" /> Add a back print{backPrintPrice > 0 ? ` · +₹${backPrintPrice}` : ""}
                     </button>
                   </div>
                 )}
               </div>
 
-              {/* Bottom Info Chips */}
+              {/* Bottom Info Chips — always single horizontal line on mobile */}
               <div className="space-y-2 z-20">
-                <div className="flex items-center justify-center gap-2 flex-wrap">
-                  <span className="bg-black text-white text-[11px] font-bold px-3.5 py-1.5 rounded-full shadow-sm uppercase tracking-wide">
+                <div
+                  data-testid="customize-info-chips"
+                  className="flex items-center justify-start sm:justify-center flex-nowrap overflow-x-auto no-scrollbar gap-1.5 w-full"
+                >
+                  <span className="bg-black text-white text-[10px] sm:text-[11px] font-bold px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full shadow-sm uppercase tracking-wide whitespace-nowrap shrink-0">
                     {selectedGarment.name}
                   </span>
-                  <span className="bg-white text-neutral-800 border border-neutral-200 text-[11px] font-medium px-3.5 py-1.5 rounded-full shadow-sm flex items-center gap-1.5">
+                  <span className="bg-white text-neutral-800 border border-neutral-200 text-[10px] sm:text-[11px] font-medium px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full shadow-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
                     <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0 border border-neutral-300"
+                      className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full shrink-0 border border-neutral-300"
                       style={{ backgroundColor: selectedColor?.hex }}
                     />
                     <span>{formatColorHeaderLabel(selectedColor)}</span>
                   </span>
-                  <span className="bg-white text-neutral-800 border border-neutral-200 text-[11px] font-medium px-3.5 py-1.5 rounded-full shadow-sm">
+                  <span className="bg-white text-neutral-800 border border-neutral-200 text-[10px] sm:text-[11px] font-medium px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full shadow-sm whitespace-nowrap shrink-0">
                     Size {selectedSize}
                   </span>
-                  <span className="bg-white text-neutral-800 border border-neutral-200 text-[11px] font-medium px-3.5 py-1.5 rounded-full shadow-sm">
+                  <span className="bg-white text-neutral-800 border border-neutral-200 text-[10px] sm:text-[11px] font-medium px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full shadow-sm whitespace-nowrap shrink-0">
                     {selectedGsm} GSM
                   </span>
-                  <span className="bg-white/80 border border-neutral-200 text-neutral-700 text-[11px] font-bold px-3 py-1.5 rounded-full">
+                  <span className="bg-white/90 border border-neutral-200 text-neutral-700 text-[10px] sm:text-[11px] font-bold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full whitespace-nowrap shrink-0">
                     {activePlacements.length === 0
                       ? "Plain (0 prints)"
                       : `${activePlacements.length} print${activePlacements.length === 1 ? "" : "s"}`}
@@ -2215,7 +2224,7 @@ export default function CustomizeStudioPage() {
                     Fabric weight ({selectedGsm} GSM · {getWeightTierLabel(selectedGsm, selectedGarment?.slug)}):
                   </span>
                   {selectedWeightOption?.isDefault ? (
-                    <span className="font-semibold text-emerald-600">Included (₹0)</span>
+                    <span className="font-mono font-bold text-neutral-900">+₹0</span>
                   ) : (
                     <span
                       className={`font-mono font-bold ${
@@ -2229,11 +2238,7 @@ export default function CustomizeStudioPage() {
                 {isCustomColorSelected && (
                   <div className="flex justify-between">
                     <span>Custom shade ({selectedColor?.hex}):</span>
-                    {customColorSurcharge > 0 ? (
-                      <span className="font-mono font-bold text-neutral-900">+₹{customColorSurcharge}</span>
-                    ) : (
-                      <span className="font-semibold text-emerald-600">Included (₹0)</span>
-                    )}
+                    <span className="font-mono font-bold text-neutral-900">+₹{customColorSurcharge}</span>
                   </div>
                 )}
                 {pricing.placementItems.length === 0 ? (
@@ -2245,11 +2250,7 @@ export default function CustomizeStudioPage() {
                   pricing.placementItems.map((item) => (
                     <div key={item.key} className="flex justify-between">
                       <span>{item.label}:</span>
-                      {item.price > 0 ? (
-                        <span className="font-mono font-bold text-neutral-900">+₹{item.price}</span>
-                      ) : (
-                        <span className="font-semibold text-emerald-600">Included (₹0)</span>
-                      )}
+                      <span className="font-mono font-bold text-neutral-900">+₹{item.price}</span>
                     </div>
                   ))
                 )}
@@ -2286,16 +2287,19 @@ export default function CustomizeStudioPage() {
               )}
 
               <div className="space-y-2.5 pt-2">
-                <Button
-                  variant="primary"
-                  size="lg"
+                <button
+                  type="button"
                   onClick={handleAddToCart}
-                  isLoading={isAdding}
                   disabled={isAdding}
                   data-testid="customize-place-order-btn"
-                  className="w-full flex items-center justify-center gap-2 text-xs font-bold tracking-wider bg-black hover:bg-neutral-800 disabled:bg-neutral-300 disabled:text-neutral-600 text-white uppercase py-4 rounded-full shadow-md transition-all"
+                  data-store-keep-dark="true"
+                  className="w-full min-h-[52px] flex items-center justify-center gap-2 text-xs font-bold tracking-wider bg-black hover:bg-neutral-800 disabled:bg-neutral-300 disabled:text-neutral-600 text-white uppercase py-4 px-5 rounded-full shadow-md transition-all"
                 >
-                  {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShoppingBag className="w-4 h-4" />}
+                  {isAdding || uploading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <ShoppingBag className="w-4 h-4" />
+                  )}
                   <span>
                     {activePlacements.length === 0
                       ? `ADD TO BAG • ₹${finalTotal}`
@@ -2303,30 +2307,34 @@ export default function CustomizeStudioPage() {
                         ? "UPLOADING ARTWORK…"
                         : `ADD CUSTOM PIECE TO BAG • ₹${finalTotal}`}
                   </span>
-                </Button>
+                </button>
                 <button
                   type="button"
                   onClick={openPreview360}
-                  className="w-full flex items-center justify-center gap-2 py-3 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-full transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-full transition-colors"
                 >
                   <Rotate3d className="w-4 h-4" />
                   <span>SEE IT IN 360°</span>
                 </button>
                 <a
-                  href={getWhatsAppLink()}
+                  href={getWhatsAppLink(
+                    `Hi District19! I'd like to submit proof/design for a custom ${selectedGarment.name} (${formatColorHeaderLabel(selectedColor)}, Size ${selectedSize}, ${selectedGsm} GSM).`
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-store-keep-dark="true"
                   aria-label="Submit proof via WhatsApp, opens in a new tab"
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3.5 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-full transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3.5 bg-[#0F7A43] hover:bg-[#13894D] text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm transition-colors"
                 >
-                  <WhatsAppIcon variant="solid" size={16} className="text-emerald-600" />
+                  <WhatsAppIcon variant="solid" size={16} className="text-white" />
                   <span>SUBMIT PROOF VIA WHATSAPP</span>
                 </a>
                 <InstagramDmLink
+                  data-store-keep-dark="true"
                   aria-label="DM District19 on Instagram, opens in a new tab"
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3 bg-white hover:bg-neutral-50 border border-neutral-300 text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-full transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3 bg-[#181818] hover:bg-black border border-[#262626] text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm transition-colors"
                 >
-                  <InstagramGlyph className="w-4 h-4 text-neutral-900" />
+                  <InstagramGlyph className="w-4 h-4" />
                   <span>DM ON INSTAGRAM</span>
                 </InstagramDmLink>
                 {quantity >= 20 && (

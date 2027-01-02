@@ -27,6 +27,10 @@ import {
   Lock,
   QrCode,
   Copy,
+  Ruler,
+  Palette,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -34,6 +38,8 @@ import { useAdminTheme } from "@/lib/store/admin-theme-context";
 import { useAdminAuth } from "@/lib/store/admin-auth-context";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { getWeightTierLabel, type FabricWeightOption } from "@/config/garments";
+import { DEFAULT_SIZE_CHART, type SizeChartConfig } from "@/config/sizes";
+import { PRESET_COLORS } from "@/lib/customizer/colors";
 import siteConfig from "@/config/site";
 import { AdminPageHeader, AdminButton } from "@/components/admin/AdminUI";
 
@@ -90,6 +96,8 @@ export default function AdminSettingsPage() {
     paymentGateway: "cashfree",
     customColorSurcharge: 0,
     customizerWeights: {} as Record<string, FabricWeightOption[]>,
+    customizerColors: PRESET_COLORS.map((c) => ({ name: c.name, hex: c.hex, enabled: true })),
+    sizeChart: DEFAULT_SIZE_CHART as SizeChartConfig,
 
     // WhatsApp
     whatsappNumber: "+91 94453 77955",
@@ -1244,6 +1252,295 @@ export default function AdminSettingsPage() {
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* Custom Studio — Preset Blank Colours Card */}
+          <div className="p-6 border space-y-4 transition-colors rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--admin-border)] pb-3">
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--admin-text)] flex items-center gap-2">
+                  <Palette className="w-4 h-4 text-amber-500" />
+                  <span>Custom Studio — Preset Blank Colours</span>
+                </h3>
+                <p className="text-xs text-[var(--admin-text-muted)] mt-1">
+                  Manage the swatch colours available in Custom Studio Step 02 (Colour). Disabled colours are hidden from the studio.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  handleChange("customizerColors", [
+                    ...(settings.customizerColors || []),
+                    { name: "New Shade", hex: "#1F2937", enabled: true },
+                  ])
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--admin-accent)] text-[var(--admin-accent-fg)] text-xs font-bold self-start sm:self-auto"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Colour
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {(settings.customizerColors || []).map((col, idx) => (
+                <div
+                  key={idx}
+                  className="grid grid-cols-1 sm:grid-cols-[auto_1fr_140px_auto_auto] gap-2.5 items-center p-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)]"
+                >
+                  <input
+                    type="color"
+                    value={col.hex || "#111111"}
+                    aria-label={`Color swatch picker ${col.name}`}
+                    onChange={(e) => {
+                      const next = [...(settings.customizerColors || [])];
+                      next[idx] = { ...next[idx], hex: e.target.value.toUpperCase() };
+                      handleChange("customizerColors", next);
+                    }}
+                    className="w-9 h-9 rounded-md border border-[var(--admin-border)] bg-transparent cursor-pointer"
+                  />
+                  <input
+                    type="text"
+                    value={col.name}
+                    placeholder="Colour name"
+                    aria-label="Colour name"
+                    onChange={(e) => {
+                      const next = [...(settings.customizerColors || [])];
+                      next[idx] = { ...next[idx], name: e.target.value };
+                      handleChange("customizerColors", next);
+                    }}
+                    className="h-9 px-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-xs text-[var(--admin-text)]"
+                  />
+                  <input
+                    type="text"
+                    value={col.hex}
+                    placeholder="#111111"
+                    aria-label="Colour hex code"
+                    onChange={(e) => {
+                      const next = [...(settings.customizerColors || [])];
+                      next[idx] = { ...next[idx], hex: e.target.value };
+                      handleChange("customizerColors", next);
+                    }}
+                    className="h-9 px-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-xs font-mono text-[var(--admin-text)]"
+                  />
+                  <label className="inline-flex items-center gap-2 text-xs text-[var(--admin-text)] cursor-pointer px-1">
+                    <input
+                      type="checkbox"
+                      checked={col.enabled !== false}
+                      onChange={(e) => {
+                        const next = [...(settings.customizerColors || [])];
+                        next[idx] = { ...next[idx], enabled: e.target.checked };
+                        handleChange("customizerColors", next);
+                      }}
+                      className="accent-amber-400"
+                    />
+                    <span>Enabled</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = (settings.customizerColors || []).filter((_, i) => i !== idx);
+                      handleChange("customizerColors", next);
+                    }}
+                    aria-label={`Remove ${col.name}`}
+                    className="p-2 rounded-lg border border-[var(--admin-border)] text-red-500 hover:bg-red-500/10"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Storefront Size Chart Designer Card */}
+          <div className="p-6 border space-y-4 transition-colors rounded-[12px] bg-[var(--admin-surface)] border-[var(--admin-border)]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--admin-border)] pb-3">
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--admin-text)] flex items-center gap-2">
+                  <Ruler className="w-4 h-4 text-amber-500" />
+                  <span>Storefront Size Chart Designer</span>
+                </h3>
+                <p className="text-xs text-[var(--admin-text-muted)] mt-1">
+                  Customize size measurements (inches) and the Regular Fit vs Oversized Fit guide shown across Product &amp; Size Guide modals.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const currentChart = settings.sizeChart || DEFAULT_SIZE_CHART;
+                  handleChange("sizeChart", {
+                    ...currentChart,
+                    rows: [
+                      ...(currentChart.rows || []),
+                      { size: "4XL", chestIn: 52, frontLengthIn: 33, acrossShoulderIn: 24.5 },
+                    ],
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--admin-accent)] text-[var(--admin-accent-fg)] text-xs font-bold self-start sm:self-auto"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Size Row
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
+                label="Size Chart Heading"
+                value={settings.sizeChart?.title ?? DEFAULT_SIZE_CHART.title}
+                onChange={(e) =>
+                  handleChange("sizeChart", {
+                    ...(settings.sizeChart || DEFAULT_SIZE_CHART),
+                    title: e.target.value,
+                  })
+                }
+              />
+              <Input
+                label="Subtitle"
+                value={settings.sizeChart?.subtitle ?? DEFAULT_SIZE_CHART.subtitle}
+                onChange={(e) =>
+                  handleChange("sizeChart", {
+                    ...(settings.sizeChart || DEFAULT_SIZE_CHART),
+                    subtitle: e.target.value,
+                  })
+                }
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
+                label="Left Comparison Label"
+                value={settings.sizeChart?.regularFitLabel ?? "REGULAR FIT"}
+                onChange={(e) =>
+                  handleChange("sizeChart", {
+                    ...(settings.sizeChart || DEFAULT_SIZE_CHART),
+                    regularFitLabel: e.target.value,
+                  })
+                }
+              />
+              <Input
+                label="Right Comparison Label"
+                value={settings.sizeChart?.oversizedFitLabel ?? "OVERSIZED FIT"}
+                onChange={(e) =>
+                  handleChange("sizeChart", {
+                    ...(settings.sizeChart || DEFAULT_SIZE_CHART),
+                    oversizedFitLabel: e.target.value,
+                  })
+                }
+              />
+            </div>
+
+            <label className="inline-flex items-center gap-2 text-xs text-[var(--admin-text)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.sizeChart?.showFitComparison !== false}
+                onChange={(e) =>
+                  handleChange("sizeChart", {
+                    ...(settings.sizeChart || DEFAULT_SIZE_CHART),
+                    showFitComparison: e.target.checked,
+                  })
+                }
+                className="accent-amber-400"
+              />
+              <span>Show Regular Fit v/s Oversized Fit comparison diagram in modal</span>
+            </label>
+
+            <div className="overflow-x-auto rounded-lg border border-[var(--admin-border)]">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[var(--admin-surface-2)] text-[var(--admin-text)] border-b border-[var(--admin-border)]">
+                  <tr>
+                    <th className="p-2.5">Size</th>
+                    <th className="p-2.5">Length (in)</th>
+                    <th className="p-2.5">Chest (in)</th>
+                    <th className="p-2.5">Shoulder (in)</th>
+                    <th className="p-2.5 w-12"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--admin-border)]">
+                  {(settings.sizeChart?.rows || DEFAULT_SIZE_CHART.rows).map((row, idx) => (
+                    <tr key={idx}>
+                      <td className="p-2">
+                        <input
+                          type="text"
+                          value={row.size}
+                          onChange={(e) => {
+                            const chart = settings.sizeChart || DEFAULT_SIZE_CHART;
+                            const rows = [...chart.rows];
+                            rows[idx] = { ...rows[idx], size: e.target.value };
+                            handleChange("sizeChart", { ...chart, rows });
+                          }}
+                          className="w-20 h-9 px-2.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-xs font-bold text-[var(--admin-text)]"
+                        />
+                      </td>
+                      <td className="p-2">
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={row.frontLengthIn ?? ""}
+                          placeholder="—"
+                          onChange={(e) => {
+                            const chart = settings.sizeChart || DEFAULT_SIZE_CHART;
+                            const rows = [...chart.rows];
+                            rows[idx] = {
+                              ...rows[idx],
+                              frontLengthIn: e.target.value === "" ? null : Number(e.target.value),
+                            };
+                            handleChange("sizeChart", { ...chart, rows });
+                          }}
+                          className="w-24 h-9 px-2.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-xs text-[var(--admin-text)]"
+                        />
+                      </td>
+                      <td className="p-2">
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={row.chestIn ?? ""}
+                          placeholder="—"
+                          onChange={(e) => {
+                            const chart = settings.sizeChart || DEFAULT_SIZE_CHART;
+                            const rows = [...chart.rows];
+                            rows[idx] = {
+                              ...rows[idx],
+                              chestIn: e.target.value === "" ? null : Number(e.target.value),
+                            };
+                            handleChange("sizeChart", { ...chart, rows });
+                          }}
+                          className="w-24 h-9 px-2.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-xs text-[var(--admin-text)]"
+                        />
+                      </td>
+                      <td className="p-2">
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={row.acrossShoulderIn ?? ""}
+                          placeholder="—"
+                          onChange={(e) => {
+                            const chart = settings.sizeChart || DEFAULT_SIZE_CHART;
+                            const rows = [...chart.rows];
+                            rows[idx] = {
+                              ...rows[idx],
+                              acrossShoulderIn: e.target.value === "" ? null : Number(e.target.value),
+                            };
+                            handleChange("sizeChart", { ...chart, rows });
+                          }}
+                          className="w-24 h-9 px-2.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-xs text-[var(--admin-text)]"
+                        />
+                      </td>
+                      <td className="p-2 text-right">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const chart = settings.sizeChart || DEFAULT_SIZE_CHART;
+                            const rows = chart.rows.filter((_, i) => i !== idx);
+                            handleChange("sizeChart", { ...chart, rows });
+                          }}
+                          aria-label={`Remove size row ${row.size}`}
+                          className="p-2 rounded-lg text-red-500 hover:bg-red-500/10"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

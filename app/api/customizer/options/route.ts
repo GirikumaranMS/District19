@@ -9,6 +9,7 @@ import {
 } from "@/config/garments";
 import { DISPLAY_PRODUCT_SIZES } from "@/config/sizes";
 import { PRESET_COLORS } from "@/lib/customizer/colors";
+import { getStoreSettings } from "@/lib/db/settings-service";
 import {
   DEFAULT_PRINT_PRICING,
   GARMENT_BASE_PRICES,
@@ -44,10 +45,24 @@ async function loadCustomColorSurcharge(): Promise<number> {
 }
 
 export async function GET() {
-  const [weightOverrides, colorSurcharge] = await Promise.all([
+  const [weightOverrides, colorSurcharge, storeSettings] = await Promise.all([
     loadFabricWeightOverrides(),
     loadCustomColorSurcharge(),
+    getStoreSettings(),
   ]);
+
+  const adminColors = Array.isArray(storeSettings.customizerColors)
+    ? storeSettings.customizerColors
+    : [];
+  const enabledAdminColors = adminColors.filter((c) => c.enabled !== false && c.name && c.hex);
+  const disabledColorNames = new Set(
+    adminColors
+      .filter((c) => c.enabled === false && c.name)
+      .map((c) => c.name.trim().toLowerCase())
+  );
+  const adminColorByName = new Map(
+    enabledAdminColors.map((c) => [c.name.trim().toLowerCase(), { name: c.name.trim(), hex: c.hex.trim() }])
+  );
 
   try {
     const blanks = await prisma.blankStock.findMany({
@@ -115,11 +130,30 @@ export async function GET() {
           defaultWeightGsm: reg.defaultWeightGsm,
           unavailableWeightsByColor: reg.unavailableWeightsByColor ?? {},
           sleevePrints: reg.sleevePrints,
-          colors: Array.from(g.colors.values()).sort((a, b) => {
-            const ai = COLOR_ORDER.indexOf(a.name);
-            const bi = COLOR_ORDER.indexOf(b.name);
-            return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
-          }),
+          colors: (() => {
+            if (adminColors.length > 0) {
+              const merged = new Map<string, { name: string; hex: string }>();
+              for (const ac of enabledAdminColors) {
+                merged.set(ac.name.trim().toLowerCase(), { name: ac.name.trim(), hex: ac.hex.trim() });
+              }
+              for (const bc of Array.from(g.colors.values())) {
+                const key = bc.name.trim().toLowerCase();
+                if (disabledColorNames.has(key)) continue;
+                if (!merged.has(key)) {
+                  merged.set(key, adminColorByName.get(key) ?? bc);
+                }
+              }
+              const list = Array.from(merged.values());
+              return list.length > 0
+                ? list
+                : Array.from(g.colors.values());
+            }
+            return Array.from(g.colors.values()).sort((a, b) => {
+              const ai = COLOR_ORDER.indexOf(a.name);
+              const bi = COLOR_ORDER.indexOf(b.name);
+              return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+            });
+          })(),
           sizes: DISPLAY_PRODUCT_SIZES.map((sz) => {
             const existing = g.sizes.get(sz);
             const available = existing?.available ?? 0;
