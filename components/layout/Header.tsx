@@ -290,7 +290,7 @@ function HeaderInner() {
   const formatBadgeCount = (count: number) => (count > 9 ? "9+" : String(count));
 
   const tapTargetClass =
-    "relative min-w-[44px] min-h-[44px] px-1 inline-flex flex-col items-center justify-center rounded-md text-neutral-200 hover:text-amber-400 hover:bg-white/[0.04] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 group/icon flex-shrink-0";
+    "relative min-w-[44px] min-h-[44px] px-1 inline-flex flex-col items-center justify-center rounded-full text-neutral-200 hover:text-amber-400 hover:bg-white/[0.04] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 group/icon flex-shrink-0";
 
   const desktopNavClass = (isActive: boolean) =>
     `relative inline-flex items-center gap-1 py-2 text-[14px] font-semibold tracking-[0.06em] uppercase whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-amber-400 after:origin-left after:transition-transform after:duration-200 motion-reduce:after:transition-none ${
@@ -320,7 +320,7 @@ function HeaderInner() {
               aria-label="Open navigation menu"
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-nav-drawer"
-              className="lg:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md text-neutral-200 hover:text-amber-400 hover:bg-white/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 transition-colors"
+              className="lg:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full text-neutral-200 hover:text-amber-400 hover:bg-white/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 transition-colors"
             >
               <Menu className="w-[22px] h-[22px]" strokeWidth={1.75} />
             </button>
@@ -424,14 +424,14 @@ function HeaderInner() {
                             aria-label="Collections menu"
                             className="absolute left-1/2 -translate-x-1/2 top-full pt-2.5 w-64 z-50"
                           >
-                            <div className="bg-[#101010] border border-[#262626] rounded-md shadow-2xl p-2 space-y-0.5">
+                            <div className="bg-[#101010] border border-[#262626] rounded-2xl shadow-2xl p-2 space-y-0.5">
                               {COLLECTIONS_DROPDOWN_ITEMS.map((sub) => (
                                 <Link
                                   key={sub.href}
                                   href={sub.href}
                                   onClick={() => setIsCollectionsOpen(false)}
                                   onKeyDown={handleDropdownItemKeyDown}
-                                  className="block px-3 py-2.5 rounded hover:bg-[#1B1B1B] focus:bg-[#1B1B1B] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 transition-colors group"
+                                  className="block px-3 py-2.5 rounded-xl hover:bg-[#1B1B1B] focus:bg-[#1B1B1B] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 transition-colors group"
                                 >
                                   <span className="block text-[13px] font-semibold tracking-[0.05em] uppercase text-neutral-100 group-hover:text-amber-400">
                                     {sub.label}
@@ -593,7 +593,7 @@ function HeaderInner() {
                     id="account-dropdown"
                     role="region"
                     aria-label="Account menu"
-                    className="absolute right-0 top-full mt-2 w-56 bg-[#101010] border border-[#262626] rounded-md shadow-2xl p-2 z-50"
+                    className="absolute right-0 top-full mt-2 w-56 bg-[#101010] border border-[#262626] rounded-2xl shadow-2xl p-2 z-50"
                   >
                     <div className="space-y-1">
                       <div className="px-3 py-2 border-b border-[#222222] mb-1">
@@ -694,7 +694,7 @@ function HeaderInner() {
           {/* Drawer Panel */}
           <div
             ref={mobileDrawerRef}
-            className="relative w-4/5 max-w-sm bg-[#0E0E0E] border-r border-[#262626] h-full p-5 flex flex-col justify-between z-10 overflow-y-auto motion-safe:animate-fade-in"
+            className="relative w-4/5 max-w-sm bg-[#0E0E0E] border-r border-[#262626] rounded-r-3xl h-full p-5 flex flex-col justify-between z-10 overflow-y-auto motion-safe:animate-fade-in"
           >
             <div className="space-y-5">
               <div className="flex items-center justify-between pb-3 border-b border-[#222222]">
@@ -829,21 +829,21 @@ function HeaderInner() {
                     <Link
                       href="/account/orders"
                       prefetch={false}
-                      className="min-h-[44px] flex items-center justify-center bg-[#181818] border border-[#2A2A2A] text-white font-bold text-[11px] uppercase tracking-wider rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                      className="min-h-[44px] flex items-center justify-center bg-[#181818] border border-[#2A2A2A] text-white font-bold text-[11px] uppercase tracking-wider rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                     >
                       Orders
                     </Link>
                     <Link
                       href="/account/designs"
                       prefetch={false}
-                      className="min-h-[44px] flex items-center justify-center bg-[#181818] border border-[#2A2A2A] text-white font-bold text-[11px] uppercase tracking-wider rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                      className="min-h-[44px] flex items-center justify-center bg-[#181818] border border-[#2A2A2A] text-white font-bold text-[11px] uppercase tracking-wider rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                     >
                       Designs
                     </Link>
                     <Link
                       href="/account/addresses"
                       prefetch={false}
-                      className="min-h-[44px] flex items-center justify-center bg-[#181818] border border-[#2A2A2A] text-white font-bold text-[11px] uppercase tracking-wider rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                      className="min-h-[44px] flex items-center justify-center bg-[#181818] border border-[#2A2A2A] text-white font-bold text-[11px] uppercase tracking-wider rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                     >
                       Addresses
                     </Link>
@@ -854,7 +854,7 @@ function HeaderInner() {
                       setIsMobileMenuOpen(false);
                       void logout();
                     }}
-                    className="w-full min-h-[44px] flex items-center justify-center gap-2 border border-red-900/70 text-red-400 font-bold text-xs uppercase tracking-wider rounded hover:bg-red-950/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                    className="w-full min-h-[44px] flex items-center justify-center gap-2 border border-red-900/70 text-red-400 font-bold text-xs uppercase tracking-wider rounded-full hover:bg-red-950/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>Sign Out</span>
@@ -868,7 +868,7 @@ function HeaderInner() {
                       setIsMobileMenuOpen(false);
                       openAuthModal("account", undefined, "login");
                     }}
-                    className="min-h-[44px] flex items-center justify-center bg-[#181818] border border-[#2a2a2a] text-white font-bold text-xs uppercase tracking-wider rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                    className="min-h-[44px] flex items-center justify-center bg-[#181818] border border-[#2a2a2a] text-white font-bold text-xs uppercase tracking-wider rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   >
                     Sign In
                   </button>
@@ -878,7 +878,7 @@ function HeaderInner() {
                       setIsMobileMenuOpen(false);
                       openAuthModal("account", undefined, "register");
                     }}
-                    className="min-h-[44px] flex items-center justify-center bg-amber-400 text-black font-bold text-xs uppercase tracking-wider rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    className="min-h-[44px] flex items-center justify-center bg-amber-400 text-black font-bold text-xs uppercase tracking-wider rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   >
                     Create Account
                   </button>

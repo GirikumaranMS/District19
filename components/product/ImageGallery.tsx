@@ -18,6 +18,7 @@ interface ImageGalleryProps {
 export function ImageGallery({ images, productName, activeVariantImageUrl }: ImageGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const touchStartXRef = React.useRef<number | null>(null);
 
   const mergedImages = React.useMemo(() => {
     if (!activeVariantImageUrl) return images;
@@ -39,10 +40,29 @@ export function ImageGallery({ images, productName, activeVariantImageUrl }: Ima
   const galleryList = mergedImages.length > 0 ? mergedImages : fallbackImages;
   const currentImage = galleryList[selectedIndex] || galleryList[0];
 
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (galleryList.length <= 1) return;
+    touchStartXRef.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (galleryList.length <= 1 || touchStartXRef.current === null) return;
+    const dx = touchStartXRef.current - e.changedTouches[0].clientX;
+    touchStartXRef.current = null;
+    if (Math.abs(dx) < 36) return;
+    setSelectedIndex((idx) =>
+      dx > 0 ? (idx + 1) % galleryList.length : (idx - 1 + galleryList.length) % galleryList.length
+    );
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       {/* Main Image Viewer */}
-      <div className="relative aspect-[4/5] w-full rounded-2xl bg-[#121212] border border-[#222222] overflow-hidden group">
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="relative aspect-[4/5] w-full rounded-2xl bg-[#121212] border border-[#222222] overflow-hidden group"
+      >
         <Image
           src={currentImage.url}
           alt={currentImage.alt || `${productName} view`}
@@ -92,9 +112,30 @@ export function ImageGallery({ images, productName, activeVariantImageUrl }: Ima
         </button>
       </div>
 
+      {/* Pagination indicator bar (mobile & desktop multi-image dot/bar strip) */}
+      {galleryList.length > 1 && (
+        <div className="flex items-center justify-center gap-1.5 pt-0.5" aria-label="Gallery pagination">
+          {galleryList.map((img, idx) => {
+            const active = selectedIndex === idx;
+            return (
+              <button
+                key={`dot-${idx}-${img.url}`}
+                type="button"
+                onClick={() => setSelectedIndex(idx)}
+                aria-label={`View photo ${idx + 1} of ${galleryList.length}`}
+                aria-pressed={active}
+                className={`h-1.5 rounded-full transition-all duration-200 ${
+                  active ? "w-5 bg-white" : "w-1.5 bg-white/35 hover:bg-white/60"
+                }`}
+              />
+            );
+          })}
+        </div>
+      )}
+
       {/* Thumbnail Strip */}
       {galleryList.length > 1 && (
-        <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
+        <div className="hidden sm:grid grid-cols-5 gap-3">
           {galleryList.map((img, idx) => (
             <button
               key={idx}

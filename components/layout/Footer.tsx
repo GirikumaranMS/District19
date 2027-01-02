@@ -220,7 +220,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/feedback"
-                  className="inline-flex items-center px-3 py-1.5 rounded-md bg-amber-400 hover:bg-amber-300 text-[#0A0A0A] text-xs font-semibold transition-colors"
+                  className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-[#0A0A0A] text-xs font-semibold transition-colors"
                 >
                   Leave feedback
                 </Link>
@@ -264,13 +264,13 @@ export function Footer() {
               placeholder="Email address"
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
-              className="h-11 w-full sm:w-80 rounded-md border border-transparent bg-white px-3.5 text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-amber-400"
+              className="h-11 w-full sm:w-80 rounded-full border border-transparent bg-white px-4 text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-amber-400"
               required
             />
             <button
               type="submit"
               disabled={submitting}
-              className="h-11 px-6 rounded-md bg-amber-400 hover:bg-amber-300 text-[#0A0A0A] text-sm font-semibold transition-colors disabled:opacity-50 shrink-0"
+              className="h-11 px-6 rounded-full bg-amber-400 hover:bg-amber-300 text-[#0A0A0A] text-sm font-semibold transition-colors disabled:opacity-50 shrink-0"
             >
               {submitting ? "Joining..." : "Join"}
             </button>

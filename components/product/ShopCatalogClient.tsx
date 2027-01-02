@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { SlidersHorizontal, X, ChevronDown, Check } from "lucide-react";
+import { SlidersHorizontal, ArrowUpDown, ArrowUp, X, ChevronDown, Check } from "lucide-react";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { ProductCardSkeleton } from "@/components/ui/Skeleton";
 import { FilterChip } from "@/components/ui/Chip";
@@ -27,6 +27,16 @@ const COLORS = [
   { name: "Grey", label: "Concrete Grey", hex: "#5A5A5A" },
   { name: "Olive", label: "Sage Olive", hex: "#4A5340" },
 ];
+
+const SORT_OPTIONS = [
+  { value: "featured", label: "Featured" },
+  { value: "newest", label: "Newest Drops" },
+  { value: "bestseller", label: "Best Selling" },
+  { value: "price_asc", label: "Price: Low to High" },
+  { value: "price_desc", label: "Price: High to Low" },
+];
+
+type FilterTabKey = "category" | "size" | "color" | "price";
 
 export interface ShopFiltersState {
   category: string;
@@ -58,6 +68,16 @@ export function ShopCatalogClient({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [isMobileSortOpen, setIsMobileSortOpen] = useState(false);
+  const [activeFilterTab, setActiveFilterTab] = useState<FilterTabKey>("category");
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowBackToTop(window.scrollY > 360);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const navigateWithFilters = (patch: Partial<ShopFiltersState>) => {
     const resetToFirstPage = patch.page === undefined;
@@ -96,32 +116,63 @@ export function ShopCatalogClient({
     filters.price !== "all" ||
     Boolean(filters.q);
 
+  const activeSortLabel =
+    SORT_OPTIONS.find((opt) => opt.value === filters.sort)?.label || "Featured";
+
+  const activeFilterCount = [
+    filters.category !== "all",
+    filters.tag !== "all",
+    filters.size !== "all",
+    filters.color !== "all",
+    filters.price !== "all",
+    Boolean(filters.q),
+  ].filter(Boolean).length;
+
   return (
-    <div className="d19-container py-10 space-y-8">
+    <div className="d19-container py-6 sm:py-10 pb-28 lg:pb-10 space-y-6 sm:space-y-8">
       {/* Page Header */}
-      <div className="border-b border-[#222222] pb-6 space-y-2">
+      <div className="border-b border-[#222222] pb-5 sm:pb-6 space-y-2">
         <span className="text-xs font-mono font-bold tracking-widest uppercase text-neutral-400">
           Streetwear Catalog
         </span>
-        <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white">
-          SHOP ALL
-        </h1>
+        <div className="flex items-baseline justify-between gap-3 flex-wrap">
+          <h1 className="text-2xl sm:text-5xl font-black uppercase tracking-tight text-white">
+            SHOP ALL
+          </h1>
+          <span className="lg:hidden text-xs font-mono text-neutral-400">
+            {pagination?.totalCount ?? products.length} pieces
+          </span>
+        </div>
         <p className="text-xs sm:text-sm text-neutral-400">
           Find your everyday uniform. Available in multiple fabric weights and relaxed streetwear cuts.
         </p>
       </div>
 
-      {/* Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-2">
-        <button
-          onClick={() => setIsMobileFilterOpen(true)}
-          className="lg:hidden px-4 py-2.5 rounded-full bg-[#141414] border border-[#2a2a2a] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2"
-        >
-          <SlidersHorizontal className="w-4 h-4" />
-          <span>FILTER & SORT</span>
-          {hasActiveFilters && <span className="w-2 h-2 rounded-full bg-amber-400" />}
-        </button>
+      {/* Mobile Horizontal Quick-Category Strip (matches reference category pills row) */}
+      <div className="lg:hidden -mx-4 px-4 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-2 w-max pb-1">
+          {CATEGORIES.map((cat) => {
+            const active = filters.category === cat.value;
+            return (
+              <button
+                key={cat.value}
+                type="button"
+                onClick={() => navigateWithFilters({ category: cat.value })}
+                className={`px-3.5 py-2 rounded-full text-xs font-bold uppercase tracking-wider border whitespace-nowrap transition-colors ${
+                  active
+                    ? "bg-amber-400 text-[#0A0A0A] border-amber-400"
+                    : "bg-[#141414] text-neutral-300 border-white/15 hover:border-white/30"
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
+      {/* Desktop Control Bar (mobile uses sticky bottom FILTERS | SORT BY pill) */}
+      <div className="hidden lg:flex flex-wrap items-center justify-between gap-4 pb-2">
         <span className="text-xs font-mono text-neutral-400 uppercase">
           Showing <strong className="text-white">{products.length}</strong>
           {pagination && pagination.totalCount > products.length
@@ -146,11 +197,11 @@ export function ShopCatalogClient({
               onChange={(e) => navigateWithFilters({ sort: e.target.value })}
               className="appearance-none bg-[#141414] border border-[#2a2a2a] rounded-full text-white text-xs uppercase font-bold tracking-wider px-4 py-2.5 pr-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer"
             >
-              <option value="featured">Featured</option>
-              <option value="newest">Newest Drops</option>
-              <option value="bestseller">Best Selling</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
             <ChevronDown className="w-3.5 h-3.5 text-neutral-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
@@ -347,8 +398,59 @@ export function ShopCatalogClient({
               )}
             </div>
           ) : (
-            <div className="space-y-8">
-              <ProductGrid products={products} columns={3} prioritizeFirstFour />
+            <div className="space-y-6 lg:space-y-5">
+              <ProductGrid products={products.slice(0, 6)} columns={3} prioritizeFirstFour />
+
+              {products.length > 6 && (
+                <>
+                  {/* Inline "Filter By Color" quick strip on mobile after row 3 (2-col) */}
+                  <div className="lg:hidden rounded-2xl bg-[#141414] border border-white/10 p-4 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white">
+                      <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Filter By Color</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {COLORS.filter((c) => c.name !== "all").map((c) => {
+                        const isSelected = filters.color === c.name;
+                        return (
+                          <button
+                            key={c.name}
+                            type="button"
+                            onClick={() =>
+                              navigateWithFilters({ color: isSelected ? "all" : c.name })
+                            }
+                            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium transition-colors ${
+                              isSelected
+                                ? "bg-amber-400 text-[#0A0A0A] border-amber-400 font-bold"
+                                : "bg-[#0E0E0E] text-neutral-200 border-white/15 hover:border-white/35"
+                            }`}
+                          >
+                            {c.hex && (
+                              <span
+                                className="w-3 h-3 rounded-full border border-white/30 shrink-0"
+                                style={{ backgroundColor: c.hex }}
+                              />
+                            )}
+                            <span>{c.name}</span>
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveFilterTab("color");
+                          setIsMobileFilterOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-white/15 bg-[#0E0E0E] text-xs font-medium text-neutral-300"
+                      >
+                        + More
+                      </button>
+                    </div>
+                  </div>
+
+                  <ProductGrid products={products.slice(6)} columns={3} />
+                </>
+              )}
               {pagination && pagination.totalPages > 1 && (
                 <nav
                   aria-label="Catalog pagination"
@@ -385,117 +487,277 @@ export function ShopCatalogClient({
         </div>
       </div>
 
-      {/* Mobile Filters Drawer */}
-      {isMobileFilterOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm"
-            onClick={() => setIsMobileFilterOpen(false)}
-          />
-          <div className="relative w-full max-w-sm bg-[#0E0E0E] h-full p-6 flex flex-col justify-between z-10 overflow-y-auto animate-fade-in border-r border-[#222] rounded-r-2xl">
-            <div className="space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-[#222]">
-                <h3 className="text-sm font-black uppercase text-white">FILTERS & SORT</h3>
-                <button onClick={() => setIsMobileFilterOpen(false)}>
-                  <X className="w-5 h-5 text-neutral-400 hover:text-white" />
-                </button>
-              </div>
+      {/* Back to top circular button on mobile */}
+      {showBackToTop && !isMobileFilterOpen && !isMobileSortOpen && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Scroll back to top"
+          className="lg:hidden fixed bottom-20 left-3 z-40 w-10 h-10 rounded-full bg-[#161616]/95 border border-white/20 text-white shadow-xl backdrop-blur-md flex items-center justify-center active:scale-95 transition-transform"
+        >
+          <ArrowUp className="w-4 h-4" />
+        </button>
+      )}
 
-              <div className="space-y-2">
-                <h4 className="text-xs font-mono font-bold uppercase text-neutral-400">Category</h4>
-                <div className="grid grid-cols-2 gap-2">
-                  {CATEGORIES.map((cat) => (
+      {/* Mobile Sticky Bottom Pill: FILTERS | SORT BY */}
+      <div
+        data-testid="mobile-shop-bottom-bar"
+        className="lg:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[400px]"
+      >
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center rounded-full bg-[#141414]/95 border border-white/20 shadow-2xl backdrop-blur-md px-2 py-1.5">
+          <button
+            type="button"
+            onClick={() => setIsMobileFilterOpen(true)}
+            className="flex items-center justify-center gap-2 py-2 px-3 rounded-full text-xs font-extrabold uppercase tracking-wider text-white active:bg-white/10"
+          >
+            <SlidersHorizontal className="w-4 h-4 text-amber-400" />
+            <span>FILTERS</span>
+            {activeFilterCount > 0 && (
+              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-[#0A0A0A] text-[10px] font-black flex items-center justify-center">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          <div className="w-px h-6 bg-white/15" aria-hidden="true" />
+
+          <button
+            type="button"
+            onClick={() => setIsMobileSortOpen(true)}
+            className="flex flex-col items-center justify-center py-1 px-3 rounded-full text-white active:bg-white/10"
+          >
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider">
+              <ArrowUpDown className="w-3.5 h-3.5 text-amber-400" />
+              <span>SORT BY</span>
+            </span>
+            <span className="text-[10px] text-neutral-400 truncate max-w-[130px]">
+              {activeSortLabel}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Two-Pane Split Filters Drawer (matches reference FILTERS screen) */}
+      {isMobileFilterOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filter products"
+          className="lg:hidden fixed inset-0 z-50 flex flex-col bg-[#0A0A0A]"
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0">
+            <h3 className="text-lg font-black uppercase tracking-tight text-white">FILTERS</h3>
+            <button
+              type="button"
+              onClick={() => setIsMobileFilterOpen(false)}
+              aria-label="Close filters"
+              className="w-10 h-10 rounded-full border border-white/15 bg-[#141414] flex items-center justify-center text-white hover:border-white/30"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Two-pane body: Category tabs left (36%), options right (64%) */}
+          <div className="flex-1 flex min-h-0 overflow-hidden">
+            <nav
+              aria-label="Filter groups"
+              className="w-[36%] bg-[#121212] border-r border-white/10 overflow-y-auto py-2"
+            >
+              {(
+                [
+                  { id: "category", label: "Category" },
+                  { id: "size", label: "Size" },
+                  { id: "color", label: "Colour" },
+                  { id: "price", label: "Price" },
+                ] as const
+              ).map((tab) => {
+                const isActive = activeFilterTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveFilterTab(tab.id)}
+                    className={`w-full text-left px-4 py-3.5 text-sm font-medium transition-colors border-l-2 ${
+                      isActive
+                        ? "bg-[#0A0A0A] text-white font-bold border-amber-400"
+                        : "text-neutral-400 border-transparent hover:text-white"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-2">
+              {activeFilterTab === "category" &&
+                CATEGORIES.map((cat) => {
+                  const selected = filters.category === cat.value;
+                  return (
                     <button
                       key={cat.value}
+                      type="button"
                       onClick={() => navigateWithFilters({ category: cat.value })}
-                      className={`p-2 rounded-full text-xs uppercase font-bold border ${
-                        filters.category === cat.value
-                          ? "bg-white text-black border-white"
-                          : "bg-[#141414] text-neutral-300 border-[#222]"
-                      }`}
+                      className="w-full flex items-center gap-3 py-2.5 px-2 rounded-xl text-left text-sm text-white hover:bg-white/5"
                     >
-                      {cat.label}
+                      <span
+                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          selected ? "border-amber-400 bg-amber-400" : "border-white/30"
+                        }`}
+                      >
+                        {selected && <span className="w-2 h-2 rounded-full bg-[#0A0A0A]" />}
+                      </span>
+                      <span className={selected ? "font-bold text-white" : "text-neutral-300"}>
+                        {cat.label}
+                      </span>
                     </button>
-                  ))}
-                </div>
-              </div>
+                  );
+                })}
 
-              <div className="space-y-2">
-                <h4 className="text-xs font-mono font-bold uppercase text-neutral-400">Size</h4>
-                <div className="grid grid-cols-4 gap-2">
-                  {SHOP_SIZE_FILTER_OPTIONS.map((sz) => (
-                    <button
-                      key={sz}
-                      onClick={() => navigateWithFilters({ size: sz })}
-                      className={`p-2 rounded-full text-xs font-mono font-bold uppercase border ${
-                        filters.size === sz
-                          ? "bg-white text-black border-white"
-                          : "bg-[#141414] text-neutral-300 border-[#222]"
-                      }`}
-                    >
-                      {sz === "all" ? "ALL" : sz}
-                    </button>
-                  ))}
+              {activeFilterTab === "size" && (
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  {SHOP_SIZE_FILTER_OPTIONS.map((sz) => {
+                    const selected = filters.size === sz;
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => navigateWithFilters({ size: sz })}
+                        className={`py-3 px-3 rounded-full text-xs font-mono font-bold uppercase border transition-colors ${
+                          selected
+                            ? "bg-amber-400 text-[#0A0A0A] border-amber-400"
+                            : "bg-[#141414] text-neutral-300 border-white/15"
+                        }`}
+                      >
+                        {sz === "all" ? "ALL" : sz}
+                      </button>
+                    );
+                  })}
                 </div>
-              </div>
+              )}
 
-              <div className="space-y-2">
-                <h4 className="text-xs font-mono font-bold uppercase text-neutral-400">Color</h4>
-                <div className="grid grid-cols-2 gap-2">
-                  {COLORS.map((c) => (
+              {activeFilterTab === "color" &&
+                COLORS.map((c) => {
+                  const selected = filters.color === c.name;
+                  return (
                     <button
                       key={c.name}
+                      type="button"
                       onClick={() => navigateWithFilters({ color: c.name })}
-                      className={`p-2 rounded-full text-xs uppercase font-bold border ${
-                        filters.color === c.name
-                          ? "bg-white text-black border-white"
-                          : "bg-[#141414] text-neutral-300 border-[#222]"
-                      }`}
+                      className="w-full flex items-center gap-3 py-2.5 px-2 rounded-xl text-left text-sm text-white hover:bg-white/5"
                     >
-                      {c.label}
+                      <span
+                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          selected ? "border-amber-400 bg-amber-400" : "border-white/30"
+                        }`}
+                      >
+                        {selected && <span className="w-2 h-2 rounded-full bg-[#0A0A0A]" />}
+                      </span>
+                      {c.hex && (
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0"
+                          style={{ backgroundColor: c.hex }}
+                        />
+                      )}
+                      <span className={selected ? "font-bold text-white" : "text-neutral-300"}>
+                        {c.label}
+                      </span>
                     </button>
-                  ))}
-                </div>
-              </div>
+                  );
+                })}
 
-              <div className="space-y-2">
-                <h4 className="text-xs font-mono font-bold uppercase text-neutral-400">Price Range</h4>
-                <div className="grid grid-cols-2 gap-2">
-                  {SHOP_PRICE_RANGES.map((p) => (
+              {activeFilterTab === "price" &&
+                SHOP_PRICE_RANGES.map((p) => {
+                  const selected = filters.price === p.value;
+                  return (
                     <button
                       key={p.value}
+                      type="button"
                       onClick={() => navigateWithFilters({ price: p.value })}
-                      className={`p-2 rounded-full text-xs uppercase font-bold border ${
-                        filters.price === p.value
-                          ? "bg-white text-black border-white"
-                          : "bg-[#141414] text-neutral-300 border-[#222]"
+                      className="w-full flex items-center gap-3 py-2.5 px-2 rounded-xl text-left text-sm text-white hover:bg-white/5"
+                    >
+                      <span
+                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          selected ? "border-amber-400 bg-amber-400" : "border-white/30"
+                        }`}
+                      >
+                        {selected && <span className="w-2 h-2 rounded-full bg-[#0A0A0A]" />}
+                      </span>
+                      <span className={selected ? "font-bold text-white" : "text-neutral-300"}>
+                        {p.label}
+                      </span>
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+
+          {/* Sticky Footer */}
+          <div className="grid grid-cols-2 gap-3 p-4 border-t border-white/10 bg-[#0E0E0E] shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              onClick={() => {
+                resetFilters();
+              }}
+              className="h-12 rounded-full border border-white/20 bg-transparent text-xs font-bold uppercase tracking-wider text-neutral-300 hover:text-white"
+            >
+              CLEAR ALL
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsMobileFilterOpen(false)}
+              className="h-12 rounded-full bg-amber-400 hover:bg-amber-300 text-[#0A0A0A] text-xs font-extrabold uppercase tracking-wider"
+            >
+              SHOW {pagination?.totalCount ?? products.length} PIECES
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile SORT BY Bottom Sheet (matches reference SORT BY drawer) */}
+      {isMobileSortOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Sort products"
+          className="lg:hidden fixed inset-0 z-50 flex items-end"
+        >
+          <div
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+            onClick={() => setIsMobileSortOpen(false)}
+          />
+          <div className="relative z-10 w-full rounded-t-3xl bg-[#111111] border-t border-white/15 px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-2 shadow-2xl">
+            <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-2" aria-hidden="true" />
+            <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-neutral-400 pb-1">
+              SORT BY
+            </p>
+            <div className="space-y-1">
+              {SORT_OPTIONS.map((opt) => {
+                const selected = filters.sort === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      navigateWithFilters({ sort: opt.value });
+                      setIsMobileSortOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between py-3 text-left text-sm text-white hover:bg-white/5 rounded-xl px-2 transition-colors"
+                  >
+                    <span className={selected ? "font-bold text-white" : "text-neutral-300"}>
+                      {opt.label}
+                    </span>
+                    <span
+                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        selected ? "border-amber-400 bg-amber-400" : "border-white/30"
                       }`}
                     >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-6 border-t border-[#222] space-y-2">
-              <Button
-                variant="primary"
-                size="md"
-                onClick={() => setIsMobileFilterOpen(false)}
-                className="w-full"
-              >
-                APPLY FILTERS ({products.length} PIECES)
-              </Button>
-              <button
-                onClick={() => {
-                  resetFilters();
-                  setIsMobileFilterOpen(false);
-                }}
-                className="w-full text-center text-xs uppercase font-mono text-neutral-400 hover:text-white py-2"
-              >
-                Reset All Filters
-              </button>
+                      {selected && <span className="w-2 h-2 rounded-full bg-[#0A0A0A]" />}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

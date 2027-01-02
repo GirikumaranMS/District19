@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Heart,
+  Share2,
   Star,
   ShoppingBag,
   Ruler,
@@ -14,7 +15,7 @@ import {
   Plus,
   Minus,
   Check,
-  ChevronDown,
+  X,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
@@ -64,6 +65,40 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
   const [quantity, setQuantity] = useState(1);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [showStickyBar, setShowStickyBar] = useState(false);
+  const ctaBlockRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ctaBlockRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        setShowStickyBar(!entry.isIntersecting);
+      },
+      { threshold: 0.05 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const handleShare = async () => {
+    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+    if (!shareUrl) return;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.name, url: shareUrl });
+        return;
+      }
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(shareUrl);
+        setShareCopied(true);
+        setTimeout(() => setShareCopied(false), 1800);
+      }
+    } catch {
+      // Ignore dismissed share sheet
+    }
+  };
 
   // Accordion open states
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({
@@ -176,7 +211,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
   const allSizes = DISPLAY_PRODUCT_SIZES;
 
   return (
-    <div className="d19-container py-8 space-y-16">
+    <div className="d19-container py-6 sm:py-8 pb-24 lg:pb-12 space-y-12 sm:space-y-16">
       {/* Breadcrumbs */}
       <nav className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-neutral-500">
         <Link href="/" className="hover:text-white transition-colors">Home</Link>
@@ -222,9 +257,42 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white">
-              {product.name}
-            </h1>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white flex-1 min-w-0">
+                {product.name}
+              </h1>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void toggleWishlist({
+                      productId: product.id,
+                      name: product.name,
+                      slug: product.slug,
+                      price: product.price,
+                      compareAtPrice: product.compareAtPrice || undefined,
+                      imageUrl: product.images[0]?.url,
+                      category: product.category?.name,
+                      isNew: product.isNew,
+                      isBestSeller: product.isBestSeller,
+                    })
+                  }
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-[#141414] border border-[#2a2a2a] hover:border-white text-white transition-colors"
+                  aria-label="Save to wishlist"
+                >
+                  <Heart className={`w-4 h-4 ${isLiked ? "fill-red-500 text-red-500" : ""}`} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleShare()}
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-[#141414] border border-[#2a2a2a] hover:border-white text-white transition-colors"
+                  aria-label="Share product"
+                  title={shareCopied ? "Link copied" : "Share product"}
+                >
+                  {shareCopied ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
 
             {/* Price & Discount */}
             <div className="flex items-center gap-3">
@@ -338,12 +406,16 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
             </div>
           </div>
 
-          {/* Quantity & Actions */}
-          <div className="space-y-3 pt-2">
-            <div className="flex gap-3">
-              {/* Quantity Selector */}
+          {/* Quantity & Side-by-side CTAs */}
+          <div ref={ctaBlockRef} className="space-y-3 pt-2">
+            {/* Quantity Row */}
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-neutral-300">
+                Quantity
+              </span>
               <div className="flex items-center rounded-full border border-[#2a2a2a] bg-[#141414] px-2">
                 <button
+                  type="button"
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
                   className="p-2 text-neutral-400 hover:text-white transition-colors"
                   aria-label="Decrease quantity"
@@ -354,6 +426,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                   {quantity}
                 </span>
                 <button
+                  type="button"
                   onClick={() => setQuantity(Math.min(availableStock, quantity + 1))}
                   className="p-2 text-neutral-400 hover:text-white transition-colors"
                   aria-label="Increase quantity"
@@ -361,19 +434,21 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                   <Plus className="w-4 h-4" />
                 </button>
               </div>
+            </div>
 
-              {/* Add to Cart Button */}
+            {/* Side-by-Side ADD TO CART & BUY NOW Pill Row */}
+            <div className="grid grid-cols-2 gap-3 pt-1">
               <Button
-                variant="primary"
+                variant="outline"
                 size="md"
                 disabled={isOutOfStock}
                 onClick={handleAddToCart}
-                className="flex-1 flex items-center justify-center gap-2 tracking-widest text-xs"
+                className="w-full flex items-center justify-center gap-2 tracking-widest text-xs"
               >
                 {isAdded ? (
                   <>
                     <Check className="w-4 h-4" />
-                    <span>ADDED TO CART</span>
+                    <span>ADDED</span>
                   </>
                 ) : (
                   <>
@@ -383,38 +458,16 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                 )}
               </Button>
 
-              {/* Wishlist Button */}
-              <button
-                onClick={() =>
-                  void toggleWishlist({
-                    productId: product.id,
-                    name: product.name,
-                    slug: product.slug,
-                    price: product.price,
-                    compareAtPrice: product.compareAtPrice || undefined,
-                    imageUrl: product.images[0]?.url,
-                    category: product.category?.name,
-                    isNew: product.isNew,
-                    isBestSeller: product.isBestSeller,
-                  })
-                }
-                className="w-11 h-11 inline-flex items-center justify-center rounded-full bg-[#141414] border border-[#2a2a2a] hover:border-white text-white transition-colors shrink-0"
-                aria-label="Save to wishlist"
+              <Button
+                variant="primary"
+                size="md"
+                disabled={isOutOfStock}
+                onClick={handleBuyNow}
+                className="w-full flex items-center justify-center tracking-widest text-xs"
               >
-                <Heart className={`w-5 h-5 ${isLiked ? "fill-red-500 text-red-500" : ""}`} />
-              </button>
+                <span>BUY NOW</span>
+              </Button>
             </div>
-
-            {/* Buy Now Direct */}
-            <Button
-              variant="secondary"
-              size="md"
-              disabled={isOutOfStock}
-              onClick={handleBuyNow}
-              className="w-full tracking-widest text-xs py-3.5 bg-[#181818] border-neutral-700 hover:bg-neutral-800"
-            >
-              BUY NOW WITH 1-CLICK
-            </Button>
 
             {/* Direct WhatsApp & Instagram DM Inquiry */}
             <a
@@ -469,12 +522,12 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                 onClick={() => toggleAccordion("description")}
                 className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white py-1"
               >
-                <span>Product Description</span>
-                <ChevronDown
-                  className={`w-4 h-4 text-neutral-400 transition-transform duration-200 ${
-                    openAccordions.description ? "rotate-180" : ""
-                  }`}
-                />
+                <span>Product Details</span>
+                {openAccordions.description ? (
+                  <X className="w-4 h-4 text-neutral-400" />
+                ) : (
+                  <Plus className="w-4 h-4 text-neutral-400" />
+                )}
               </button>
               {openAccordions.description && (
                 <div className="pt-2 text-xs text-neutral-400 leading-relaxed font-sans animate-fade-in">
@@ -490,11 +543,11 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                 className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white py-1"
               >
                 <span>Material & Fabric Specs</span>
-                <ChevronDown
-                  className={`w-4 h-4 text-neutral-400 transition-transform duration-200 ${
-                    openAccordions.material ? "rotate-180" : ""
-                  }`}
-                />
+                {openAccordions.material ? (
+                  <X className="w-4 h-4 text-neutral-400" />
+                ) : (
+                  <Plus className="w-4 h-4 text-neutral-400" />
+                )}
               </button>
               {openAccordions.material && (
                 <div className="pt-2 text-xs text-neutral-400 space-y-1.5 font-mono animate-fade-in">
@@ -515,11 +568,11 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                 className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white py-1"
               >
                 <span>Fit & Silhouette</span>
-                <ChevronDown
-                  className={`w-4 h-4 text-neutral-400 transition-transform duration-200 ${
-                    openAccordions.fit ? "rotate-180" : ""
-                  }`}
-                />
+                {openAccordions.fit ? (
+                  <X className="w-4 h-4 text-neutral-400" />
+                ) : (
+                  <Plus className="w-4 h-4 text-neutral-400" />
+                )}
               </button>
               {openAccordions.fit && (
                 <div className="pt-2 text-xs text-neutral-400 space-y-1.5 font-sans animate-fade-in">
@@ -536,11 +589,11 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                 className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white py-1"
               >
                 <span>Care Instructions</span>
-                <ChevronDown
-                  className={`w-4 h-4 text-neutral-400 transition-transform duration-200 ${
-                    openAccordions.care ? "rotate-180" : ""
-                  }`}
-                />
+                {openAccordions.care ? (
+                  <X className="w-4 h-4 text-neutral-400" />
+                ) : (
+                  <Plus className="w-4 h-4 text-neutral-400" />
+                )}
               </button>
               {openAccordions.care && (
                 <div className="pt-2 text-xs text-neutral-400 space-y-1 font-mono animate-fade-in">
@@ -559,11 +612,11 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                 className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white py-1"
               >
                 <span>Shipping & Delivery</span>
-                <ChevronDown
-                  className={`w-4 h-4 text-neutral-400 transition-transform duration-200 ${
-                    openAccordions.shipping ? "rotate-180" : ""
-                  }`}
-                />
+                {openAccordions.shipping ? (
+                  <X className="w-4 h-4 text-neutral-400" />
+                ) : (
+                  <Plus className="w-4 h-4 text-neutral-400" />
+                )}
               </button>
               {openAccordions.shipping && (
                 <div className="pt-2 text-xs text-neutral-400 space-y-1.5 font-sans animate-fade-in">
@@ -597,6 +650,36 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
         isOpen={isSizeGuideOpen}
         onClose={() => setIsSizeGuideOpen(false)}
       />
+
+      {/* Mobile Sticky Bottom Add-to-Cart Pill */}
+      {showStickyBar && (
+        <div
+          data-testid="mobile-pdp-sticky-cta"
+          className="lg:hidden fixed bottom-3 inset-x-3 z-40"
+        >
+          <Button
+            variant="primary"
+            size="lg"
+            disabled={isOutOfStock}
+            onClick={handleAddToCart}
+            className="w-full h-12 rounded-full shadow-2xl flex items-center justify-center gap-2 tracking-widest text-xs font-extrabold"
+          >
+            {isOutOfStock ? (
+              <span>OUT OF STOCK</span>
+            ) : isAdded ? (
+              <>
+                <Check className="w-4 h-4" />
+                <span>ADDED TO CART</span>
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="w-4 h-4" />
+                <span>ADD TO CART · {formatCurrency(pricing.price)}</span>
+              </>
+            )}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

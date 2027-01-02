@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import siteConfig from "@/config/site";
 import { useCart } from "@/lib/store/cart-context";
 import { useAuth } from "@/lib/store/auth-context";
@@ -9,8 +10,10 @@ import { InstagramGlyph } from "@/components/ui/BrandSocialGlyphs";
 import { InstagramDmLink } from "@/components/ui/InstagramDmProvider";
 
 export function WhatsAppWidget() {
+  const pathname = usePathname();
   const { isOpen: isCartOpen } = useCart();
   const { isAuthModalOpen } = useAuth();
+  const hasBottomMobileBar = pathname === "/shop" || pathname?.startsWith("/product/");
   const [isEnabled, setIsEnabled] = useState(true);
   const [isVisibleOnScroll, setIsVisibleOnScroll] = useState(true);
   const lastScrollYRef = useRef(0);
@@ -71,7 +74,9 @@ export function WhatsAppWidget() {
     <div
       data-testid="whatsapp-floating"
       data-visible={(!shouldHide).toString()}
-      className={`fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-50 flex flex-col items-center gap-2 transition-[transform,opacity] duration-250 ease-out motion-reduce:transition-none ${
+      className={`fixed ${
+        hasBottomMobileBar ? "bottom-20 lg:bottom-5" : "bottom-4 sm:bottom-5"
+      } right-3 sm:right-5 z-50 flex flex-col items-center gap-2 transition-[transform,opacity] duration-250 ease-out motion-reduce:transition-none ${
         shouldHide ? "translate-y-4 opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
       }`}
     >
