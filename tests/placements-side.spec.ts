@@ -49,12 +49,12 @@ test.describe("Custom Studio 04 PRINTS (Back uncheck bug & SIDE sleeves)", () =>
       await expect(backBtn).toHaveAttribute("aria-pressed", "false");
 
       await expect(printsSection.getByText("0 selected")).toBeVisible();
-      await expect(printsSection.getByText("Select at least one print area to continue")).toBeVisible();
-      await expect(page.getByText("0/0 ready")).toBeVisible();
-      await expect(page.getByText("0 prints", { exact: true })).toBeVisible();
       await expect(
-        page.getByRole("button", { name: /SELECT A PRINT AREA TO CONTINUE/i })
-      ).toBeDisabled();
+        printsSection.getByText(/No customization selected — your garment will be delivered plain/i)
+      ).toBeVisible();
+      await expect(printsSection.getByText("Choose a standard size")).toBeVisible();
+      await expect(page.getByText("Plain (0 prints)", { exact: true })).toBeVisible();
+      await expect(page.getByTestId("customize-place-order-btn")).toBeEnabled();
 
       // (b) Select Left sleeve -> price line, 7 × 7 cm size, and 360 hint appear
       const leftSleeveBtn = printsSection.getByRole("button", { name: /Left sleeve print/i });
@@ -103,6 +103,41 @@ test.describe("Custom Studio 04 PRINTS (Back uncheck bug & SIDE sleeves)", () =>
     await expect(backBtnFinal).toHaveAttribute("aria-pressed", "false");
 
     expect(consoleErrors).toEqual([]);
+  });
+
+  test("unticking all options prompts for standard size and confirms plain order via popup", async ({
+    page,
+  }) => {
+    await page.goto("/customize", { waitUntil: "domcontentloaded" });
+    await expect(page.getByText(/04 PRINTS/i)).toBeVisible({ timeout: 25000 });
+
+    const printsSection = page
+      .locator("div.bg-white.rounded-2xl")
+      .filter({ has: page.getByRole("heading", { name: /04 PRINTS/i }) });
+
+    // Untick default Custom size -> asks for standard size and drops placements to 0
+    const customSizeBtn = printsSection.getByRole("button", { name: /Custom size/i });
+    await customSizeBtn.click();
+    await expect(customSizeBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(printsSection.getByText("Choose a standard size")).toBeVisible();
+
+    // Pick standard size M inside the Step 04 standard size prompt
+    await printsSection.getByRole("button", { name: "M", exact: true }).click();
+    await expect(page.getByText(/Standard size: Size M/i)).toBeVisible();
+
+    // Click main CTA with all options unticked -> popup appears
+    await page.getByTestId("customize-place-order-btn").click();
+    const dialog = page.getByRole("dialog", { name: "No customization selected" });
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByText("You are proceeding with no customization. Your tee will be delivered plain.")
+    ).toBeVisible();
+
+    // "Go back" closes popup and keeps selections unchanged
+    await dialog.getByRole("button", { name: "Go back" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(customSizeBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByText(/Standard size: Size M/i)).toBeVisible();
   });
 
   test("deep links resolve left-sleeve, right-sleeve, outer-sleeve legacy, and ignore invalid", async ({

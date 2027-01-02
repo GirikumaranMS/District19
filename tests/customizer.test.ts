@@ -1034,6 +1034,29 @@ describe("SIDE placements, deep links, legacy mapping & server pricing", () => {
     );
     expect(tampered.error).toMatch(/does not match server-calculated total/i);
 
+    // Plain garment (0 print placements selected) is accepted and priced at base + weight delta
+    const plainTee = await verifyAndPriceLineItem(
+      {
+        productId: "custom-oversized-tee",
+        isCustom: true,
+        size: "M",
+        color: "Obsidian Black",
+        quantity: 1,
+        customDesign: {
+          garmentSlug: "oversized-tee",
+          gsm: 240,
+          prints: [],
+        },
+      },
+      pricingMatrix
+    );
+    expect(plainTee.error).toBeUndefined();
+    expect(plainTee.item?.price).toBe(799);
+    expect(plainTee.item?.productName).toBe("Plain Oversized Tee");
+    expect(plainTee.item?.sku).toBe("D19-PLAIN-OVERSIZED-TEE-240-M");
+    expect(plainTee.item?.customNotes).toBe("Plain garment — no customization selected");
+    expect(JSON.parse(plainTee.item!.placementBreakdownJson!)).toEqual([]);
+
     spy.mockRestore();
   });
 });

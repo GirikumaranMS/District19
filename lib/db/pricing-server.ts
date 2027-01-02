@@ -235,13 +235,6 @@ export async function verifyAndPriceLineItem(
           ? design.placement.split(",").map((s) => s.trim()).filter(Boolean)
           : [];
 
-    if (rawPlacementList.length === 0) {
-      return {
-        error: "Select at least one print placement to continue.",
-        printPricing,
-      };
-    }
-
     const placements: PlacementKey[] = [];
     for (const rawKey of rawPlacementList) {
       const normalized =
@@ -267,6 +260,8 @@ export async function verifyAndPriceLineItem(
       if (!placements.includes(normalized)) placements.push(normalized);
     }
 
+    const isPlainGarment = placements.length === 0 && prints.length === 0;
+
     const breakdown = computeCustomUnitPrice(basePrice, placements, printPricing, {
       weightDiff,
       customColorSurcharge: appliedColorSurcharge,
@@ -291,10 +286,11 @@ export async function verifyAndPriceLineItem(
       };
     }
     const size = rawSize;
-    const productName = `Custom ${String(design.garmentName || rawItem.name || garmentCfg.name)
-      .replace(/^Custom\s+/i, "")
-      .slice(0, 100)}`;
-    const sku = `D19-CUSTOM-${garmentSlug}-${gsm}-${size}`.toUpperCase();
+    const rawBaseName = String(design.garmentName || rawItem.name || garmentCfg.name)
+      .replace(/^(Custom|Plain)\s+/i, "")
+      .slice(0, 100);
+    const productName = isPlainGarment ? `Plain ${rawBaseName}` : `Custom ${rawBaseName}`;
+    const sku = `D19-${isPlainGarment ? "PLAIN" : "CUSTOM"}-${garmentSlug}-${gsm}-${size}`.toUpperCase();
 
     const clampedQty = Math.min(50, requestedQty);
     const verifiedLineTotal = unitPrice * clampedQty;
@@ -338,14 +334,16 @@ export async function verifyAndPriceLineItem(
     const customNotes =
       prints.length > 0
         ? describePrintsForProduction(prints)
-        : [
-            `Legacy design — placements: ${placements.join(", ")}`,
-            design.customText
-              ? `Text: "${design.customText}" (${design.fontFamily ?? "default font"}, ${design.textColor ?? ""})`
-              : null,
-          ]
-            .filter(Boolean)
-            .join("\n");
+        : isPlainGarment
+          ? "Plain garment — no customization selected"
+          : [
+              `Legacy design — placements: ${placements.join(", ")}`,
+              design.customText
+                ? `Text: "${design.customText}" (${design.fontFamily ?? "default font"}, ${design.textColor ?? ""})`
+                : null,
+            ]
+              .filter(Boolean)
+              .join("\n");
 
     const customDesignId =
       typeof rawItem.customDesign?.designId === "string" && rawItem.customDesign.designId

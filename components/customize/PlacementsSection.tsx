@@ -12,6 +12,12 @@ import {
 import { getPlacementPrice, isPlacementEnabled, type PrintPricingEntry } from "@/lib/customizer/pricing";
 import type { SleevePrintsConfig } from "@/config/garments";
 
+interface SizeOption {
+  size: string;
+  available: number;
+  inStock: boolean;
+}
+
 interface PlacementsSectionProps {
   garmentKind: GarmentKind;
   garmentName: string;
@@ -19,6 +25,10 @@ interface PlacementsSectionProps {
   pendingRemoveKey: PlacementKey | null;
   printPricing: PrintPricingEntry[];
   sleeveConfig: SleevePrintsConfig;
+  sizes?: SizeOption[];
+  selectedSize?: string;
+  onSelectSize?: (size: string) => void;
+  onOutOfStockSize?: (size: string) => void;
   onTogglePlacement: (key: PlacementKey) => void;
   onConfirmRemove: (key: PlacementKey) => void;
   onUndoRemove: () => void;
@@ -33,6 +43,10 @@ export function PlacementsSection({
   pendingRemoveKey,
   printPricing,
   sleeveConfig,
+  sizes,
+  selectedSize,
+  onSelectSize,
+  onOutOfStockSize,
   onTogglePlacement,
   onConfirmRemove,
   onUndoRemove,
@@ -45,29 +59,30 @@ export function PlacementsSection({
   const bundlePrice = sleeveConfig.bundlePrice;
   const bothSleevesSelected =
     activePlacements.includes("left_sleeve") && activePlacements.includes("right_sleeve");
+  const isCustomSizeUnticked = !activePlacements.includes("front_custom");
 
   return (
     <div className="bg-white rounded-2xl border border-neutral-200/90 p-5 space-y-4 shadow-sm">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-extrabold uppercase tracking-wider text-black">04 PRINTS</h3>
+        <h3 className="text-xs font-extrabold uppercase tracking-wider text-black">04 PRINTS (OPTIONAL)</h3>
         <span className="text-xs font-semibold text-neutral-500">
           {activePlacements.length} selected
         </span>
       </div>
 
       <p className="text-xs text-neutral-500 leading-relaxed">
-        Select one or more print placements. Prices shown on each option come live from configuration
-        (back print +₹{backPrintPrice}).
+        All print placements are optional. Tick what you want customized or leave everything unticked
+        for a plain garment (back print +₹{backPrintPrice}).
       </p>
 
       {activePlacements.length === 0 && (
         <div
           role="status"
           aria-live="polite"
-          className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium"
+          className="flex items-center gap-2 p-3 rounded-xl bg-neutral-100 border border-neutral-200 text-neutral-800 text-xs font-medium"
         >
-          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-          <span>Select at least one print area to continue</span>
+          <AlertCircle className="w-4 h-4 text-neutral-600 shrink-0" />
+          <span>No customization selected — your garment will be delivered plain, or tick any option below.</span>
         </div>
       )}
 
@@ -189,6 +204,56 @@ export function PlacementsSection({
                 );
               })
             )}
+
+            {side === "front" &&
+              isCustomSizeUnticked &&
+              sizes &&
+              sizes.length > 0 &&
+              onSelectSize && (
+                <div className="mt-2 p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-neutral-900">
+                      Choose a standard size
+                    </span>
+                    {selectedSize && (
+                      <span className="text-[11px] font-semibold text-neutral-600">
+                        Selected: {selectedSize}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-neutral-600">
+                    Custom size is unticked — pick your standard fit size below.
+                  </p>
+                  <div className="grid grid-cols-4 gap-2">
+                    {sizes.map((s) => {
+                      const isSel = selectedSize === s.size;
+                      return (
+                        <button
+                          key={s.size}
+                          type="button"
+                          onClick={() => {
+                            if (!s.inStock) {
+                              onOutOfStockSize?.(s.size);
+                            } else {
+                              onSelectSize(s.size);
+                            }
+                          }}
+                          className={`py-2 rounded-lg border text-xs font-bold transition-all ${
+                            isSel
+                              ? "bg-black text-white border-black shadow-sm"
+                              : s.inStock
+                                ? "bg-white text-neutral-800 border-neutral-200 hover:border-neutral-400"
+                                : "bg-neutral-100 text-neutral-400 border-neutral-200 opacity-60"
+                          }`}
+                          aria-pressed={isSel}
+                        >
+                          {s.size}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
           </div>
         );
       })}

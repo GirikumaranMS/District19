@@ -251,6 +251,17 @@ export default function CustomizeStudioPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [cartError, setCartError] = useState("");
   const [showSuccessToast, setShowSuccessToast] = useState(false);
+  const [noCustomModalOpen, setNoCustomModalOpen] = useState(false);
+  const step04Ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!noCustomModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNoCustomModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [noCustomModalOpen]);
 
   // ------------------------------------------------------------------ load
   useEffect(() => {
@@ -841,34 +852,34 @@ export default function CustomizeStudioPage() {
   );
 
   const hasEditedOrArtwork = useCallback(
-    (key: PlacementKey) => {
-      const p = prints[key];
-      if (p.artwork) return true;
-      const preset = getPlacementPreset(key, garmentKind);
-      return (
-        Math.abs(p.xCm - preset.defaultXCm) > 0.2 ||
-        Math.abs(p.yCm - preset.defaultYCm) > 0.2 ||
-        Math.abs(p.widthCm - preset.defaultWidthCm) > 0.2 ||
-        Math.abs(p.heightCm - preset.defaultHeightCm) > 0.2 ||
-        Math.abs(p.rotation) > 1
-      );
-    },
-    [prints, garmentKind]
+    (key: PlacementKey) => Boolean(prints[key].artwork),
+    [prints]
   );
+
+  const clearPlacementUploadError = useCallback((key: PlacementKey) => {
+    setUploadErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }, []);
 
   const togglePlacement = (key: PlacementKey) => {
     const wasActive = activePlacements.includes(key);
+    const needsConfirm = wasActive && hasEditedOrArtwork(key);
     dispatchPlacement({
       type: "TOGGLE",
       key,
-      hasEditedOrArtwork: wasActive && hasEditedOrArtwork(key),
+      hasEditedOrArtwork: needsConfirm,
     });
     if (!wasActive) {
       const art = prints[key].artwork;
       if (art) setDesignTab(art.kind === "text" ? "text" : "upload");
       if (art?.kind === "text") setTextDraft({ fontKey: art.fontKey, color: art.color });
       syncViewForKey(key, selectedGarment);
-    } else if (!hasEditedOrArtwork(key)) {
+    } else if (!needsConfirm) {
+      clearPlacementUploadError(key);
       const next = sortPlacements(activePlacements.filter((k) => k !== key));
       if (selectedPrintKey === key && next[0]) {
         syncViewForKey(next[0], selectedGarment);
@@ -879,6 +890,7 @@ export default function CustomizeStudioPage() {
 
   const handleConfirmRemove = (key: PlacementKey) => {
     releaseArtwork(prints[key].artwork);
+    clearPlacementUploadError(key);
     const fresh = initialPrints(garmentKind)[key];
     setPrints((prev) => ({ ...prev, [key]: fresh }));
     dispatchPlacement({ type: "CONFIRM_REMOVE", key });
@@ -1193,8 +1205,8 @@ export default function CustomizeStudioPage() {
     })
     .join(" + ");
 
-  // Add to Cart
-  const handleAddToCart = async () => {
+  // Add to Cart (custom or confirmed plain)
+  const submitGarmentToBag = async (allowEmptyPlacements = false) => {
     if (!selectedGarment || !selectedColor) return;
     setCartError("");
 
@@ -1203,42 +1215,52 @@ export default function CustomizeStudioPage() {
       await saveStudioDraftToIdb(draft);
     }
 
-    if (activePlacements.length === 0) {
-      setCartError("Select at least one print area to continue.");
-      return;
-    }
-    if (missingArtwork.length > 0) {
-      const names = missingArtwork.map((p) => getPlacementPreset(p.key, garmentKind).label).join(", ");
-      setCartError(`Add a design for: ${names} — or untick it in step 04.`);
-      selectPrint(missingArtwork[0].key);
-      return;
-    }
-    if (uploading) {
-      setCartError("Your artwork is still uploading — this only takes a moment.");
-      return;
-    }
-    if (failedUploads.length > 0) {
-      setCartError("An artwork upload failed. Tap “Retry upload” in step 05 or choose the file again.");
-      selectPrint(failedUploads[0].key);
-      return;
-    }
     const sizeInfo = selectedGarment.sizes.find((s) => s.size === selectedSize);
-    if (sizeInfo && !sizeInfo.inStock) {
-      setCartError(`Size ${selectedSize} is out of stock. Please pick another size.`);
+    if (!selectedSize || !sizeInfo || !sizeInfo.inStock) {
+      setCartError(
+        selectedSize
+          ? `Size ${selectedSize} is out of stock. Please pick another standard size.`
+          : "Please choose a standard size to continue."
+      );
       return;
+    }
+
+    const isPlain = activePlacements.length === 0;
+    if (isPlain && !allowEmptyPlacements) {
+      setNoCustomModalOpen(true);
+      return;
+    }
+
+    if (!isPlain) {
+      if (missingArtwork.length > 0) {
+        const names = missingArtwork.map((p) => getPlacementPreset(p.key, garmentKind).label).join(", ");
+        setCartError(`Add a design for: ${names} — or untick it in step 04.`);
+        selectPrint(missingArtwork[0].key);
+        return;
+      }
+      if (uploading) {
+        setCartError("Your artwork is still uploading — this only takes a moment.");
+        return;
+      }
+      if (failedUploads.length > 0) {
+        setCartError("An artwork upload failed. Tap “Retry upload” in step 05 or choose the file again.");
+        selectPrint(failedUploads[0].key);
+        return;
+      }
     }
 
     setIsAdding(true);
     try {
       const api = stageApiRef.current;
-      const frontPreview = api && (hasFrontArt || !hasBackArt) ? api.capture("front") : null;
-      const backPreview = api && hasBackArt ? api.capture("back") : null;
-      const printsPayload = buildPrintPayload();
-      const firstText = activePrints.find((p) => p.artwork?.kind === "text")?.artwork;
+      const frontPreview = !isPlain && api && (hasFrontArt || !hasBackArt) ? api.capture("front") : null;
+      const backPreview = !isPlain && api && hasBackArt ? api.capture("back") : null;
+      const printsPayload = isPlain ? [] : buildPrintPayload();
+      const firstText = isPlain ? undefined : activePrints.find((p) => p.artwork?.kind === "text")?.artwork;
+      const cleanGarmentName = selectedGarment.name.replace(/^(Custom|Plain)\s+/i, "");
 
       const added = await addItem({
         productId: `custom-${selectedGarment.slug}`,
-        name: `Custom ${selectedGarment.name}`,
+        name: isPlain ? `Plain ${cleanGarmentName}` : `Custom ${cleanGarmentName}`,
         slug: "custom-studio",
         price: unitPrice,
         quantity,
@@ -1260,18 +1282,18 @@ export default function CustomizeStudioPage() {
           unitPrice,
         },
         customDesign: {
-          designId: `studio-${selectedGarment.slug}-${Date.now()}`,
+          designId: `${isPlain ? "plain" : "studio"}-${selectedGarment.slug}-${Date.now()}`,
           garmentName: selectedGarment.name,
           garmentSlug: selectedGarment.slug,
           gsm: selectedGsm,
           colorName: formatColorHeaderLabel(selectedColor),
           colorHex: selectedColor.hex,
           isCustomColor: Boolean(selectedColor.isCustom),
-          placement: placementSummary,
+          placement: isPlain ? undefined : placementSummary,
           customText: firstText?.kind === "text" ? firstText.text : undefined,
           previewUrl: frontPreview || undefined,
           backPreviewUrl: backPreview || undefined,
-          side: hasFrontArt && hasBackArt ? "both" : hasBackArt ? "back" : "front",
+          side: !isPlain && hasFrontArt && hasBackArt ? "both" : !isPlain && hasBackArt ? "back" : "front",
           prints: printsPayload,
         },
       });
@@ -1283,6 +1305,8 @@ export default function CustomizeStudioPage() {
       setIsAdding(false);
     }
   };
+
+  const handleAddToCart = () => submitGarmentToBag(false);
 
   const openPreview360 = () => {
     if (selectedPrintKey === "left_sleeve") setControlled360Angle(90);
@@ -1567,7 +1591,9 @@ export default function CustomizeStudioPage() {
                     {selectedGsm} GSM
                   </span>
                   <span className="bg-white/80 border border-neutral-200 text-neutral-700 text-[11px] font-bold px-3 py-1.5 rounded-full">
-                    {activePlacements.length} print{activePlacements.length === 1 ? "" : "s"}
+                    {activePlacements.length === 0
+                      ? "Plain (0 prints)"
+                      : `${activePlacements.length} print${activePlacements.length === 1 ? "" : "s"}`}
                   </span>
                 </div>
                 <p className="text-[11px] text-neutral-500 font-medium text-center">
@@ -1729,19 +1755,31 @@ export default function CustomizeStudioPage() {
             />
 
             {/* 04 PRINTS */}
-            <PlacementsSection
-              garmentKind={garmentKind}
-              garmentName={selectedGarment.name}
-              activePlacements={activePlacements}
-              pendingRemoveKey={pendingRemoveKey}
-              printPricing={options.printPricing}
-              sleeveConfig={sleeveConfig}
-              onTogglePlacement={togglePlacement}
-              onConfirmRemove={handleConfirmRemove}
-              onUndoRemove={handleUndoRemove}
-              onSelectBothSleeves={handleSelectBothSleeves}
-              onPreview360Sleeve={openPreview360Sleeve}
-            />
+            <div ref={step04Ref} className="scroll-mt-24">
+              <PlacementsSection
+                garmentKind={garmentKind}
+                garmentName={selectedGarment.name}
+                activePlacements={activePlacements}
+                pendingRemoveKey={pendingRemoveKey}
+                printPricing={options.printPricing}
+                sleeveConfig={sleeveConfig}
+                sizes={selectedGarment.sizes}
+                selectedSize={selectedSize}
+                onSelectSize={(size) => {
+                  setSelectedSize(size);
+                  setCartError("");
+                }}
+                onOutOfStockSize={(size) => {
+                  setNotifySize(size);
+                  setNotifyModalOpen(true);
+                }}
+                onTogglePlacement={togglePlacement}
+                onConfirmRemove={handleConfirmRemove}
+                onUndoRemove={handleUndoRemove}
+                onSelectBothSleeves={handleSelectBothSleeves}
+                onPreview360Sleeve={openPreview360Sleeve}
+              />
+            </div>
 
             {/* 05 YOUR DESIGN */}
             <div className="bg-white rounded-2xl border border-neutral-200/90 p-5 space-y-4 shadow-sm">
@@ -1749,14 +1787,14 @@ export default function CustomizeStudioPage() {
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-black">05 YOUR DESIGN</h3>
                 <span className="text-xs font-semibold text-neutral-500">
                   {activePrints.length === 0
-                    ? "0/0 ready"
+                    ? "Optional"
                     : `${activePrints.length - missingArtwork.length}/${activePrints.length} ready`}
                 </span>
               </div>
 
               {activePrints.length === 0 ? (
                 <div className="p-4 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 text-xs text-neutral-600 text-center">
-                  Select at least one print area in step 04 to upload artwork or add custom text.
+                  All print options are unticked in step 04 — no file upload or text is required. Tick any option in step 04 to add artwork or custom text.
                 </div>
               ) : (
                 <>
@@ -2107,6 +2145,7 @@ export default function CustomizeStudioPage() {
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-black">06 SIZE & QUANTITY</h3>
                 <span className="text-xs font-semibold text-neutral-500">
+                  {!activePlacements.includes("front_custom") ? "Standard size: " : ""}
                   Size {selectedSize} • {stockQty} in stock
                 </span>
               </div>
@@ -2198,9 +2237,9 @@ export default function CustomizeStudioPage() {
                   </div>
                 )}
                 {pricing.placementItems.length === 0 ? (
-                  <div className="flex justify-between text-amber-700">
-                    <span>Print placements:</span>
-                    <span className="font-semibold">None selected</span>
+                  <div className="flex justify-between text-neutral-600">
+                    <span>Customization:</span>
+                    <span className="font-semibold text-neutral-700">None (Plain garment)</span>
                   </div>
                 ) : (
                   pricing.placementItems.map((item) => (
@@ -2247,23 +2286,19 @@ export default function CustomizeStudioPage() {
               )}
 
               <div className="space-y-2.5 pt-2">
-                {activePlacements.length === 0 && (
-                  <p className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-center">
-                    Select at least one print area to continue
-                  </p>
-                )}
                 <Button
                   variant="primary"
                   size="lg"
                   onClick={handleAddToCart}
                   isLoading={isAdding}
-                  disabled={activePlacements.length === 0 || isAdding}
+                  disabled={isAdding}
+                  data-testid="customize-place-order-btn"
                   className="w-full flex items-center justify-center gap-2 text-xs font-bold tracking-wider bg-black hover:bg-neutral-800 disabled:bg-neutral-300 disabled:text-neutral-600 text-white uppercase py-4 rounded-xl shadow-md transition-all"
                 >
                   {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShoppingBag className="w-4 h-4" />}
                   <span>
                     {activePlacements.length === 0
-                      ? "SELECT A PRINT AREA TO CONTINUE"
+                      ? `ADD TO BAG • ₹${finalTotal}`
                       : uploading
                         ? "UPLOADING ARTWORK…"
                         : `ADD CUSTOM PIECE TO BAG • ₹${finalTotal}`}
@@ -2303,7 +2338,11 @@ export default function CustomizeStudioPage() {
 
               {showSuccessToast && (
                 <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between rounded-xl animate-fade-in">
-                  <span>✓ Added to bag with your design preview.</span>
+                  <span>
+                    {activePlacements.length === 0
+                      ? "✓ Plain piece added to bag."
+                      : "✓ Added to bag with your design preview."}
+                  </span>
                   <Link href="/cart" className="underline font-bold">
                     View Cart
                   </Link>
@@ -2313,6 +2352,73 @@ export default function CustomizeStudioPage() {
           </div>
         </div>
       </div>
+
+      {/* NO CUSTOMIZATION SELECTED POPUP */}
+      {noCustomModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+          onClick={() => setNoCustomModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="no-custom-dialog-title"
+            aria-describedby="no-custom-dialog-desc"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white border border-neutral-200 p-6 sm:p-8 space-y-5 rounded-2xl shadow-xl relative font-sans"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setNoCustomModalOpen(false);
+                step04Ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+              }}
+              className="absolute top-4 right-4 text-neutral-400 hover:text-black"
+              aria-label="Close dialog"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="space-y-2">
+              <h3
+                id="no-custom-dialog-title"
+                className="text-lg font-bold tracking-tight text-neutral-900"
+              >
+                No customization selected
+              </h3>
+              <p
+                id="no-custom-dialog-desc"
+                className="text-sm text-neutral-600 leading-relaxed"
+              >
+                You are proceeding with no customization. Your tee will be delivered plain.
+              </p>
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setNoCustomModalOpen(false);
+                  step04Ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }}
+                className="px-5 py-2.5 rounded-xl border border-neutral-300 bg-white hover:bg-neutral-50 text-xs font-bold text-neutral-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
+              >
+                Go back
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNoCustomModalOpen(false);
+                  void submitGarmentToBag(true);
+                }}
+                className="px-5 py-2.5 rounded-xl bg-black hover:bg-neutral-800 text-xs font-bold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
+              >
+                Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* RESTOCK NOTIFICATION MODAL */}
       {notifyModalOpen && (
