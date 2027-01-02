@@ -3,7 +3,17 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, Plus, Check, Star, Scissors, ImageOff } from "lucide-react";
+import {
+  Heart,
+  Check,
+  Star,
+  Scissors,
+  ImageOff,
+  ChevronLeft,
+  ChevronRight,
+  Tag,
+  X,
+} from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { useCart } from "@/lib/store/cart-context";
 import { useWishlist } from "@/lib/store/wishlist-context";
@@ -148,20 +158,20 @@ function CardWishlistButton({
       onClick={handleClick}
       aria-pressed={liked}
       aria-label={liked ? `Remove ${name} from wishlist` : `Save ${name} to wishlist`}
-      className="absolute top-1.5 right-1.5 z-20 min-w-[44px] min-h-[44px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-[4px]"
+      className="absolute top-1.5 right-1.5 z-20 min-w-[40px] min-h-[40px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-full"
     >
       <span
-        className={`w-10 h-10 rounded-full flex items-center justify-center border backdrop-blur-sm transition-colors duration-150 ease-out active:scale-[0.94] motion-reduce:transition-none ${
+        className={`card-media-pill w-8 h-8 rounded-full flex items-center justify-center border backdrop-blur-sm transition-colors duration-150 ease-out active:scale-[0.94] motion-reduce:transition-none ${
           liked
-            ? "bg-[#0A0A0A]/85 border-amber-400/70 text-amber-400"
-            : "bg-[#0A0A0A]/75 border-white/15 text-[#F5F5F5] hover:border-white/40"
+            ? "border-amber-400/80 text-amber-400"
+            : "border-white/20 text-[#F5F5F5] hover:border-amber-400"
         }`}
       >
         <Heart
-          className={`w-[18px] h-[18px] ${
+          className={`w-4 h-4 ${
             liked ? "fill-amber-400 text-amber-400" : ""
           } ${popping ? "animate-heart-pop" : ""}`}
-          strokeWidth={1.75}
+          strokeWidth={1.85}
         />
       </span>
     </button>
@@ -169,9 +179,10 @@ function CardWishlistButton({
 }
 
 /**
- * Isolated quick-add controls so cart updates never trigger sibling card re-renders.
+ * Isolated bottom "ADD TO CART" control: reveals inline 1-tap sizes (<=5 sizes)
+ * or opens the size sheet (>5 sizes) so product artwork remains completely clear.
  */
-function CardQuickAddControls({
+function CardAddToCartFooter({
   productId,
   name,
   slug,
@@ -195,8 +206,11 @@ function CardQuickAddControls({
   isCustomizable: boolean;
 }) {
   const { addItem } = useCart();
+  const [pickingSize, setPickingSize] = useState(false);
   const [addedSize, setAddedSize] = useState<string | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+  const availableSizes = sizes.filter((s) => s.stock > 0);
 
   const handleQuickAdd = async (opt: SizeOption) => {
     if (opt.stock <= 0 || isSoldOut) return;
@@ -215,34 +229,37 @@ function CardQuickAddControls({
     });
     if (ok) {
       setAddedSize(opt.size);
-      setTimeout(() => setAddedSize(null), 1600);
+      setPickingSize(false);
+      setTimeout(() => setAddedSize(null), 1800);
     }
+  };
+
+  const handlePrimaryClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isSoldOut) return;
+
+    if (availableSizes.length === 1) {
+      void handleQuickAdd(availableSizes[0]);
+      return;
+    }
+
+    if (sizes.length > 0 && sizes.length <= 5) {
+      setPickingSize(true);
+      return;
+    }
+
+    setIsSheetOpen(true);
   };
 
   return (
     <>
-      {/* Desktop pointer-fine quick-add overlay bar */}
-      <div className="card-quick-add-bar absolute inset-x-2 bottom-2 z-20 rounded-[4px] bg-[#0A0A0A]/92 backdrop-blur-md border border-white/15 p-2 shadow-xl">
-        {isSoldOut ? (
-          <div className="text-center py-1 text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3A3A3]">
-            Currently Sold Out
-          </div>
-        ) : (
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2 px-0.5">
-              <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3A3A3]">
-                {addedSize ? `Added ${addedSize}` : "Quick add"}
-              </span>
-              {addedSize && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-amber-400">
-                  <Check className="w-3 h-3" /> In bag
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-1">
+      <div className="relative z-20 mt-auto pt-2">
+        {pickingSize ? (
+          <div className="flex items-center gap-1 h-10">
+            <div className="flex flex-1 items-center gap-1 overflow-x-auto scrollbar-none">
               {sizes.map((opt) => {
                 const disabled = opt.stock <= 0;
-                const justAdded = addedSize === opt.size;
                 return (
                   <button
                     key={opt.size}
@@ -253,53 +270,70 @@ function CardQuickAddControls({
                       e.stopPropagation();
                       void handleQuickAdd(opt);
                     }}
-                    aria-label={disabled ? `Size ${opt.size} unavailable` : `Quick add size ${opt.size}`}
-                    className={`flex-1 min-w-[34px] h-8 px-1.5 rounded-[4px] border text-[11px] font-mono uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 active:scale-[0.97] motion-reduce:transition-none ${
+                    aria-label={
+                      disabled ? `Size ${opt.size} unavailable` : `Add size ${opt.size} to cart`
+                    }
+                    className={`flex-1 min-w-[32px] h-9 px-1 rounded-[6px] border text-[11px] font-bold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                       disabled
-                        ? "border-white/10 text-[#737373] line-through opacity-50 cursor-not-allowed"
-                        : justAdded
-                          ? "bg-amber-400 border-amber-400 text-[#0A0A0A] font-semibold"
-                          : "bg-[#161616] border-white/15 text-[#F5F5F5] hover:bg-amber-400 hover:border-amber-400 hover:text-[#0A0A0A]"
+                        ? "border-white/10 text-[#737373] line-through opacity-45 cursor-not-allowed"
+                        : "bg-[#161616] border-white/20 text-[#F5F5F5] hover:bg-amber-400 hover:border-amber-400 hover:text-[#0A0A0A]"
                     }`}
                   >
                     {opt.size}
                   </button>
                 );
               })}
-              {isCustomizable && (
-                <Link
-                  href={`/customize?product=${encodeURIComponent(slug)}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-[4px] border border-amber-400/50 bg-amber-400/10 text-[11px] font-mono uppercase text-amber-300 hover:bg-amber-400 hover:text-[#0A0A0A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 transition-colors"
-                >
-                  <Scissors className="w-3 h-3" aria-hidden="true" />
-                  <span>Customize</span>
-                </Link>
-              )}
             </div>
+            {isCustomizable && (
+              <Link
+                href={`/customize?product=${encodeURIComponent(slug)}`}
+                onClick={(e) => e.stopPropagation()}
+                title="Open Custom Studio"
+                aria-label="Customize tee"
+                className="h-9 px-2 inline-flex items-center justify-center rounded-[6px] border border-amber-400/50 bg-amber-400/10 text-amber-400 hover:bg-amber-400 hover:text-[#0A0A0A] transition-colors shrink-0"
+              >
+                <Scissors className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setPickingSize(false);
+              }}
+              aria-label="Cancel size selection"
+              className="h-9 w-8 inline-flex items-center justify-center rounded-[6px] border border-white/15 text-[#A3A3A3] hover:text-white shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
+        ) : (
+          <button
+            type="button"
+            disabled={isSoldOut}
+            onClick={handlePrimaryClick}
+            className={`w-full h-10 rounded-[6px] border text-[12px] font-bold uppercase tracking-[0.06em] transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 active:scale-[0.98] motion-reduce:transition-none ${
+              isSoldOut
+                ? "border-white/10 bg-[#161616] text-[#737373] cursor-not-allowed opacity-70"
+                : addedSize
+                  ? "border-amber-400 bg-amber-400 text-[#0A0A0A]"
+                  : "border-white/20 bg-transparent text-[#F5F5F5] hover:border-amber-400 hover:bg-amber-400 hover:text-[#0A0A0A]"
+            }`}
+          >
+            {isSoldOut ? (
+              <span>SOLD OUT</span>
+            ) : addedSize ? (
+              <>
+                <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                <span>ADDED ({addedSize})</span>
+              </>
+            ) : (
+              <span>ADD TO CART</span>
+            )}
+          </button>
         )}
       </div>
-
-      {/* Touch device persistent "+" trigger -> bottom sheet */}
-      {!isSoldOut ? (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setIsSheetOpen(true);
-          }}
-          aria-label={`Select size to quick add ${name}`}
-          className="card-quick-add-touch absolute bottom-2 right-2 z-20 min-w-[44px] min-h-[44px] items-center justify-center rounded-[4px] bg-[#0A0A0A]/85 backdrop-blur-sm border border-white/25 text-[#F5F5F5] hover:border-amber-400 hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 active:scale-[0.95] transition-colors"
-        >
-          <Plus className="w-5 h-5" strokeWidth={1.75} />
-        </button>
-      ) : (
-        <span className="card-quick-add-touch absolute bottom-2 right-2 z-20 px-2.5 py-1.5 rounded-[4px] bg-[#161616]/90 border border-white/10 text-[11px] font-mono uppercase text-[#A3A3A3]">
-          Sold out
-        </span>
-      )}
 
       <QuickAddSizeSheet
         isOpen={isSheetOpen}
@@ -326,12 +360,13 @@ function ProductCardInner({
   const cardRef = useRef<HTMLElement>(null);
   const [primaryLoaded, setPrimaryLoaded] = useState(false);
   const [primaryError, setPrimaryError] = useState(false);
+  const [activeImgIdx, setActiveImgIdx] = useState(0);
   const [shouldPreloadSecondary, setShouldPreloadSecondary] = useState(false);
 
   const validPrice = Number.isFinite(product?.price) && product.price > 0;
   const displayTitle = formatProductCardTitle(product?.name || "");
 
-  // Deduplicate images by URL so duplicate rows (e.g. repeated front URLs) don't fake a crossfade
+  // Deduplicate images by URL cleanly
   const uniqueImages = useMemo(() => {
     const seen = new Set<string>();
     const list: ProductImage[] = [];
@@ -344,14 +379,11 @@ function ProductCardInner({
     return list;
   }, [product.images]);
 
-  const primaryImage = uniqueImages[0];
-  const secondaryImage =
-    uniqueImages.find((img) => img.url !== primaryImage?.url && img.viewType === "back") ||
-    uniqueImages.find((img) => img.url !== primaryImage?.url);
+  const safeImgIdx = uniqueImages.length > 0 ? activeImgIdx % uniqueImages.length : 0;
+  const activeImage = uniqueImages[safeImgIdx];
 
-  // Preload secondary image smoothly when card approaches viewport or receives pointer focus
   useEffect(() => {
-    if (!secondaryImage || shouldPreloadSecondary) return;
+    if (uniqueImages.length <= 1 || shouldPreloadSecondary) return;
     const node = cardRef.current;
     if (!node || typeof IntersectionObserver === "undefined") {
       setShouldPreloadSecondary(true);
@@ -368,7 +400,7 @@ function ProductCardInner({
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [secondaryImage, shouldPreloadSecondary]);
+  }, [uniqueImages.length, shouldPreloadSecondary]);
 
   const pricing = useMemo(
     () =>
@@ -393,7 +425,6 @@ function ProductCardInner({
 
   const defaultColor = variantColors[0]?.name || "Obsidian Black";
 
-  // Build size list with aggregated stock per size across active variants (or fallback sizes if variants empty)
   const sizeOptions: SizeOption[] = useMemo(() => {
     if (!product.variants || product.variants.length === 0) {
       return [];
@@ -470,7 +501,7 @@ function ProductCardInner({
     product.productType === "CUSTOM" ||
     Boolean(product.tags && /custom/i.test(product.tags));
   const fallbackImgUrl =
-    primaryImage?.url ||
+    uniqueImages[0]?.url ||
     "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&q=80";
 
   if (!validPrice) {
@@ -489,14 +520,14 @@ function ProductCardInner({
         className={`group/card relative flex items-center gap-3.5 p-2.5 rounded-[8px] bg-[#111111] border border-white/10 hover:border-white/25 transition-[border-color,transform] duration-250 ease-out active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 [&:has(.stretched-card-link:focus-visible)]:ring-2 [&:has(.stretched-card-link:focus-visible)]:ring-amber-400 [&:has(.stretched-card-link:focus-visible)]:ring-offset-2 [&:has(.stretched-card-link:focus-visible)]:ring-offset-[#0A0A0A] ${className}`}
       >
         <div
-          className={`relative w-16 aspect-[4/5] shrink-0 rounded-[4px] bg-[#161616] overflow-hidden ${
+          className={`relative w-16 aspect-[3/4] shrink-0 rounded-[4px] bg-[#161616] overflow-hidden ${
             isSoldOut ? "opacity-60 grayscale-[50%]" : ""
           }`}
         >
-          {primaryImage?.url && !primaryError ? (
+          {uniqueImages[0]?.url && !primaryError ? (
             <Image
-              src={primaryImage.url}
-              alt={`${displayTitle} - ${primaryImage.viewType || "front"} view`}
+              src={uniqueImages[0].url}
+              alt={`${displayTitle} - ${uniqueImages[0].viewType || "front"} view`}
               fill
               sizes="80px"
               onLoad={() => setPrimaryLoaded(true)}
@@ -535,8 +566,8 @@ function ProductCardInner({
                 <span className="text-xs text-[#A3A3A3] line-through tabular-nums">
                   {formatCurrency(pricing.priorPrice)}
                 </span>
-                <span className="text-[11px] font-mono text-amber-400">
-                  -{pricing.discountPercent}%
+                <span className="text-[11px] font-bold text-emerald-400">
+                  {pricing.discountPercent}% OFF
                 </span>
               </>
             )}
@@ -565,67 +596,166 @@ function ProductCardInner({
       onFocusCapture={() => {
         if (!shouldPreloadSecondary) setShouldPreloadSecondary(true);
       }}
-      className={`group/card relative flex flex-col h-full rounded-[8px] bg-[#111111] border border-white/10 hover:border-white/25 transition-[border-color,transform] duration-250 ease-out active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 [&:has(.stretched-card-link:focus-visible)]:ring-2 [&:has(.stretched-card-link:focus-visible)]:ring-amber-400 [&:has(.stretched-card-link:focus-visible)]:ring-offset-2 [&:has(.stretched-card-link:focus-visible)]:ring-offset-[#0A0A0A] overflow-hidden ${className}`}
+      className={`group/card relative flex flex-col h-full rounded-[10px] bg-[#111111] border border-white/10 hover:border-white/25 transition-[border-color,transform,box-shadow] duration-250 ease-out hover:shadow-xl motion-reduce:transition-none [&:has(.stretched-card-link:focus-visible)]:ring-2 [&:has(.stretched-card-link:focus-visible)]:ring-amber-400 [&:has(.stretched-card-link:focus-visible)]:ring-offset-2 [&:has(.stretched-card-link:focus-visible)]:ring-offset-[#0A0A0A] overflow-hidden ${className}`}
     >
-      {/* 4:5 Image Surface */}
-      <div className="relative aspect-[4/5] w-full bg-[#161616] overflow-hidden">
-        {/* Shimmer while loading primary image */}
-        {!primaryLoaded && !primaryError && primaryImage?.url && (
-          <div className="absolute inset-0 d19-shimmer pointer-events-none z-0" aria-hidden="true" />
-        )}
+      {/* Inset Tall 3:4 Image Frame */}
+      <div className="p-2 pb-0">
+        <div className="relative aspect-[3/4] w-full rounded-[8px] bg-[#161616] overflow-hidden">
+          {!primaryLoaded && !primaryError && activeImage?.url && (
+            <div className="absolute inset-0 d19-shimmer pointer-events-none z-0" aria-hidden="true" />
+          )}
 
-        <div className={`relative w-full h-full ${isSoldOut ? "opacity-60 grayscale-[50%]" : ""}`}>
-          {primaryImage?.url && !primaryError ? (
-            <Image
-              src={primaryImage.url}
-              alt={`${displayTitle} - ${primaryImage.viewType || "front"} view`}
-              fill
-              priority={priority}
-              sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw"
-              onLoad={() => setPrimaryLoaded(true)}
-              onError={() => setPrimaryError(true)}
-              className="card-image-primary card-image-zoom object-cover z-[1] transition-transform duration-400 ease-out"
-            />
-          ) : (
-            <div className="relative z-[1] w-full h-full flex flex-col items-center justify-center gap-2 bg-[#161616] text-[#A3A3A3]">
-              <ImageOff className="w-7 h-7 opacity-60" strokeWidth={1.5} aria-hidden="true" />
-              <span className="text-[11px] font-mono uppercase tracking-[0.08em]">
-                Image unavailable
-              </span>
+          <div className={`relative w-full h-full ${isSoldOut ? "opacity-60 grayscale-[50%]" : ""}`}>
+            {activeImage?.url && !primaryError ? (
+              <Image
+                src={activeImage.url}
+                alt={`${displayTitle} - ${activeImage.viewType || "front"} view`}
+                fill
+                priority={priority}
+                sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw"
+                onLoad={() => setPrimaryLoaded(true)}
+                onError={() => setPrimaryError(true)}
+                className="card-image-primary card-image-zoom object-cover z-[1] transition-transform duration-400 ease-out"
+              />
+            ) : (
+              <div className="relative z-[1] w-full h-full flex flex-col items-center justify-center gap-2 bg-[#161616] text-[#A3A3A3]">
+                <ImageOff className="w-7 h-7 opacity-60" strokeWidth={1.5} aria-hidden="true" />
+                <span className="text-[11px] font-mono uppercase tracking-[0.08em]">
+                  Image unavailable
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Top-left: max 1 priority badge */}
+          {badge && (
+            <div data-store-keep-dark="true" className="absolute top-2.5 left-2.5 z-20 pointer-events-none">
+              <Badge variant={badge.tone}>{badge.label}</Badge>
             </div>
           )}
 
-          {/* Secondary hover crossfade image (desktop hover only, when distinct photo exists) */}
-          {secondaryImage && shouldPreloadSecondary && (
-            <Image
-              src={secondaryImage.url}
-              alt={`${displayTitle} - ${secondaryImage.viewType || "alternate"} view`}
-              fill
-              sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw"
-              className="card-image-secondary card-image-zoom object-cover z-[2] opacity-0 transition-[opacity,transform] duration-250 ease-out pointer-events-none"
-            />
+          {/* Top-right: compact wishlist heart */}
+          <CardWishlistButton
+            productId={product.id}
+            name={displayTitle}
+            slug={product.slug}
+            price={pricing.price}
+            compareAtPrice={pricing.priorPrice || undefined}
+            imageUrl={fallbackImgUrl}
+          />
+
+          {/* Centered Left / Right Image Carousel Chevrons when 2+ images exist */}
+          {uniqueImages.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setPrimaryError(false);
+                  setActiveImgIdx((idx) => (idx - 1 + uniqueImages.length) % uniqueImages.length);
+                }}
+                aria-label="Previous product image"
+                className="card-carousel-arrow absolute left-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-[6px] flex items-center justify-center border border-white/20 backdrop-blur-sm opacity-90 lg:opacity-0 lg:group-hover/card:opacity-100 lg:focus-within:opacity-100 hover:bg-amber-400 hover:text-black hover:border-amber-400 transition-all focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              >
+                <ChevronLeft className="w-4 h-4" strokeWidth={2.2} />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setPrimaryError(false);
+                  setActiveImgIdx((idx) => (idx + 1) % uniqueImages.length);
+                }}
+                aria-label="Next product image"
+                className="card-carousel-arrow absolute right-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-[6px] flex items-center justify-center border border-white/20 backdrop-blur-sm opacity-90 lg:opacity-0 lg:group-hover/card:opacity-100 lg:focus-within:opacity-100 hover:bg-amber-400 hover:text-black hover:border-amber-400 transition-all focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              >
+                <ChevronRight className="w-4 h-4" strokeWidth={2.2} />
+              </button>
+            </>
+          )}
+
+          {/* Bottom-left Rating Pill (★ 4.6 | 233) */}
+          {reviewSummary && (
+            <div
+              className="card-media-pill absolute bottom-2.5 left-2.5 z-20 pointer-events-none inline-flex items-center gap-1 px-2 py-1 rounded-[5px] border border-white/15 backdrop-blur-md text-[11px] font-semibold leading-none shadow-sm"
+              aria-label={`Rated ${reviewSummary.rating} out of 5 from ${reviewSummary.count} reviews`}
+            >
+              <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" aria-hidden="true" />
+              <span className="tabular-nums">{reviewSummary.rating}</span>
+              <span className="opacity-35">|</span>
+              <span className="tabular-nums opacity-80">{reviewSummary.count}</span>
+            </div>
+          )}
+
+          {/* Bottom-right Overlapping Color Swatch Pill (●● 5) */}
+          {variantColors.length > 0 && (
+            <div
+              className="card-media-pill absolute bottom-2.5 right-2.5 z-20 pointer-events-none inline-flex items-center gap-1.5 px-2 py-1 rounded-[5px] border border-white/15 backdrop-blur-md text-[11px] font-semibold leading-none shadow-sm"
+              aria-label={`${variantColors.length} available colors`}
+            >
+              <span className="flex items-center -space-x-1.5">
+                {variantColors.slice(0, 2).map((c) => (
+                  <span
+                    key={c.name}
+                    className="w-3.5 h-3.5 rounded-full border border-white/80 shrink-0 shadow-xs"
+                    style={{ backgroundColor: c.hex }}
+                  />
+                ))}
+              </span>
+              <span className="tabular-nums">{variantColors.length}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Info Stack: Price & Offer -> Value/Spec Strip -> Title -> Full-width ADD TO CART */}
+      <div className="flex flex-col flex-1 p-3 pt-2.5 gap-1.5">
+        {/* Row 1: Price, Strikethrough MRP & % OFF */}
+        <div className="flex items-baseline gap-2 flex-wrap">
+          <span className="text-[15px] sm:text-base font-bold text-[#F5F5F5] tabular-nums">
+            {formatCurrency(pricing.price)}
+          </span>
+          {pricing.hasDiscount && pricing.priorPrice && (
+            <>
+              <span className="text-xs text-[#A3A3A3] line-through tabular-nums">
+                {formatCurrency(pricing.priorPrice)}
+              </span>
+              <span className="text-xs font-bold text-emerald-400">
+                {pricing.discountPercent}% OFF
+              </span>
+            </>
           )}
         </div>
 
-        {/* Top-left: max 1 priority badge */}
-        {badge && (
-          <div data-store-keep-dark="true" className="absolute top-2.5 left-2.5 z-20 pointer-events-none">
-            <Badge variant={badge.tone}>{badge.label}</Badge>
+        {/* Row 2: Value / Spec Highlight Strip */}
+        {pricing.hasDiscount && pricing.priorPrice && pricing.priorPrice > pricing.price ? (
+          <div className="card-offer-strip inline-flex items-center gap-1.5 px-2 py-1 rounded-[4px] text-[11px] font-semibold">
+            <Tag className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <span>Save {formatCurrency(pricing.priorPrice - pricing.price)}</span>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#A3A3A3] min-h-[20px]">
+            <span className="truncate">
+              {fabricMicro || product.category?.name || "Streetwear Essential"}
+            </span>
           </div>
         )}
 
-        {/* Top-right: 40px heart inside 44px hit target */}
-        <CardWishlistButton
-          productId={product.id}
-          name={displayTitle}
-          slug={product.slug}
-          price={pricing.price}
-          compareAtPrice={pricing.priorPrice || undefined}
-          imageUrl={fallbackImgUrl}
-        />
+        {/* Row 3: Single-line Truncated Title */}
+        <h3 className="text-[13px] font-medium text-[#D4D4D4] leading-snug truncate">
+          <Link
+            href={`/product/${product.slug}`}
+            onClick={onNavigate}
+            className="stretched-card-link after:content-[''] after:absolute after:inset-0 after:z-10 focus:outline-none group-hover/card:text-white transition-colors"
+          >
+            {displayTitle}
+          </Link>
+        </h3>
 
-        {/* Quick add controls (desktop slide-up bar + touch "+" sheet trigger) */}
-        <CardQuickAddControls
+        {/* Row 4: Full-Width Boxed ADD TO CART Button */}
+        <CardAddToCartFooter
           productId={product.id}
           name={displayTitle}
           slug={product.slug}
@@ -637,80 +767,6 @@ function ProductCardInner({
           isSoldOut={isSoldOut}
           isCustomizable={isCustomizable}
         />
-      </div>
-
-      {/* Info Block (pinned price row at bottom for equal-height grid alignment) */}
-      <div className="flex flex-col flex-1 p-3.5 sm:p-4 gap-2">
-        <div className="flex items-center justify-between gap-2 min-w-0">
-          <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3A3A3] truncate">
-            {product.category?.name || "Streetwear"}
-          </span>
-          {reviewSummary && (
-            <span
-              className="inline-flex items-center gap-1 text-[11px] font-mono text-[#F5F5F5] shrink-0"
-              aria-label={`Rated ${reviewSummary.rating} out of 5 from ${reviewSummary.count} reviews`}
-            >
-              <Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" />
-              <span>{reviewSummary.rating}</span>
-            </span>
-          )}
-        </div>
-
-        <h3 className="text-[15px] sm:text-base font-medium text-[#F5F5F5] leading-snug line-clamp-2 min-h-[2.6em]">
-          <Link
-            href={`/product/${product.slug}`}
-            onClick={onNavigate}
-            className="stretched-card-link after:content-[''] after:absolute after:inset-0 after:z-10 focus:outline-none group-hover/card:text-white transition-colors"
-          >
-            {displayTitle}
-          </Link>
-        </h3>
-
-        {(variantColors.length > 0 || fabricMicro) && (
-          <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-            {variantColors.length > 0 && (
-              <div className="flex items-center gap-1.5" aria-label="Available colors">
-                {variantColors.slice(0, 4).map((c) => (
-                  <span
-                    key={c.name}
-                    title={c.name}
-                    className="w-3.5 h-3.5 rounded-full border border-white/25 shrink-0"
-                    style={{ backgroundColor: c.hex }}
-                  />
-                ))}
-                {variantColors.length > 4 && (
-                  <span className="text-[11px] font-mono text-[#A3A3A3]">
-                    +{variantColors.length - 4}
-                  </span>
-                )}
-              </div>
-            )}
-            {fabricMicro && (
-              <span className="text-[11px] font-mono text-[#A3A3A3] truncate">
-                {fabricMicro}
-              </span>
-            )}
-          </div>
-        )}
-
-        {/* Price Row pinned to bottom */}
-        <div className="mt-auto pt-2.5 border-t border-white/10 flex items-baseline justify-between gap-2">
-          <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="text-base font-semibold text-[#F5F5F5] tabular-nums">
-              {formatCurrency(pricing.price)}
-            </span>
-            {pricing.hasDiscount && pricing.priorPrice && (
-              <>
-                <span className="text-xs text-[#A3A3A3] line-through tabular-nums">
-                  {formatCurrency(pricing.priorPrice)}
-                </span>
-                <span className="text-xs font-mono font-medium text-amber-400">
-                  -{pricing.discountPercent}%
-                </span>
-              </>
-            )}
-          </div>
-        </div>
       </div>
     </article>
   );
