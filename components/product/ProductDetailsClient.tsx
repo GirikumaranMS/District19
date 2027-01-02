@@ -195,18 +195,20 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
       </nav>
 
       {/* Main Product Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
-        {/* Left Column: Image Gallery (7 cols on desktop) */}
-        <div className="lg:col-span-7">
-          <ImageGallery
-            images={product.images}
-            productName={product.name}
-            activeVariantImageUrl={activeVariantImageUrl}
-          />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        {/* Left Column: Image Gallery (smaller photo column) */}
+        <div className="lg:col-span-5">
+          <div className="w-full max-w-[440px] mx-auto lg:mx-0">
+            <ImageGallery
+              images={product.images}
+              productName={product.name}
+              activeVariantImageUrl={activeVariantImageUrl}
+            />
+          </div>
         </div>
 
-        {/* Right Column: Product Info & Actions (5 cols on desktop) */}
-        <div className="lg:col-span-5 space-y-6">
+        {/* Right Column: Product Info & Actions (wider right panel) */}
+        <div className="lg:col-span-7 space-y-6">
           {/* Header Title & Badges */}
           <div className="space-y-3">
             <div className="flex items-center gap-2 flex-wrap">
@@ -292,7 +294,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
               </button>
             </div>
 
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
               {allSizes.map((sz) => {
                 const varObj = product.variants.find(
                   (v: any) => v.size === sz && v.colorName === selectedColor
@@ -304,7 +306,7 @@ export function ProductDetailsClient({ product, relatedProducts }: ProductDetail
                     key={sz}
                     disabled={!isSzAvailable}
                     onClick={() => setSelectedSize(sz)}
-                    className={`py-3 text-xs font-mono font-bold uppercase border transition-all ${
+                    className={`py-2.5 sm:py-3 px-0 text-[11px] sm:text-xs font-mono font-bold uppercase border transition-all whitespace-nowrap text-center ${
                       selectedSize === sz
                         ? "bg-white text-black border-white"
                         : isSzAvailable
