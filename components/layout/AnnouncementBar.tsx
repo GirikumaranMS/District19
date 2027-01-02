@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Truck, Palette, CreditCard, Zap } from "lucide-react";
+import { Truck, Palette, CreditCard, Zap, ChevronLeft, ChevronRight } from "lucide-react";
 import { ANNOUNCEMENT_MESSAGES, type AnnouncementMessage } from "@/config/navigation";
 import siteConfig from "@/config/site";
 import { useAuth } from "@/lib/store/auth-context";
+
+const ROTATION_INTERVAL_MS = 4000;
 
 function MessageIcon({ icon }: { icon: AnnouncementMessage["icon"] }) {
   const cls = "w-3.5 h-3.5 text-amber-400 shrink-0";
@@ -26,6 +28,8 @@ export function AnnouncementBar() {
   const { policy } = useAuth();
   const [isEnabled, setIsEnabled] = useState(true);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -47,10 +51,6 @@ export function AnnouncementBar() {
       .catch(() => undefined);
   }, []);
 
-  if (!isEnabled || ANNOUNCEMENT_MESSAGES.length === 0) {
-    return null;
-  }
-
   const threshold = policy?.FREE_SHIPPING_THRESHOLD ?? siteConfig.shipping.freeShippingThreshold;
   const resolvedMessages = ANNOUNCEMENT_MESSAGES.map((m) =>
     m.id === "free-shipping"
@@ -58,58 +58,83 @@ export function AnnouncementBar() {
       : m
   );
 
-  const renderTrack = (copyIndex: number) => (
-    <div
-      key={copyIndex}
-      aria-hidden={copyIndex === 1 ? "true" : undefined}
-      className="flex items-center shrink-0"
-    >
-      {resolvedMessages.map((msg) => {
-        const content = (
-          <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold tracking-[0.06em] uppercase text-[#F5F5F5] whitespace-nowrap leading-none">
-            <MessageIcon icon={msg.icon} />
-            <span>{msg.text}</span>
-          </span>
-        );
+  const count = resolvedMessages.length;
 
-        return (
-          <div key={`${copyIndex}-${msg.id}`} className="inline-flex items-center shrink-0">
-            <div className="px-3 sm:px-4">
-              {msg.href ? (
-                <Link
-                  href={msg.href}
-                  tabIndex={copyIndex === 1 ? -1 : undefined}
-                  className="hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-[4px] py-0.5 transition-colors inline-flex items-center"
-                >
-                  {content}
-                </Link>
-              ) : (
-                content
-              )}
-            </div>
-            <span className="h-3 w-px bg-white/15 shrink-0" aria-hidden="true" />
-          </div>
-        );
-      })}
-    </div>
+  const goPrev = useCallback(() => {
+    setActiveIndex((prev) => (prev - 1 + count) % count);
+  }, [count]);
+
+  const goNext = useCallback(() => {
+    setActiveIndex((prev) => (prev + 1) % count);
+  }, [count]);
+
+  useEffect(() => {
+    if (!isEnabled || count <= 1 || isPaused || prefersReducedMotion) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % count);
+    }, ROTATION_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [isEnabled, count, isPaused, prefersReducedMotion]);
+
+  if (!isEnabled || count === 0) {
+    return null;
+  }
+
+  const current = resolvedMessages[activeIndex % count];
+  const inner = (
+    <span className="inline-flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-semibold tracking-[0.06em] uppercase text-[#F5F5F5] whitespace-nowrap leading-none">
+      <MessageIcon icon={current.icon} />
+      <span className="truncate">{current.text}</span>
+    </span>
   );
 
   return (
     <div
       role="region"
       aria-label="Store announcements"
-      className="d19-marquee-region w-full h-[var(--bar-h)] bg-[#111111] border-b border-white/10 overflow-hidden flex items-center"
+      data-store-keep-dark="true"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocusCapture={() => setIsPaused(true)}
+      onBlurCapture={() => setIsPaused(false)}
+      className="w-full h-[var(--bar-h)] bg-[#111111] border-b border-white/10 text-[#F5F5F5] flex items-center"
     >
-      {prefersReducedMotion ? (
-        <div className="d19-container flex items-center gap-4 overflow-x-auto scrollbar-none">
-          {renderTrack(0)}
+      <div className="d19-container flex items-center justify-between gap-3 max-w-4xl mx-auto">
+        <button
+          type="button"
+          onClick={goPrev}
+          aria-label="Previous announcement"
+          className="w-7 h-7 inline-flex items-center justify-center rounded text-neutral-300 hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 transition-colors shrink-0"
+        >
+          <ChevronLeft className="w-4 h-4" strokeWidth={2} />
+        </button>
+
+        <div
+          key={current.id}
+          className="flex-1 min-w-0 flex items-center justify-center overflow-hidden motion-safe:animate-fade-in"
+          aria-live="polite"
+        >
+          {current.href ? (
+            <Link
+              href={current.href}
+              className="hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-[4px] py-0.5 transition-colors inline-flex items-center max-w-full"
+            >
+              {inner}
+            </Link>
+          ) : (
+            inner
+          )}
         </div>
-      ) : (
-        <div className="d19-marquee-track">
-          {renderTrack(0)}
-          {renderTrack(1)}
-        </div>
-      )}
+
+        <button
+          type="button"
+          onClick={goNext}
+          aria-label="Next announcement"
+          className="w-7 h-7 inline-flex items-center justify-center rounded text-neutral-300 hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 transition-colors shrink-0"
+        >
+          <ChevronRight className="w-4 h-4" strokeWidth={2} />
+        </button>
+      </div>
     </div>
   );
 }

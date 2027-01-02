@@ -20,8 +20,8 @@ export default function StoreLayout({
       >
         Skip to content
       </a>
-      <Header />
       <AnnouncementBar />
+      <Header />
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {children}
       </main>

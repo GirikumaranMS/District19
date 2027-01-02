@@ -201,20 +201,13 @@ export function HeroSlider({ slides = DEFAULT_SLIDES }: HeroSliderProps) {
               sizes="100vw"
               className="object-cover object-center brightness-[0.35] scale-[1.02] transition-transform duration-[6000ms] ease-out"
             />
-            {/* Scrim Gradients */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/20" />
-            <div className="absolute inset-0 bg-radial-gradient from-transparent via-black/30 to-black/90 pointer-events-none" />
+            {/* Clean uniform contrast overlay (no top/bottom edge gradient) */}
+            <div className="absolute inset-0 bg-black/40 pointer-events-none" />
           </div>
         );
       })}
 
-      {/* Foreground Content Scrim Layer */}
-      {/* Bottom fade into the active page surface */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-24 sm:h-28 bg-gradient-to-b from-transparent to-[var(--surface-page)]"
-      />
-
+      {/* Foreground Content Layer */}
       <div
         data-store-keep-dark="true"
         className="relative z-20 w-full h-full flex flex-col justify-center pb-6 pt-3 sm:pb-8 sm:-translate-y-2 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"
